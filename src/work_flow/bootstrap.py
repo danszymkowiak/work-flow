@@ -5,7 +5,7 @@ import sys
 from importlib.metadata import version
 from pathlib import Path
 
-from work_flow.adapters import filesystem, git
+from work_flow.adapters import filesystem, git, process
 from work_flow.entrypoints import cli
 
 # src/work_flow/bootstrap.py -> repository root, in a checkout of this repository.
@@ -23,6 +23,7 @@ def build_context() -> cli.Context:
         plugin_root=PLUGIN_ROOT,
         read_stdin=sys.stdin.read,
         repository=git.GitRepository(),
+        check_runner=process.ProcessRunner(),
     )
 
 

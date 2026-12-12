@@ -7,9 +7,11 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from work_flow.application.check_on_stop import CheckRunner, check_on_stop
 from work_flow.application.denylist_check import TextReader, check_files
 from work_flow.application.guard_edit import Repository, guard_edit
 from work_flow.application.sync_plugin import Filesystem, sync_plugin
+from work_flow.domain.stop_check import parse_timeout
 from work_flow.domain.sync import Kind, SyncError
 
 DENYLIST_ENV = "QKIT_DENYLIST"
@@ -17,6 +19,8 @@ DENYLIST_DEFAULT_NAME = ".qkit-denylist"
 BASE_BRANCH_ENV = "QKIT_BASE_BRANCH"
 BASE_BRANCH_DEFAULT = "origin/main"
 EXIT_BLOCK = 2
+TIMEOUT_ENV = "QKIT_STOP_TIMEOUT"
+PROJECT_DIR_ENV = "CLAUDE_PROJECT_DIR"
 EXIT_CONFLICT = 1
 EXIT_INVALID = 2
 
@@ -33,6 +37,7 @@ class Context:
     plugin_root: Path
     read_stdin: Callable[[], str]
     repository: Repository
+    check_runner: CheckRunner
 
 
 def run(argv: list[str], version: str, context: Context) -> int:
@@ -49,10 +54,10 @@ def run(argv: list[str], version: str, context: Context) -> int:
     sync.add_argument("--plugin", type=Path, default=context.plugin_root, help="plugin folder")
     sync.add_argument("--dry-run", action="store_true", help="print the changes only")
     hook = commands.add_parser("hook", help="run a Claude Code hook (reads hook JSON on stdin)")
-    hook.add_argument("name", choices=["test-guard"])
+    hook.add_argument("name", choices=["test-guard", "stop-check"])
     args = parser.parse_args(argv)
     if args.command == "hook":
-        return _test_guard(context)
+        return _test_guard(context) if args.name == "test-guard" else _stop_check(context)
     if args.command == "denylist-check":
         return _denylist_check(args.files, context)
     if args.command == "sync":
@@ -102,6 +107,20 @@ def _test_guard(context: Context) -> int:
         return 0
     base = context.env.get(BASE_BRANCH_ENV) or BASE_BRANCH_DEFAULT
     verdict = guard_edit(str(event.get("tool_name", "")), tool_input, base, context.repository)
+    if verdict.message:
+        print(verdict.message, file=sys.stderr)
+    return 0 if verdict.allow else EXIT_BLOCK
+
+
+def _stop_check(context: Context) -> int:
+    project_dir = context.env.get(PROJECT_DIR_ENV)
+    if not project_dir:
+        print(f"check on stop: {PROJECT_DIR_ENV} is not set; not checked", file=sys.stderr)
+        return 0
+    timeout, warning = parse_timeout(context.env.get(TIMEOUT_ENV))
+    if warning:
+        print(warning, file=sys.stderr)
+    verdict = check_on_stop(project_dir, timeout, context.check_runner)
     if verdict.message:
         print(verdict.message, file=sys.stderr)
     return 0 if verdict.allow else EXIT_BLOCK

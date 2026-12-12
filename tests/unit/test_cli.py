@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from tests.fakes import FakeFilesystem
+from work_flow.domain.stop_check import CheckRun
 from work_flow.entrypoints import cli
 
 
@@ -18,6 +19,14 @@ class NoRepository:
 
     def exists(self, path: str) -> bool:
         return False
+
+
+class NoScripts:
+    def exists(self, path: str) -> bool:
+        return False
+
+    def run(self, script: str, cwd: str, timeout: int) -> CheckRun:
+        raise AssertionError("no script to run")
 
 
 def make_context(
@@ -38,6 +47,7 @@ def make_context(
         plugin_root=Path("plugin"),
         read_stdin=lambda: stdin,
         repository=NoRepository(),
+        check_runner=NoScripts(),
     )
 
 
@@ -131,3 +141,17 @@ def test_test_guard_without_a_repository_warns_for_test_files(
 
     assert cli.run(["hook", "test-guard"], "1", make_context({}, stdin=event)) == 0
     assert "cannot check" in capsys.readouterr().err
+
+
+def test_stop_check_without_project_dir_is_skipped(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.run(["hook", "stop-check"], "1", make_context({})) == 0
+    assert "CLAUDE_PROJECT_DIR is not set" in capsys.readouterr().err
+
+
+def test_stop_check_warns_on_a_bad_timeout(capsys: pytest.CaptureFixture[str]) -> None:
+    env = {"CLAUDE_PROJECT_DIR": "/p", "QKIT_STOP_TIMEOUT": "x"}
+
+    assert cli.run(["hook", "stop-check"], "1", make_context({}, env=env)) == 0
+    err = capsys.readouterr().err
+    assert "QKIT_STOP_TIMEOUT" in err
+    assert "no scripts/check.sh" in err
