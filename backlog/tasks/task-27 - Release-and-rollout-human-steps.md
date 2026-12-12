@@ -4,7 +4,7 @@ title: Release and rollout (human steps)
 status: To Do
 assignee: []
 created_date: '2026-12-12 10:34'
-updated_date: '2026-12-12 18:41'
+updated_date: '2026-12-12 18:50'
 labels:
   - human
 milestone: m-6
@@ -22,7 +22,7 @@ ordinal: 27000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Set version 1.0.0 in plugin.json and bump on every release. Run the probe at work; choose the install mode that loads. Get an explicit OK from infosec or compliance before pulling the repo onto the work machine. Record a baseline (tokens per finished task with /usage, revert rate) before enabling anything. Enable one per week: hooks and check.sh; reviewer; write-task, brainteam and debrief; superpowers skills; red team; mutants and remaining checks. After two weeks compare against the baseline and remove what doesn't pay. Then remove the user's personal copies of brainteam and scaffolding-python-projects.
+Set version 1.0.0 in plugin.json and bump on every release. Run the probe at work; choose the install mode that loads. Get an explicit OK from infosec or compliance before pulling the repo onto the work machine. Record a baseline (tokens per finished task with /usage, revert rate) before enabling anything. Enable one per week: hooks and check.sh; reviewer; write-task, brainteam and debrief; superpowers skills; red team; mutants, endlesstask and remaining checks. After two weeks compare against the baseline and remove what doesn't pay. Then remove the user's personal copies of brainteam, scaffolding-python-projects and endlesstask.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

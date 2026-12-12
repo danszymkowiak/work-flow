@@ -4,7 +4,7 @@ title: Trial the skills on the sample repo
 status: To Do
 assignee: []
 created_date: '2026-12-12 10:34'
-updated_date: '2026-12-12 18:41'
+updated_date: '2026-12-12 18:50'
 labels: []
 milestone: m-3
 dependencies:
@@ -14,6 +14,7 @@ dependencies:
   - TASK-17
   - TASK-18
   - TASK-31
+  - TASK-35
 type: chore
 ordinal: 19000
 ---
@@ -29,6 +30,7 @@ Run each Phase 4 skill once on a fresh copy of examples/sample_repo and record a
 - [ ] #1 examples/RESULTS.md has a summary per skill
 - [ ] #2 debrief run on the sample repo updates or adds memory files only, leaving the repo's git status clean
 - [ ] #3 mutants run on the sample repo with a planted untested branch reports it and writes the state file
+- [ ] #4 endlesstask run on the sample repo works through its ready tasks and files one question to the inbox
 <!-- AC:END -->
 
 ## Definition of Done
