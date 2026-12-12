@@ -1,0 +1,232 @@
+import json
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+
+from work_flow.domain.sync import (
+    MANIFEST_PATH,
+    SETTINGS_PATH,
+    Action,
+    Kind,
+    SyncError,
+    apply_actions,
+    plan_sync,
+)
+
+HOOKS = {
+    "hooks": {
+        "Stop": [
+            {
+                "hooks": [
+                    {"type": "command", "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/s.py"}
+                ]
+            }
+        ]
+    }
+}
+PLUGIN = {
+    ".claude-plugin/plugin.json": b"{}",
+    "skills/groom/SKILL.md": b"groom",
+    "agents/reviewer.md": b"reviewer",
+    "scripts/s.py": b"print()",
+    "hooks/hooks.json": json.dumps(HOOKS).encode(),
+}
+REWRITTEN = "python3 ${CLAUDE_PROJECT_DIR}/.claude/qkit/scripts/s.py"
+
+
+def by_path(actions: tuple[Action, ...]) -> dict[str, Action]:
+    return {action.path: action for action in actions}
+
+
+def settings_of(actions: tuple[Action, ...]) -> dict[str, object]:
+    content = by_path(actions)[SETTINGS_PATH].content
+    assert content is not None
+    result: dict[str, object] = json.loads(content)
+    return result
+
+
+def test_fresh_repo_creates_every_file_settings_and_manifest() -> None:
+    actions = by_path(plan_sync(PLUGIN, {}))
+
+    assert {path: a.kind for path, a in actions.items()} == {
+        ".claude/skills/groom/SKILL.md": Kind.CREATE,
+        ".claude/agents/reviewer.md": Kind.CREATE,
+        ".claude/qkit/scripts/s.py": Kind.CREATE,
+        SETTINGS_PATH: Kind.CREATE,
+        MANIFEST_PATH: Kind.CREATE,
+    }
+    assert actions[".claude/skills/groom/SKILL.md"].content == b"groom"
+
+
+def test_plugin_root_is_rewritten_to_the_repo_copy() -> None:
+    settings = settings_of(plan_sync(PLUGIN, {}))
+
+    assert settings == {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": REWRITTEN}]}]}}
+
+
+def test_other_settings_keys_and_hooks_are_preserved() -> None:
+    mine = {"type": "command", "command": "echo mine"}
+    existing = {"model": "x", "hooks": {"Stop": [{"hooks": [mine]}], "PreToolUse": []}}
+
+    settings = settings_of(plan_sync(PLUGIN, {SETTINGS_PATH: json.dumps(existing).encode()}))
+
+    assert settings["model"] == "x"
+    hooks = settings["hooks"]
+    assert isinstance(hooks, dict)
+    assert hooks["PreToolUse"] == []
+    assert hooks["Stop"][0] == {"hooks": [mine]}
+    assert len(hooks["Stop"]) == 2
+
+
+def test_second_run_plans_nothing() -> None:
+    first = apply_actions({}, plan_sync(PLUGIN, {}))
+
+    assert plan_sync(PLUGIN, first) == ()
+
+
+def test_changed_plugin_file_updates_the_owned_copy() -> None:
+    synced = apply_actions({}, plan_sync(PLUGIN, {}))
+
+    actions = by_path(plan_sync({**PLUGIN, "agents/reviewer.md": b"v2"}, synced))
+
+    assert actions[".claude/agents/reviewer.md"] == Action(
+        Kind.UPDATE, ".claude/agents/reviewer.md", b"v2"
+    )
+
+
+def test_changed_hooks_replace_the_ones_added_before() -> None:
+    synced = apply_actions({}, plan_sync(PLUGIN, {}))
+    new_hooks = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "new"}]}]}}
+
+    plan = plan_sync({**PLUGIN, "hooks/hooks.json": json.dumps(new_hooks).encode()}, synced)
+
+    assert settings_of(plan) == new_hooks
+
+
+def test_file_dropped_from_plugin_is_deleted_only_if_owned() -> None:
+    synced = apply_actions({}, plan_sync(PLUGIN, {}))
+    without_agent = {k: v for k, v in PLUGIN.items() if k != "agents/reviewer.md"}
+
+    actions = by_path(plan_sync(without_agent, synced))
+
+    assert actions[".claude/agents/reviewer.md"] == Action(
+        Kind.DELETE, ".claude/agents/reviewer.md", None
+    )
+
+
+def test_existing_unowned_file_with_other_content_is_a_conflict() -> None:
+    target = {".claude/agents/reviewer.md": b"user's own"}
+
+    actions = by_path(plan_sync(PLUGIN, target))
+
+    assert actions[".claude/agents/reviewer.md"] == Action(
+        Kind.CONFLICT, ".claude/agents/reviewer.md", None
+    )
+
+
+def test_existing_unowned_identical_file_is_left_alone() -> None:
+    actions = by_path(plan_sync(PLUGIN, {".claude/agents/reviewer.md": b"reviewer"}))
+
+    assert ".claude/agents/reviewer.md" not in actions
+
+
+def test_plugin_without_hooks_leaves_settings_alone() -> None:
+    no_hooks = {k: v for k, v in PLUGIN.items() if k != "hooks/hooks.json"}
+
+    assert SETTINGS_PATH not in by_path(plan_sync(no_hooks, {}))
+
+
+def test_invalid_settings_json_is_an_error_not_an_overwrite() -> None:
+    with pytest.raises(SyncError, match=r"settings\.json"):
+        plan_sync(PLUGIN, {SETTINGS_PATH: b"{not json"})
+
+
+def test_settings_that_are_not_an_object_are_an_error() -> None:
+    with pytest.raises(SyncError, match=r"settings\.json"):
+        plan_sync(PLUGIN, {SETTINGS_PATH: b"[]"})
+
+
+def test_invalid_manifest_is_an_error() -> None:
+    with pytest.raises(SyncError, match="manifest"):
+        plan_sync(PLUGIN, {MANIFEST_PATH: b"nope"})
+
+
+def test_apply_deletes_and_ignores_conflicts() -> None:
+    files = {"a": b"1", "b": b"2"}
+    actions = (Action(Kind.DELETE, "a", None), Action(Kind.CONFLICT, "b", None))
+
+    assert apply_actions(files, actions) == {"b": b"2"}
+
+
+segment = st.sampled_from(["a", "b", "c.md", "d.py"])
+plugin_paths = st.builds(
+    lambda top, rest: f"{top}/{rest}",
+    st.sampled_from(["skills/x", "skills/y", "agents", "scripts", "lib"]),
+    segment,
+)
+plugin_trees = st.dictionaries(plugin_paths, st.binary(max_size=4), max_size=6)
+target_paths = st.builds(
+    lambda top, rest: f".claude/{top}/{rest}",
+    st.sampled_from(["skills/x", "agents", "qkit/scripts", "other"]),
+    segment,
+)
+target_trees = st.dictionaries(target_paths, st.binary(max_size=4), max_size=6)
+
+
+@given(plugin_trees, target_trees)
+def test_planning_after_applying_plans_nothing_but_conflicts(
+    plugin: dict[str, bytes], target: dict[str, bytes]
+) -> None:
+    synced = apply_actions(target, plan_sync(plugin, target))
+
+    assert all(a.kind is Kind.CONFLICT for a in plan_sync(plugin, synced))
+
+
+@given(plugin_trees, target_trees)
+def test_never_touches_an_existing_file_it_does_not_own(
+    plugin: dict[str, bytes], target: dict[str, bytes]
+) -> None:
+    for action in plan_sync(plugin, target):
+        if action.path in target and action.path not in {SETTINGS_PATH, MANIFEST_PATH}:
+            assert action.kind is Kind.CONFLICT
+
+
+def test_hooks_source_must_hold_an_object() -> None:
+    with pytest.raises(SyncError, match=r"hooks\.json: 'hooks' must be an object"):
+        plan_sync({"hooks/hooks.json": b'{"hooks": []}'}, {})
+
+
+def test_settings_hooks_must_be_an_object() -> None:
+    with pytest.raises(SyncError, match="'hooks' must be an object"):
+        plan_sync(PLUGIN, {SETTINGS_PATH: b'{"hooks": 1}'})
+
+
+def test_manifest_fields_must_have_the_right_types() -> None:
+    with pytest.raises(SyncError, match="manifest"):
+        plan_sync(PLUGIN, {MANIFEST_PATH: b'{"files": {}}'})
+
+
+def test_non_string_hook_values_are_kept() -> None:
+    hooks = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "x", "timeout": 30}]}]}}
+
+    settings = settings_of(plan_sync({"hooks/hooks.json": json.dumps(hooks).encode()}, {}))
+
+    assert settings == hooks
+
+
+def test_hooks_dropped_from_plugin_are_removed_with_their_empty_event() -> None:
+    synced = apply_actions({}, plan_sync(PLUGIN, {}))
+    without_hooks = {k: v for k, v in PLUGIN.items() if k != "hooks/hooks.json"}
+
+    assert settings_of(plan_sync(without_hooks, synced)) == {"hooks": {}}
+
+
+def test_removing_our_hooks_does_not_add_a_hooks_key_that_was_never_there() -> None:
+    manifest = {"files": [], "hooks": {"Stop": [{"hooks": []}]}}
+    target = {SETTINGS_PATH: b'{"model": "x"}', MANIFEST_PATH: json.dumps(manifest).encode()}
+
+    actions = by_path(plan_sync({}, target))
+
+    assert SETTINGS_PATH not in actions
+    assert actions[MANIFEST_PATH].kind is Kind.UPDATE
