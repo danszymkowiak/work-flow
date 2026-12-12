@@ -19,7 +19,7 @@ def project(tmp_path: Path, script: str | None) -> Path:
 def run_hook(project_dir: Path, timeout: str = "10") -> int:
     context = replace(
         bootstrap.build_context(),
-        env={"CLAUDE_PROJECT_DIR": str(project_dir), "QKIT_STOP_TIMEOUT": timeout},
+        env={"CLAUDE_PROJECT_DIR": str(project_dir), "WORK_FLOW_STOP_TIMEOUT": timeout},
         read_stdin=lambda: '{"hook_event_name": "Stop", "stop_hook_active": false}',
     )
     return cli.run(["hook", "stop-check"], "test", context)

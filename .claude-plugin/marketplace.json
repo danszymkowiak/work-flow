@@ -1,6 +1,6 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "qkit",
+  "name": "work-flow",
   "owner": {
     "name": "danszymkowiak"
   },
@@ -9,13 +9,13 @@
   },
   "plugins": [
     {
-      "name": "qkit",
-      "source": "./plugins/qkit",
+      "name": "work-flow",
+      "source": "./plugins/work-flow",
       "description": "Guardrails for agentic coding: test guard, check on stop, reviewer and red-team agents, task and design skills"
     },
     {
-      "name": "qkit-probe",
-      "source": "./plugins/qkit-probe",
+      "name": "work-flow-probe",
+      "source": "./plugins/work-flow-probe",
       "description": "Probe for the work machine: one skill and one logging hook, to see which install modes load"
     }
   ]

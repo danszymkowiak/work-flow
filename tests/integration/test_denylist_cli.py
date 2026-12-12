@@ -13,7 +13,9 @@ def run_check(tmp_path: Path, files: list[str], denylist: str | None) -> int:
     listing = tmp_path / "denylist"
     if denylist is not None:
         listing.write_text(denylist)
-    context = replace(bootstrap.build_context(), env={"QKIT_DENYLIST": str(listing)}, home=tmp_path)
+    context = replace(
+        bootstrap.build_context(), env={"WORK_FLOW_DENYLIST": str(listing)}, home=tmp_path
+    )
     return cli.run(["denylist-check", *files], "test", context)
 
 

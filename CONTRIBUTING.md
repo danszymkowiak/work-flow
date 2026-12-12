@@ -24,7 +24,7 @@ The rules are in ADRs [0004](docs/decisions/0004-layered-architecture.md) (archi
 - **Test first.** For `domain` and `application`, write a failing test before the code, and use
   Hypothesis for properties of the core. Coverage of both must stay at 100% (branches).
   Adapters get integration tests, marked `@pytest.mark.integration`.
-- **Vendored copy.** The plugin runs `plugins/qkit/lib/work_flow`, a copy of `src/work_flow`.
+- **Vendored copy.** The plugin runs `plugins/work-flow/lib/work_flow`, a copy of `src/work_flow`.
   After changing `src/`, run `make vendor`; `make check` fails until the copy matches. Runtime
   code must work on Python 3.13 and needs only the standard library.
 - **Run `make check` before opening a pull request.** CI runs the same Makefile targets.

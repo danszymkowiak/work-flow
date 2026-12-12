@@ -32,7 +32,7 @@ repos:
         language: system
         types_or: [python, pyi]
       - id: semgrep
-        name: semgrep (qkit rules)
-        entry: uv run semgrep --quiet --error --metrics=off --config semgrep/qkit.yml
+        name: semgrep (work-flow rules)
+        entry: uv run semgrep --quiet --error --metrics=off --config semgrep/work-flow.yml
         language: system
         types_or: [python, pyi]

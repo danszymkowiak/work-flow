@@ -15,7 +15,7 @@ def _plugin_root(package: Path) -> Path:
     parent = package.parent
     if parent.name == "lib":  # <plugin>/lib/work_flow, the copy shipped in the plugin
         return parent.parent
-    return parent.parent / "plugins" / "qkit"  # <checkout>/src/work_flow
+    return parent.parent / "plugins" / "work-flow"  # <checkout>/src/work_flow
 
 
 PLUGIN_ROOT = _plugin_root(Path(__file__).resolve().parent)

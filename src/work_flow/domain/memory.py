@@ -1,6 +1,6 @@
 """Memory grooming: decide which stored memories to promote, expire or re-check.
 
-Entries come from the command in ``QKIT_MEMORY_CMD`` as a JSON list of objects with ``id``,
+Entries come from the command in ``WORK_FLOW_MEMORY_CMD`` as a JSON list of objects with ``id``,
 ``text``, ``source``, ``created``, ``last_used`` (``null`` if never used) and ``hits``.
 """
 
@@ -50,7 +50,7 @@ def parse_promote_hits(raw: str | None) -> tuple[int, str | None]:
     if raw.isdigit() and int(raw) > 0:
         return int(raw), None
     return DEFAULT_PROMOTE_HITS, (
-        f"QKIT_PROMOTE_HITS={raw!r} is not a positive number; using {DEFAULT_PROMOTE_HITS}"
+        f"WORK_FLOW_PROMOTE_HITS={raw!r} is not a positive number; using {DEFAULT_PROMOTE_HITS}"
     )
 
 

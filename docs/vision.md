@@ -6,7 +6,7 @@ before a session ends, exceptions are swallowed, tasks start without runnable ac
 criteria, and expensive design choices are made without anyone attacking them. Each repo
 re-invents its own guardrails against this, or has none.
 
-work-flow is `qkit`, a Claude Code plugin that packages one set of shared guardrails: hooks,
+work-flow is `work-flow`, a Claude Code plugin that packages one set of shared guardrails: hooks,
 review agents, skills and repo templates. They then apply the same way in every repo.
 
 ## Users
@@ -20,7 +20,7 @@ review agents, skills and repo templates. They then apply the same way in every 
 - **Anything firm-specific.** No firm, desk, table or column names, no thresholds tuned on
   real data, no decision records or knowledge copied from work systems. Those live only in the
   work repos. A pre-commit hook checks staged files against a denylist kept outside this repo
-  (`~/.qkit-denylist`).
+  (`~/.work-flow-denylist`).
 - **A security boundary.** The hooks are guardrails: when git or a base branch is missing they
   allow the action with a warning, not block it.
 - **Runtime dependencies on the work machine.** The hooks and `sync` use the standard library

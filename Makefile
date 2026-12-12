@@ -27,9 +27,9 @@ arch:
 deadcode:
 	uv run vulture
 
-# The plugin runs a copy of src/work_flow from plugins/qkit/lib (nothing installed on the
+# The plugin runs a copy of src/work_flow from plugins/work-flow/lib (nothing installed on the
 # target machine). `make vendor` refreshes it; vendor-check fails when it has drifted.
-VENDORED := plugins/qkit/lib/work_flow
+VENDORED := plugins/work-flow/lib/work_flow
 
 vendor:
 	rm -rf $(VENDORED)
@@ -43,7 +43,7 @@ vendor-check:
 
 # Scripts that ship inside skills keep their own unittest suites next to them.
 skills:
-	uv run python -m unittest discover -q -s plugins/qkit/skills/brainteam -p 'test_*.py'
+	uv run python -m unittest discover -q -s plugins/work-flow/skills/brainteam -p 'test_*.py'
 
 # Templates copied into code repositories: semgrep rules against their fixtures.
 templates:

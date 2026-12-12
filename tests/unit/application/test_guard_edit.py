@@ -72,7 +72,7 @@ def test_overwriting_a_test_on_base_compares_with_the_current_file() -> None:
 
 def test_override_file_allows() -> None:
     repo = FakeRepository(
-        on_base={"tests/test_a.py": True}, files={"/repo/.qkit/allow-test-edits": ""}
+        on_base={"tests/test_a.py": True}, files={"/repo/.work-flow/allow-test-edits": ""}
     )
 
     assert guard_edit("Edit", edit("/repo/tests/test_a.py", "x", "y"), "main", repo).allow

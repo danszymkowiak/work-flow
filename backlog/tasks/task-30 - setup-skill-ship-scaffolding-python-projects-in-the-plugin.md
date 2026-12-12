@@ -4,7 +4,7 @@ title: 'setup skill: ship scaffolding-python-projects in the plugin'
 status: To Do
 assignee: []
 created_date: '2026-12-12 18:39'
-updated_date: '2026-12-12 18:40'
+updated_date: '2026-12-12 18:58'
 labels:
   - feature
 dependencies:
@@ -18,12 +18,12 @@ ordinal: 30000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Ship the user's ~/.claude/skills/scaffolding-python-projects (SKILL.md, scaffold.py, templates/) as plugins/qkit/skills/setup/. It is the one-time setup for a repo: the layered architecture (domain/application/adapters/entrypoints, import-linter contracts), uv dev tools, pre-commit, Backlog.md with its MCP server (was --integration-mode cli), ADRs, DCO, commit critic. It runs once per project, so it is manual-only (disable-model-invocation: true) and its description is not loaded every session. It also becomes the way repo templates are applied, replacing the manual copy steps in templates/README.md: rules, semgrep, check.sh, settings.json, backlog DoD snippet, backlog lint, CI. There is a single template source. Files in both sets (pre-commit config, import-linter, CLAUDE.md, settings.json) are merged, not kept twice. Must run on the Windows work machine (Python 3.13, no python3 command) and offer Bitbucket as well as GitHub for CI and the remote. Nothing firm-specific. The user deletes their personal copy once the plugin is installed.
+Ship the user's ~/.claude/skills/scaffolding-python-projects (SKILL.md, scaffold.py, templates/) as plugins/work-flow/skills/setup/. It is the one-time setup for a repo: the layered architecture (domain/application/adapters/entrypoints, import-linter contracts), uv dev tools, pre-commit, Backlog.md with its MCP server (was --integration-mode cli), ADRs, DCO, commit critic. It runs once per project, so it is manual-only (disable-model-invocation: true) and its description is not loaded every session. It also becomes the way repo templates are applied, replacing the manual copy steps in templates/README.md: rules, semgrep, check.sh, settings.json, backlog DoD snippet, backlog lint, CI. There is a single template source. Files in both sets (pre-commit config, import-linter, CLAUDE.md, settings.json) are merged, not kept twice. Must run on the Windows work machine (Python 3.13, no python3 command) and offer Bitbucket as well as GitHub for CI and the remote. Nothing firm-specific. The user deletes their personal copy once the plugin is installed.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 claude plugin validate . passes with plugins/qkit/skills/setup, marked disable-model-invocation: true
+- [ ] #1 claude plugin validate . passes with plugins/work-flow/skills/setup, marked disable-model-invocation: true
 - [ ] #2 One template source: no file exists in both the skill's templates and templates/; templates/README.md points to the skill
 - [ ] #3 Backlog is set up with its MCP server, not CLI-only integration
 - [ ] #4 scaffold.py (or its replacement) has tests in make check and runs on Python 3.13 and Windows
@@ -40,5 +40,5 @@ Ship the user's ~/.claude/skills/scaffolding-python-projects (SKILL.md, scaffold
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Leanings (2026-12-12): skill name 'setup' (invoked as /qkit:setup). Python version stays a per-project choice (3.14 default; 3.13 where the machine needs it). LICENSE/LICENSE-docs/DCO and the GitHub repo step are optional for work repos. Step 10 (GitHub MCP) gains a Bitbucket path.
+Leanings (2026-12-12): skill name 'setup' (invoked as /work-flow:setup). Python version stays a per-project choice (3.14 default; 3.13 where the machine needs it). LICENSE/LICENSE-docs/DCO and the GitHub repo step are optional for work repos. Step 10 (GitHub MCP) gains a Bitbucket path.
 <!-- SECTION:NOTES:END -->

@@ -60,7 +60,7 @@ def test_fake_memory_command_yields_one_row_per_proposal(
 
     printer = f"{sys.executable} -c 'import sys; print(open(sys.argv[1]).read())'"
 
-    assert run({"QKIT_MEMORY_CMD": f"{printer} {dump}"}) == 0
+    assert run({"WORK_FLOW_MEMORY_CMD": f"{printer} {dump}"}) == 0
 
     out = capsys.readouterr().out
     assert "| hot | promote |" in out
@@ -75,10 +75,10 @@ def test_unset_command_prints_nothing(capsys: pytest.CaptureFixture[str]) -> Non
 
 
 def test_failing_command_fails_loudly(capsys: pytest.CaptureFixture[str]) -> None:
-    assert run({"QKIT_MEMORY_CMD": "echo broken >&2; exit 3"}) == 2
+    assert run({"WORK_FLOW_MEMORY_CMD": "echo broken >&2; exit 3"}) == 2
     assert "exited with 3: broken" in capsys.readouterr().err
 
 
 def test_malformed_output_fails_loudly(capsys: pytest.CaptureFixture[str]) -> None:
-    assert run({"QKIT_MEMORY_CMD": "echo '{\"id\": 1}'"}) == 2
+    assert run({"WORK_FLOW_MEMORY_CMD": "echo '{\"id\": 1}'"}) == 2
     assert "must be a JSON list" in capsys.readouterr().err

@@ -19,7 +19,7 @@ HOOKS = {
 def plugin(tmp_path: Path) -> Path:
     root = tmp_path / "plugin"
     files = {
-        ".claude-plugin/plugin.json": '{"name": "qkit"}',
+        ".claude-plugin/plugin.json": '{"name": "work-flow"}',
         "skills/groom/SKILL.md": "groom",
         "agents/reviewer.md": "reviewer",
         "scripts/s": "echo",
@@ -51,10 +51,10 @@ def test_fresh_repo_gets_skills_agents_scripts_and_hooks(plugin: Path, tmp_path:
 
     assert (repo / ".claude/skills/groom/SKILL.md").read_text() == "groom"
     assert (repo / ".claude/agents/reviewer.md").read_text() == "reviewer"
-    assert (repo / ".claude/qkit/scripts/s").read_text() == "echo"
+    assert (repo / ".claude/work-flow/scripts/s").read_text() == "echo"
     settings = json.loads((repo / ".claude/settings.json").read_text())
     command = settings["hooks"]["Stop"][0]["hooks"][0]["command"]
-    assert command == "${CLAUDE_PROJECT_DIR}/.claude/qkit/scripts/s"
+    assert command == "${CLAUDE_PROJECT_DIR}/.claude/work-flow/scripts/s"
 
 
 def test_existing_settings_keys_are_preserved(plugin: Path, tmp_path: Path) -> None:

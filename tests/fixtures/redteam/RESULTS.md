@@ -3,7 +3,7 @@
 `DECISION.md` is a Proposed record with three options for keeping user sessions;
 `repo/app/sessions.py` is the code it touches.
 
-## Run 1 (2026-12-12, Claude Code 2.1.346, `claude -p --plugin-dir plugins/qkit`, lens `reversibility`)
+## Run 1 (2026-12-12, Claude Code 2.1.346, `claude -p --plugin-dir plugins/work-flow`, lens `reversibility`)
 Findings for all three options, including the recommended one (Option 2), each in the
 `severity | evidence | failure scenario` format, with at most 3 per option and evidence as
 `file:line` or quoted record text. No ranking or summary.

@@ -1,0 +1,15 @@
+{
+  "description": "Appends one line per session start to ~/.work-flow-probe.log, to show that plugin hooks run",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \"$(date -u +%Y-%m-%dT%H:%M:%SZ) work-flow-probe hook ran in $PWD\" >> \"$HOME/.work-flow-probe.log\""
+          }
+        ]
+      }
+    ]
+  }
+}

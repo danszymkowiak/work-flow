@@ -1,10 +1,10 @@
 {
   "autoMemoryEnabled": true,
   "enabledPlugins": {
-    "qkit@qkit": true
+    "work-flow@work-flow": true
   },
   "extraKnownMarketplaces": {
-    "qkit": {
+    "work-flow": {
       "source": {
         "source": "git",
         "url": "https://<host>/<owner>/work-flow.git",

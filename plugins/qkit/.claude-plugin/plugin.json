@@ -1,8 +1,0 @@
-{
-  "name": "qkit",
-  "description": "Guardrails for agentic coding: test guard, check on stop, reviewer and red-team agents, task and design skills",
-  "author": {
-    "name": "danszymkowiak"
-  },
-  "license": "Apache-2.0"
-}

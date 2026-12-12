@@ -17,15 +17,15 @@ from work_flow.domain.memory import MemoryFormatError, parse_promote_hits
 from work_flow.domain.stop_check import parse_timeout
 from work_flow.domain.sync import Kind, SyncError
 
-DENYLIST_ENV = "QKIT_DENYLIST"
-DENYLIST_DEFAULT_NAME = ".qkit-denylist"
-BASE_BRANCH_ENV = "QKIT_BASE_BRANCH"
+DENYLIST_ENV = "WORK_FLOW_DENYLIST"
+DENYLIST_DEFAULT_NAME = ".work-flow-denylist"
+BASE_BRANCH_ENV = "WORK_FLOW_BASE_BRANCH"
 BASE_BRANCH_DEFAULT = "origin/main"
 EXIT_BLOCK = 2
-TIMEOUT_ENV = "QKIT_STOP_TIMEOUT"
+TIMEOUT_ENV = "WORK_FLOW_STOP_TIMEOUT"
 PROJECT_DIR_ENV = "CLAUDE_PROJECT_DIR"
-MEMORY_CMD_ENV = "QKIT_MEMORY_CMD"
-PROMOTE_HITS_ENV = "QKIT_PROMOTE_HITS"
+MEMORY_CMD_ENV = "WORK_FLOW_MEMORY_CMD"
+PROMOTE_HITS_ENV = "WORK_FLOW_PROMOTE_HITS"
 EXIT_CONFLICT = 1
 EXIT_INVALID = 2
 
@@ -98,7 +98,7 @@ def _sync(plugin: Path, target: Path, context: Context, *, dry_run: bool) -> int
     for action in actions:
         if action.kind is Kind.CONFLICT:
             print(
-                f"conflict: {action.path} exists and was not created by qkit; left unchanged",
+                f"conflict: {action.path} exists and was not created by work-flow; left unchanged",
                 file=sys.stderr,
             )
         else:

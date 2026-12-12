@@ -16,9 +16,9 @@ docs/
   open-questions.md    unresolved questions
   decisions/           Architecture Decision Records (index: docs/decisions/README.md)
 backlog/               tasks and milestones, managed with the backlog CLI
-.claude-plugin/        marketplace manifest (marketplace `qkit`)
-plugins/qkit/          the plugin: skills, agents, hooks
-plugins/qkit-probe/    one skill and one logging hook, for the probe
+.claude-plugin/        marketplace manifest (marketplace `work-flow`)
+plugins/work-flow/          the plugin: skills, agents, hooks
+plugins/work-flow-probe/    one skill and one logging hook, for the probe
 examples/              sample repository for trying skills and templates
 templates/             files code repositories copy and then own (see templates/README.md)
 src/work_flow/       the Python package, in layers (ADR 0004):
@@ -32,29 +32,29 @@ tests/                 unit/ (default) and integration/ (marked)
 
 ## Install
 
-The plugin is `qkit`; this repository is also its marketplace. Use the first mode that works
+The plugin is `work-flow`; this repository is also its marketplace. Use the first mode that works
 on your machine (see [Probe](#probe)).
 
 1. **Marketplace:**
    ```bash
    claude plugin marketplace add <path or URL of this repository>
-   claude plugin install qkit@qkit
+   claude plugin install work-flow@work-flow
    ```
-   Skills run as `/qkit:<skill>`.
-2. **Plugin folder:** copy `plugins/qkit/` to `~/.claude/skills/qkit/` (every project) or to
-   `<repo>/.claude/skills/qkit/` (one repository; it loads only once you trust the folder).
-   Skills run as `/qkit:<skill>`. For one session only: `claude --plugin-dir plugins/qkit`.
-3. **Plain copy:** `python plugins/qkit/scripts/qkit.py sync --target <repo>` (Python 3.13 or
+   Skills run as `/work-flow:<skill>`.
+2. **Plugin folder:** copy `plugins/work-flow/` to `~/.claude/skills/work-flow/` (every project) or to
+   `<repo>/.claude/skills/work-flow/` (one repository; it loads only once you trust the folder).
+   Skills run as `/work-flow:<skill>`. For one session only: `claude --plugin-dir plugins/work-flow`.
+3. **Plain copy:** `python plugins/work-flow/scripts/work-flow.py sync --target <repo>` (Python 3.13 or
    newer, nothing to install; `py -3` instead of `python` on Windows) copies the skills and agents into
-   `<repo>/.claude/`, the scripts into `<repo>/.claude/qkit/`, and merges the hooks into
+   `<repo>/.claude/`, the scripts into `<repo>/.claude/work-flow/`, and merges the hooks into
    `<repo>/.claude/settings.json`. Add `--dry-run` to see the changes first. Skills run as
    `/<skill>`. Running it is safe twice; it never changes files it did not create.
 
 ## Probe
 
 A five-minute check to run on the work machine before installing anything else. It uses the
-`qkit-probe` plugin (in this marketplace): one skill and one `SessionStart` hook that appends a
-line to `~/.qkit-probe.log`. Before anything is pulled onto the work machine, get an explicit
+`work-flow-probe` plugin (in this marketplace): one skill and one `SessionStart` hook that appends a
+line to `~/.work-flow-probe.log`. Before anything is pulled onto the work machine, get an explicit
 OK from infosec or compliance.
 
 1. **Settings sources.** In a Claude Code session, run `/status`. Note which setting sources
@@ -63,21 +63,21 @@ OK from infosec or compliance.
 2. **Marketplace mode.**
    ```bash
    claude plugin marketplace add <path or URL of this repository>
-   claude plugin install qkit-probe@qkit
+   claude plugin install work-flow-probe@work-flow
    ```
-   Expected: `Successfully added marketplace: qkit` and
-   `Successfully installed plugin: qkit-probe@qkit`. Start a new session and run
-   `/qkit-probe:probe`. Expected reply: `qkit-probe skill is loaded.` Then
-   `tail -1 ~/.qkit-probe.log` shows `<time> qkit-probe hook ran in <dir>`.
-   Remove it afterwards with `claude plugin uninstall qkit-probe@qkit`.
-3. **Plugin folder mode.** `cp -r plugins/qkit-probe ~/.claude/skills/qkit-probe`, start a new
-   session, and run `/qkit-probe:probe`. Expected: the same reply and a new log line. Remove
-   the folder afterwards. (Also try `claude --plugin-dir plugins/qkit-probe` for a single
+   Expected: `Successfully added marketplace: work-flow` and
+   `Successfully installed plugin: work-flow-probe@work-flow`. Start a new session and run
+   `/work-flow-probe:probe`. Expected reply: `work-flow-probe skill is loaded.` Then
+   `tail -1 ~/.work-flow-probe.log` shows `<time> work-flow-probe hook ran in <dir>`.
+   Remove it afterwards with `claude plugin uninstall work-flow-probe@work-flow`.
+3. **Plugin folder mode.** `cp -r plugins/work-flow-probe ~/.claude/skills/work-flow-probe`, start a new
+   session, and run `/work-flow-probe:probe`. Expected: the same reply and a new log line. Remove
+   the folder afterwards. (Also try `claude --plugin-dir plugins/work-flow-probe` for a single
    session.)
 4. **Plain copy mode.** In a scratch git repository:
-   `python plugins/qkit/scripts/qkit.py sync --plugin plugins/qkit-probe --target <scratch repo>`. Expected:
+   `python plugins/work-flow/scripts/work-flow.py sync --plugin plugins/work-flow-probe --target <scratch repo>`. Expected:
    `create: .claude/skills/probe/SKILL.md`, `create: .claude/settings.json` and
-   `create: .claude/qkit/manifest.json`. Start a session in the scratch repository and run
+   `create: .claude/work-flow/manifest.json`. Start a session in the scratch repository and run
    `/probe`. Expected: the same reply and a new log line.
 
 Record which modes loaded the skill and which ran the hook. If none did, stop: the kit needs

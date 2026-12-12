@@ -1,0 +1,8 @@
+{
+  "name": "work-flow-probe",
+  "description": "Probe for the work machine: one skill and one hook that logs to a file, to see which install modes load",
+  "author": {
+    "name": "danszymkowiak"
+  },
+  "license": "Apache-2.0"
+}

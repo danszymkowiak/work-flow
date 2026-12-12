@@ -36,7 +36,7 @@ def repo(tmp_path: Path) -> Path:
 def run_hook(event: dict[str, object], base: str = "main") -> int:
     context = replace(
         bootstrap.build_context(),
-        env={"QKIT_BASE_BRANCH": base},
+        env={"WORK_FLOW_BASE_BRANCH": base},
         read_stdin=lambda: json.dumps(event),
     )
     return cli.run(["hook", "test-guard"], "test", context)
@@ -65,7 +65,7 @@ def test_editing_a_test_on_base_is_blocked_with_exit_2(
     event = edit_event(repo / "tests/test_a.py", "assert 1 == 1", "assert True")
 
     assert run_hook(event) == 2
-    assert ".qkit/allow-test-edits" in capsys.readouterr().err
+    assert ".work-flow/allow-test-edits" in capsys.readouterr().err
 
 
 def test_adding_a_test_to_a_file_on_base_is_allowed(repo: Path) -> None:
@@ -76,8 +76,8 @@ def test_adding_a_test_to_a_file_on_base_is_allowed(repo: Path) -> None:
 
 
 def test_override_file_allows(repo: Path) -> None:
-    (repo / ".qkit").mkdir()
-    (repo / ".qkit/allow-test-edits").touch()
+    (repo / ".work-flow").mkdir()
+    (repo / ".work-flow/allow-test-edits").touch()
     event = edit_event(repo / "tests/test_a.py", "assert 1 == 1", "assert True")
 
     assert run_hook(event) == 0
@@ -117,7 +117,7 @@ def test_hook_command_runs_from_the_shell(repo: Path) -> None:
         input=json.dumps(event),
         capture_output=True,
         text=True,
-        env={**os.environ, "QKIT_BASE_BRANCH": "main"},
+        env={**os.environ, "WORK_FLOW_BASE_BRANCH": "main"},
         cwd=Path(__file__).resolve().parents[2],
         check=False,
     )

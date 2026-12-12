@@ -16,7 +16,7 @@ eggs/
 .eggs/
 lib/
 # The vendored copy the plugin runs (make vendor) is checked in.
-!plugins/qkit/lib/
+!plugins/work-flow/lib/
 lib64/
 parts/
 sdist/
@@ -224,5 +224,5 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# qkit test guard override (never committed)
-.qkit/
+# work-flow test guard override (never committed)
+.work-flow/

@@ -70,7 +70,7 @@ full() {
   step "types" mypy --strict .
   step "tests" pytest -q
   step "import contracts" lint-imports
-  step "semgrep" semgrep --quiet --error --metrics=off --config semgrep/qkit.yml .
+  step "semgrep" semgrep --quiet --error --metrics=off --config semgrep/work-flow.yml .
   step "dead code" vulture . "${whitelist[@]}"
   step "dependencies" deptry .
   step "complexity" xenon --max-absolute B --max-modules A --max-average A .

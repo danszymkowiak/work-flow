@@ -1,0 +1,30 @@
+{
+  "description": "work-flow guardrails: the test guard blocks edits that weaken existing tests; the stop check runs scripts/check.sh --fast before a session finishes",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/work-flow\" hook test-guard",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/work-flow\" hook stop-check",
+            "timeout": 180
+          }
+        ]
+      }
+    ]
+  }
+}

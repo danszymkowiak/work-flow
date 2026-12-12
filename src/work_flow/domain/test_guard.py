@@ -11,7 +11,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
-OVERRIDE_PATH = ".qkit/allow-test-edits"
+OVERRIDE_PATH = ".work-flow/allow-test-edits"
 _TEST_NAME = re.compile(r"(^test_.*|.*_test)\.py$")
 
 type Change = tuple[str, str]

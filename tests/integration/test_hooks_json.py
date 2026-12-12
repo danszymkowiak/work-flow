@@ -1,4 +1,4 @@
-"""Run each hook in plugins/qkit/hooks/hooks.json the way Claude Code runs it (TASK-10)."""
+"""Run each hook in plugins/work-flow/hooks/hooks.json the way Claude Code runs it (TASK-10)."""
 
 import json
 import os
@@ -11,7 +11,7 @@ import pytest
 
 pytestmark = pytest.mark.integration
 
-PLUGIN = Path(__file__).resolve().parents[2] / "plugins" / "qkit"
+PLUGIN = Path(__file__).resolve().parents[2] / "plugins" / "work-flow"
 GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
 
 
@@ -43,7 +43,7 @@ def run_hook(hook: Hook, payload: dict[str, object], project: Path) -> int:
         input=json.dumps(payload),
         capture_output=True,
         text=True,
-        env={**os.environ, "CLAUDE_PROJECT_DIR": str(project), "QKIT_BASE_BRANCH": "main"},
+        env={**os.environ, "CLAUDE_PROJECT_DIR": str(project), "WORK_FLOW_BASE_BRANCH": "main"},
         check=False,
     )
     assert "Traceback" not in result.stderr, result.stderr
@@ -103,4 +103,4 @@ def test_stop_check_allows_when_the_check_script_passes(repo: Path) -> None:
 def test_stop_hook_waits_longer_than_the_check_timeout() -> None:
     hook = only_hook("Stop")
     assert isinstance(hook["timeout"], int)
-    assert hook["timeout"] > 120  # the QKIT_STOP_TIMEOUT default in domain/stop_check.py
+    assert hook["timeout"] > 120  # the WORK_FLOW_STOP_TIMEOUT default in domain/stop_check.py

@@ -38,7 +38,7 @@ def parse_timeout(raw: str | None) -> tuple[int, str | None]:
     if raw.isdigit() and int(raw) > 0:
         return int(raw), None
     return DEFAULT_TIMEOUT, (
-        f"check on stop: QKIT_STOP_TIMEOUT={raw!r} is not a positive number of seconds; "
+        f"check on stop: WORK_FLOW_STOP_TIMEOUT={raw!r} is not a positive number of seconds; "
         f"using {DEFAULT_TIMEOUT}"
     )
 

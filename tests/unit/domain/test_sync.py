@@ -32,7 +32,7 @@ PLUGIN = {
     "scripts/s.py": b"print()",
     "hooks/hooks.json": json.dumps(HOOKS).encode(),
 }
-REWRITTEN = "python3 ${CLAUDE_PROJECT_DIR}/.claude/qkit/scripts/s.py"
+REWRITTEN = "python3 ${CLAUDE_PROJECT_DIR}/.claude/work-flow/scripts/s.py"
 
 
 def by_path(actions: tuple[Action, ...]) -> dict[str, Action]:
@@ -52,7 +52,7 @@ def test_fresh_repo_creates_every_file_settings_and_manifest() -> None:
     assert {path: a.kind for path, a in actions.items()} == {
         ".claude/skills/groom/SKILL.md": Kind.CREATE,
         ".claude/agents/reviewer.md": Kind.CREATE,
-        ".claude/qkit/scripts/s.py": Kind.CREATE,
+        ".claude/work-flow/scripts/s.py": Kind.CREATE,
         SETTINGS_PATH: Kind.CREATE,
         MANIFEST_PATH: Kind.CREATE,
     }
@@ -168,7 +168,7 @@ plugin_paths = st.builds(
 plugin_trees = st.dictionaries(plugin_paths, st.binary(max_size=4), max_size=6)
 target_paths = st.builds(
     lambda top, rest: f".claude/{top}/{rest}",
-    st.sampled_from(["skills/x", "agents", "qkit/scripts", "other"]),
+    st.sampled_from(["skills/x", "agents", "work-flow/scripts", "other"]),
     segment,
 )
 target_trees = st.dictionaries(target_paths, st.binary(max_size=4), max_size=6)

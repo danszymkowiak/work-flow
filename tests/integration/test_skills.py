@@ -6,7 +6,7 @@ from tests.integration.frontmatter import frontmatter
 
 pytestmark = pytest.mark.integration
 
-SKILLS = Path(__file__).resolve().parents[2] / "plugins/qkit/skills"
+SKILLS = Path(__file__).resolve().parents[2] / "plugins/work-flow/skills"
 VENDORED = ["brainstorming", "writing-plans", "test-driven-development", "executing-plans"]
 MANUAL_ONLY = ["hello", "simplify", *VENDORED]
 MODEL_INVOCABLE = ["write-task", "brainteam", "debrief"]

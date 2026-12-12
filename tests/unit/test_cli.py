@@ -76,7 +76,7 @@ def test_version_prints_version(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_denylist_defaults_to_home_file(capsys: pytest.CaptureFixture[str]) -> None:
-    context = make_context({"/home/u/.qkit-denylist": "acme\n", "a.py": "x = 'ACME'\n"})
+    context = make_context({"/home/u/.work-flow-denylist": "acme\n", "a.py": "x = 'ACME'\n"})
 
     assert cli.run(["denylist-check", "a.py"], "1", context) == 1
     assert "a.py:1: denied term 'acme'" in capsys.readouterr().err
@@ -84,7 +84,7 @@ def test_denylist_defaults_to_home_file(capsys: pytest.CaptureFixture[str]) -> N
 
 def test_denylist_env_overrides_path() -> None:
     context = make_context(
-        {"/etc/list": "beta\n", "a.py": "beta\n"}, env={"QKIT_DENYLIST": "/etc/list"}
+        {"/etc/list": "beta\n", "a.py": "beta\n"}, env={"WORK_FLOW_DENYLIST": "/etc/list"}
     )
 
     assert cli.run(["denylist-check", "a.py"], "1", context) == 1
@@ -161,11 +161,11 @@ def test_stop_check_without_project_dir_is_skipped(capsys: pytest.CaptureFixture
 
 
 def test_stop_check_warns_on_a_bad_timeout(capsys: pytest.CaptureFixture[str]) -> None:
-    env = {"CLAUDE_PROJECT_DIR": "/p", "QKIT_STOP_TIMEOUT": "x"}
+    env = {"CLAUDE_PROJECT_DIR": "/p", "WORK_FLOW_STOP_TIMEOUT": "x"}
 
     assert cli.run(["hook", "stop-check"], "1", make_context({}, env=env)) == 0
     err = capsys.readouterr().err
-    assert "QKIT_STOP_TIMEOUT" in err
+    assert "WORK_FLOW_STOP_TIMEOUT" in err
     assert "no scripts/check.sh" in err
 
 
@@ -176,7 +176,7 @@ MEMORY = (
 
 
 def test_memory_report_prints_a_table(capsys: pytest.CaptureFixture[str]) -> None:
-    context = make_context({}, env={"QKIT_MEMORY_CMD": "mem"}, commands={"mem": MEMORY})
+    context = make_context({}, env={"WORK_FLOW_MEMORY_CMD": "mem"}, commands={"mem": MEMORY})
 
     assert cli.run(["memory-report"], "1", context) == 0
     out = capsys.readouterr().out
@@ -185,14 +185,16 @@ def test_memory_report_prints_a_table(capsys: pytest.CaptureFixture[str]) -> Non
 
 
 def test_memory_report_without_command_prints_nothing(capsys: pytest.CaptureFixture[str]) -> None:
-    assert cli.run(["memory-report"], "1", make_context({}, env={"QKIT_PROMOTE_HITS": "x"})) == 0
+    assert (
+        cli.run(["memory-report"], "1", make_context({}, env={"WORK_FLOW_PROMOTE_HITS": "x"})) == 0
+    )
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert "QKIT_PROMOTE_HITS" in captured.err
+    assert "WORK_FLOW_PROMOTE_HITS" in captured.err
 
 
 def test_memory_report_fails_loudly_on_bad_output(capsys: pytest.CaptureFixture[str]) -> None:
-    context = make_context({}, env={"QKIT_MEMORY_CMD": "mem"}, commands={"mem": "oops"})
+    context = make_context({}, env={"WORK_FLOW_MEMORY_CMD": "mem"}, commands={"mem": "oops"})
 
     assert cli.run(["memory-report"], "1", context) == 2
     assert "not valid JSON" in capsys.readouterr().err
@@ -201,7 +203,7 @@ def test_memory_report_fails_loudly_on_bad_output(capsys: pytest.CaptureFixture[
 def test_memory_report_fails_loudly_when_the_command_fails(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    context = make_context({}, env={"QKIT_MEMORY_CMD": "missing"})
+    context = make_context({}, env={"WORK_FLOW_MEMORY_CMD": "missing"})
 
     assert cli.run(["memory-report"], "1", context) == 2
     assert "error:" in capsys.readouterr().err

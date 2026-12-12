@@ -33,7 +33,7 @@ def test_settings_template_parses_and_keeps_auto_memory_on_for_debrief() -> None
     settings = json.loads((TEMPLATES / "settings.json").read_text())
 
     assert settings["autoMemoryEnabled"] is True
-    assert "qkit@qkit" in settings["enabledPlugins"]
+    assert "work-flow@work-flow" in settings["enabledPlugins"]
 
 
 @pytest.mark.parametrize("path", sorted(TEMPLATES.rglob("*.yml")), ids=str)

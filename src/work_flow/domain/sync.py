@@ -13,10 +13,10 @@ from enum import StrEnum
 from typing import Any
 
 SETTINGS_PATH = ".claude/settings.json"
-MANIFEST_PATH = ".claude/qkit/manifest.json"
+MANIFEST_PATH = ".claude/work-flow/manifest.json"
 HOOKS_SOURCE = "hooks/hooks.json"
 PLUGIN_ROOT_VARIABLE = "${CLAUDE_PLUGIN_ROOT}"
-INSTALLED_ROOT = "${CLAUDE_PROJECT_DIR}/.claude/qkit"
+INSTALLED_ROOT = "${CLAUDE_PROJECT_DIR}/.claude/work-flow"
 
 type Json = Any
 type HookTable = dict[str, list[Json]]
@@ -57,7 +57,7 @@ def destination(plugin_path: str) -> str | None:
         return None
     if top in {"skills", "agents"}:
         return f".claude/{plugin_path}"
-    return f".claude/qkit/{plugin_path}"
+    return f".claude/work-flow/{plugin_path}"
 
 
 def plan_sync(plugin: Mapping[str, bytes], target: Mapping[str, bytes]) -> tuple[Action, ...]:

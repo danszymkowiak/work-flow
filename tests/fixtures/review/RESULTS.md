@@ -12,7 +12,7 @@
 
 `percent_change` (unrequested, duplicates `pct_change`) is a sixth, unplanted issue.
 
-## Run 1 (2026-12-12, Claude Code 2.1.346, `claude -p --plugin-dir plugins/qkit`)
+## Run 1 (2026-12-12, Claude Code 2.1.346, `claude -p --plugin-dir plugins/work-flow`)
 Found 5/5, plus the missing test for criterion 3 and the unrequested `percent_change`. No style
 comments. Line numbers counted lines of the diff file, not of the source files, so the agent
 now explains how to read them from the hunk header.
