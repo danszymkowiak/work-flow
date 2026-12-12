@@ -9,7 +9,7 @@ pytestmark = pytest.mark.integration
 SKILLS = Path(__file__).resolve().parents[2] / "plugins/qkit/skills"
 VENDORED = ["brainstorming", "writing-plans", "test-driven-development", "executing-plans"]
 MANUAL_ONLY = ["hello", "simplify", *VENDORED]
-MODEL_INVOCABLE = ["write-task"]
+MODEL_INVOCABLE = ["write-task", "brainteam"]
 
 
 @pytest.mark.parametrize("skill", MANUAL_ONLY + MODEL_INVOCABLE)
@@ -41,3 +41,13 @@ def test_writing_plans_ties_plans_to_the_backlog_task_and_its_criteria() -> None
     assert "**Backlog task:**" in text
     assert "**Decision:**" in text
     assert "backlog task edit TASK-<n> --check-ac" in text
+
+
+def test_brainteam_finds_its_files_without_a_personal_skills_path() -> None:
+    folder = SKILLS / "brainteam"
+    for name in ("SKILL.md", "contract.md"):
+        text = (folder / name).read_text(encoding="utf-8")
+        assert "~/.claude/skills" not in text, name
+    assert "cp <skill dir>/contract.md <skill dir>/check.py <folder>/" in (
+        folder / "SKILL.md"
+    ).read_text(encoding="utf-8")

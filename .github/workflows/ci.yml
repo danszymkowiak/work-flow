@@ -44,6 +44,8 @@ jobs:
         run: make plugin
       - name: Template rules
         run: make templates
+      - name: Skill scripts
+        run: make skills
       - name: Unit tests and coverage
         run: make test-unit
 

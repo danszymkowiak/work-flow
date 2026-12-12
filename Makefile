@@ -1,12 +1,12 @@
 # Single entry point for every check (ADR 0010). CI runs the same targets (ADR 0011).
-.PHONY: setup vendor vendor-check check format format-check lint types arch deadcode plugin templates test test-unit test-integration
+.PHONY: setup vendor vendor-check skills check format format-check lint types arch deadcode plugin templates test test-unit test-integration
 
 # Run once after cloning.
 setup:
 	uv sync
 	uv run pre-commit install
 
-check: format-check lint types arch deadcode vendor-check plugin templates test-unit
+check: format-check lint types arch deadcode vendor-check plugin templates skills test-unit
 
 format:
 	uv run ruff format
@@ -40,6 +40,10 @@ vendor:
 vendor-check:
 	@diff -r -x __pycache__ src/work_flow $(VENDORED) \
 		|| (echo "$(VENDORED) differs from src/work_flow: run make vendor" >&2; exit 1)
+
+# Scripts that ship inside skills keep their own unittest suites next to them.
+skills:
+	uv run python -m unittest discover -q -s plugins/qkit/skills/brainteam -p 'test_*.py'
 
 # Templates copied into code repositories: semgrep rules against their fixtures.
 templates:

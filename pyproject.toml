@@ -21,8 +21,14 @@ build-backend = "uv_build"
 line-length = 100
 src = ["src", "tests"]
 # The sample repo is a separate project used as a trial target; the semgrep fixtures are
-# deliberately bad code; plugins/qkit/lib is a generated copy of src (make vendor).
-extend-exclude = ["examples/sample_repo", "templates/semgrep", "plugins/qkit/lib"]
+# deliberately bad code; plugins/qkit/lib is a generated copy of src (make vendor); brainteam's
+# check script keeps its author's style and is tested by `make skills`.
+extend-exclude = [
+    "examples/sample_repo",
+    "templates/semgrep",
+    "plugins/qkit/lib",
+    "plugins/qkit/skills/brainteam",
+]
 force-exclude = true  # pre-commit passes file names; honour the exclusions for them too
 
 [tool.ruff.lint]
