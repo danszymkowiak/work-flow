@@ -4,7 +4,7 @@ title: Ship the brainteam skill in the plugin
 status: To Do
 assignee: []
 created_date: '2026-12-12 10:34'
-updated_date: '2026-12-12 18:36'
+updated_date: '2026-12-12 18:41'
 labels: []
 milestone: m-3
 dependencies:
@@ -25,7 +25,7 @@ Replaces the planned design-options skill (inbox TASK-1, 2026-12-12): design-opt
 - [ ] #1 claude plugin validate . passes with plugins/qkit/skills/brainteam
 - [ ] #2 SKILL.md refers to contract.md and check.py by a path that works when installed as a plugin (no ~/.claude/skills path)
 - [ ] #3 test_check.py runs in make check
-- [ ] #4 docs/roadmap.md and TASK-27 say brainteam, not design-options
+- [ ] #4 docs/roadmap.md says brainteam, not design-options
 <!-- AC:END -->
 
 ## Definition of Done

@@ -4,6 +4,7 @@ title: Bitbucket pipelines snippet
 status: To Do
 assignee: []
 created_date: '2026-12-12 10:34'
+updated_date: '2026-12-12 18:40'
 labels: []
 milestone: m-4
 dependencies:
@@ -15,7 +16,7 @@ ordinal: 24000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-templates/bitbucket-pipelines-snippet.yml: diff-cover with branch coverage, cosmic-ray on changed modules, PR size warning (~400 lines), and a check that a dependency or import-contract change carries a decision reference. The decision-reference check is logic in work_flow, shipped like backlog lint.
+templates/bitbucket-pipelines-snippet.yml: diff-cover with branch coverage, PR size warning (~400 lines), and a check that a dependency or import-contract change carries a decision reference. The decision-reference check is logic in work_flow, shipped like backlog lint. Mutation testing is not in this snippet: the mutants skill (TASK-31) runs cosmic-ray in batches instead of on every PR.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

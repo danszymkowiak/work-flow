@@ -4,7 +4,7 @@ title: 'debrief skill: record lessons after a PR'
 status: To Do
 assignee: []
 created_date: '2026-12-12 10:34'
-updated_date: '2026-12-12 18:36'
+updated_date: '2026-12-12 18:41'
 labels: []
 milestone: m-3
 dependencies:
@@ -25,7 +25,7 @@ Replaces groom (inbox TASK-1, 2026-12-12). There is no SQLite memory store or QK
 - [ ] #2 Skill checks existing memories first and updates one that covers the lesson instead of adding a duplicate
 - [ ] #3 Skill records only lessons worth 5+ minutes and skips what the repo already records
 - [ ] #4 templates/settings.json no longer disables auto memory, and the settings test matches
-- [ ] #5 docs/roadmap.md and TASK-27 say debrief, not groom
+- [ ] #5 docs/roadmap.md says debrief, not groom
 <!-- AC:END -->
 
 ## Definition of Done
