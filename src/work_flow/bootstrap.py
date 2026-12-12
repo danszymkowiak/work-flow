@@ -2,6 +2,7 @@
 
 import os
 import sys
+from datetime import date
 from importlib.metadata import version
 from pathlib import Path
 
@@ -24,6 +25,8 @@ def build_context() -> cli.Context:
         read_stdin=sys.stdin.read,
         repository=git.GitRepository(),
         check_runner=process.ProcessRunner(),
+        run_command=process.run_shell,
+        today=date.today,
     )
 
 
