@@ -7,7 +7,8 @@ from tests.integration.frontmatter import frontmatter
 pytestmark = pytest.mark.integration
 
 SKILLS = Path(__file__).resolve().parents[2] / "plugins/qkit/skills"
-MANUAL_ONLY = ["hello", "simplify"]
+VENDORED = ["brainstorming", "writing-plans", "test-driven-development", "executing-plans"]
+MANUAL_ONLY = ["hello", "simplify", *VENDORED]
 MODEL_INVOCABLE = ["write-task"]
 
 
@@ -24,3 +25,19 @@ def test_manual_only_skills_disable_model_invocation(skill: str) -> None:
 @pytest.mark.parametrize("skill", MODEL_INVOCABLE)
 def test_model_invocable_skills_do_not_disable_it(skill: str) -> None:
     assert "disable-model-invocation" not in frontmatter(SKILLS / skill / "SKILL.md")
+
+
+def test_notice_records_the_upstream_commit_and_every_vendored_skill() -> None:
+    notice = (SKILLS.parent / "NOTICE").read_text()
+
+    assert "22f0b463e7a5e579904dd6211a520321035526f7" in notice
+    assert all(f"skills/{skill}/" in notice for skill in VENDORED)
+    assert "MIT License" in (SKILLS.parent / "LICENSE-superpowers").read_text()
+
+
+def test_writing_plans_ties_plans_to_the_backlog_task_and_its_criteria() -> None:
+    text = (SKILLS / "writing-plans" / "SKILL.md").read_text()
+
+    assert "**Backlog task:**" in text
+    assert "**Decision:**" in text
+    assert "backlog task edit TASK-<n> --check-ac" in text

@@ -5,10 +5,11 @@ repos:
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
-        # Historical chats are never edited, and backlog files belong to the backlog CLI.
-        exclude: ^(docs/chats|backlog)/
+        # Historical chats are never edited, backlog files belong to the backlog CLI, and the
+        # vendored superpowers skills stay byte-identical to upstream apart from the NOTICE changes.
+        exclude: ^(docs/chats|backlog|plugins/qkit/skills/(brainstorming|writing-plans|test-driven-development|executing-plans))/
       - id: end-of-file-fixer
-        exclude: ^(docs/chats|backlog)/
+        exclude: ^(docs/chats|backlog|plugins/qkit/skills/(brainstorming|writing-plans|test-driven-development|executing-plans))/
       - id: check-yaml
       - id: check-toml
       - id: check-merge-conflict
