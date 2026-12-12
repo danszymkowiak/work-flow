@@ -96,7 +96,7 @@ def test_edit_matches_curly_quotes_like_the_edit_tool() -> None:
     current = "msg = \u201chi\u201d\n"
     edit = {"old_string": 'msg = "hi"\n', "new_string": 'msg = "hi"\nmore = 1\n'}
 
-    assert edited_text("Edit", edit, current) == 'msg = "hi"\nmore = 1\n'
+    assert edited_text("Edit", edit, current) == "msg = \u201chi\u201d\nmore = 1\n"
 
 
 def test_a_mid_line_edit_that_changes_an_existing_line_is_not_a_pure_addition() -> None:
@@ -160,3 +160,21 @@ def test_changing_a_base_test_is_blocked_with_the_override_explained() -> None:
 def test_repo_relative_cuts_the_root_by_its_own_length() -> None:
     assert repo_relative("/home/straße/tests/test_a.py", "/home/STRASSE") is None
     assert repo_relative("/home/STRASSE/tests/test_a.py", "/home/strasse") == "tests/test_a.py"
+
+
+def test_changing_only_the_quote_style_of_a_line_is_not_a_pure_addition() -> None:
+    assert not is_pure_addition('assert r == "don\u2019t"\n', 'assert r == "don\'t"\n')
+
+
+def test_an_edit_matched_through_quotes_keeps_the_files_quote_style_on_kept_lines() -> None:
+    edit = {"old_string": 'msg = "hi"\n', "new_string": 'msg = "hi"\nmore = "x"\n'}
+
+    assert (
+        edited_text("Edit", edit, "msg = \u201chi\u201d\n") == 'msg = \u201chi\u201d\nmore = "x"\n'
+    )
+
+
+def test_quote_style_carries_over_when_the_edit_adds_a_line_ending() -> None:
+    edit = {"old_string": 'msg = "hi"', "new_string": 'msg = "hi"\nmore = 1'}
+
+    assert edited_text("Edit", edit, "msg = \u201chi\u201d\n") == "msg = \u201chi\u201d\nmore = 1\n"

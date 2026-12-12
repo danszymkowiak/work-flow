@@ -4,7 +4,7 @@ title: 'setup skill: ship scaffolding-python-projects in the plugin'
 status: To Do
 assignee: []
 created_date: '2026-12-12 18:39'
-updated_date: '2026-12-12 18:58'
+updated_date: '2026-12-12 19:15'
 labels:
   - feature
 dependencies:
@@ -12,6 +12,7 @@ dependencies:
   - TASK-17
   - TASK-23
   - TASK-24
+  - TASK-37
 ordinal: 30000
 ---
 
@@ -28,6 +29,7 @@ Ship the user's ~/.claude/skills/scaffolding-python-projects (SKILL.md, scaffold
 - [ ] #3 Backlog is set up with its MCP server, not CLI-only integration
 - [ ] #4 scaffold.py (or its replacement) has tests in make check and runs on Python 3.13 and Windows
 - [ ] #5 SKILL.md uses no ~/.claude/skills path and covers a new repo and an existing one, with GitHub or Bitbucket
+- [ ] #6 The scaffolded repo has pytest-xdist in its dev dependencies and the 8-worker, 1-second unit test rules from TASK-37
 <!-- AC:END -->
 
 ## Definition of Done
