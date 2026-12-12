@@ -13,7 +13,7 @@ repo they modify (Apache-2.0 for code, CC-BY-4.0 for docs).
 ## Code
 The rules are in ADRs [0004](docs/decisions/0004-layered-architecture.md) (architecture),
 [0010](docs/decisions/0010-python-tooling-runtime-floor.md) (tooling and tests),
-[0011](docs/decisions/0011-continuous-integration-runtime-job.md) (CI) and [0009](docs/decisions/0009-runtime-packaging-vendored-copy.md) (runtime packaging). In short:
+[0011](docs/decisions/0011-continuous-integration-runtime-job.md) (CI) and [0012](docs/decisions/0012-runtime-packaging-and-hook-launcher.md) (runtime packaging). In short:
 
 - **Setup.** Install [uv](https://docs.astral.sh/uv/), make and the Claude Code CLI, then run `make setup` once
   after cloning. It installs the dependencies and the pre-commit hooks.

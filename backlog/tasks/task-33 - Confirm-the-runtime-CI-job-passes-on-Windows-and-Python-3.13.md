@@ -4,6 +4,7 @@ title: Confirm the runtime CI job passes on Windows and Python 3.13
 status: To Do
 assignee: []
 created_date: '2026-12-12 18:48'
+updated_date: '2026-12-12 18:53'
 labels:
   - chore
 dependencies:
@@ -29,3 +30,9 @@ TASK-4 added the runtime job (.github/workflows/ci.yml, ADR 0011): unit and inte
 - [ ] #2 claude plugin validate . passes (once the plugin manifests exist)
 - [ ] #3 No firm-specific content (boundary rules in docs/vision.md)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From TASK-10: on Windows, watch the test guard's path handling. git rev-parse --show-toplevel returns C:/... with forward slashes, while tool_input.file_path uses backslashes; a mismatch would make the guard misjudge which files are tests. The timeout kill now uses taskkill /T on Windows (no os.killpg).
+<!-- SECTION:NOTES:END -->

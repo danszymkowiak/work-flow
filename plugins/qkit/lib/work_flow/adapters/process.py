@@ -10,7 +10,7 @@ from work_flow.domain.stop_check import CheckRun, Outcome
 
 
 class ProcessRunner:
-    """Runs the check script with bash, killing its whole process group on timeout."""
+    """Runs the check script with bash, killing it and its children on timeout."""
 
     def exists(self, path: str) -> bool:
         """Whether the file exists."""
@@ -30,11 +30,23 @@ class ProcessRunner:
             try:
                 output, _ = process.communicate(timeout=timeout)
             except subprocess.TimeoutExpired:
-                os.killpg(process.pid, signal.SIGKILL)
+                _kill_tree(process.pid)
                 process.communicate()
                 return CheckRun(Outcome.TIMED_OUT, "")
         outcome = Outcome.PASSED if process.returncode == 0 else Outcome.FAILED
         return CheckRun(outcome, output)
+
+
+def _kill_tree(pid: int) -> None:
+    """Kill a process and its children: its process group on POSIX, ``taskkill /T`` on Windows."""
+    if hasattr(os, "killpg"):
+        os.killpg(pid, signal.SIGKILL)
+    else:
+        subprocess.run(  # noqa: S603 - fixed command, pid from our own child
+            ["taskkill", "/F", "/T", "/PID", str(pid)],  # noqa: S607 - a Windows system tool
+            capture_output=True,
+            check=False,
+        )
 
 
 def run_shell(command: str) -> str:

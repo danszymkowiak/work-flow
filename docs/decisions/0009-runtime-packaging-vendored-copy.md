@@ -1,6 +1,6 @@
 # 0009. The plugin runs a vendored copy of the package
 
-- **Status:** Accepted
+- **Status:** Superseded by [0012](0012-runtime-packaging-and-hook-launcher.md)
 - **Date:** 2026-12-12
 - **Source:** TASK-4, inbox TASK-1 (user answers, 2026-12-12)
 
