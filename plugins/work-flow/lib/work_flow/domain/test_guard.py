@@ -6,15 +6,14 @@ a guardrail, not a security boundary: when the base branch cannot be checked, ed
 with a warning.
 """
 
+import posixpath
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
 OVERRIDE_PATH = ".work-flow/allow-test-edits"
 _TEST_NAME = re.compile(r"(^test_.*|.*_test)\.py$")
-
-type Change = tuple[str, str]
 
 
 @dataclass(frozen=True)
@@ -37,31 +36,54 @@ def is_pure_addition(old: str, new: str) -> bool:
     return all(line in remaining for line in old.splitlines())
 
 
-def changes_for(
-    tool: str, tool_input: Mapping[str, object], current: str | None
-) -> list[Change] | None:
-    """Return the (old, new) text pairs an edit tool call makes, or ``None`` if unknown."""
-    if tool == "Edit":
-        return _pairs([tool_input])
-    if tool == "MultiEdit":
-        edits = tool_input.get("edits")
-        return _pairs(edits) if isinstance(edits, list) else None
+def repo_relative(path: str, root: str) -> str | None:
+    """Return ``path`` relative to ``root`` with forward slashes, or ``None`` if outside it.
+
+    Claude passes Windows paths with backslashes and git returns them with forward slashes,
+    so both are normalised before comparing.
+    """
+    relative = posixpath.relpath(_slashes(path), _slashes(root))
+    if relative in {".", ".."} or relative.startswith("../"):
+        return None
+    return relative
+
+
+def _slashes(path: str) -> str:
+    path = path.replace("\\", "/")
+    if len(path) > 1 and path[1] == ":":
+        path = path[0].upper() + path[1:]
+    return path
+
+
+def edited_text(tool: str, tool_input: Mapping[str, object], current: str | None) -> str | None:
+    """Return the whole file's text after the edit tool call, or ``None`` if unknown."""
     if tool == "Write":
         content = tool_input.get("content")
-        return [(current or "", content)] if isinstance(content, str) else None
-    return None
-
-
-def _pairs(edits: Sequence[object]) -> list[Change] | None:
-    pairs: list[Change] = []
+        return content if isinstance(content, str) else None
+    if tool == "Edit":
+        edits: object = [tool_input]
+    elif tool == "MultiEdit":
+        edits = tool_input.get("edits")
+    else:
+        return None
+    if not isinstance(edits, list) or current is None:
+        return None
+    text = current
     for edit in edits:
-        if not isinstance(edit, Mapping):
+        applied = _apply(edit, text)
+        if applied is None:
             return None
-        old, new = edit.get("old_string"), edit.get("new_string")
-        if not isinstance(old, str) or not isinstance(new, str):
-            return None
-        pairs.append((old, new))
-    return pairs
+        text = applied
+    return text
+
+
+def _apply(edit: object, text: str) -> str | None:
+    if not isinstance(edit, Mapping):
+        return None
+    old, new = edit.get("old_string"), edit.get("new_string")
+    if not isinstance(old, str) or not isinstance(new, str) or not old or old not in text:
+        return None
+    return text.replace(old, new) if edit.get("replace_all") is True else text.replace(old, new, 1)
 
 
 def decide(path: str, *, on_base: bool | None, override: bool, additions_only: bool) -> Verdict:

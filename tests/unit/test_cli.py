@@ -10,6 +10,9 @@ from work_flow.entrypoints import cli
 
 
 class NoRepository:
+    def real_path(self, path: str) -> str:
+        return path
+
     def root_of(self, path: str) -> str | None:
         return None
 

@@ -1,5 +1,6 @@
 """Git queries through the ``git`` command."""
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -18,6 +19,10 @@ def _git(cwd: str, *args: str) -> subprocess.CompletedProcess[str] | None:
 
 class GitRepository:
     """Answers the test guard's questions with git and the local disk."""
+
+    def real_path(self, path: str) -> str:
+        """Return ``path`` with symlinks resolved."""
+        return os.path.realpath(path)
 
     def root_of(self, path: str) -> str | None:
         """Return the root of the git repository holding ``path``, or ``None``."""

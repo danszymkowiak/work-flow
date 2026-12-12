@@ -7,15 +7,20 @@ from typing import Protocol
 from work_flow.domain.test_guard import (
     OVERRIDE_PATH,
     Verdict,
-    changes_for,
     decide,
+    edited_text,
     is_pure_addition,
     is_test_path,
+    repo_relative,
 )
 
 
 class Repository(Protocol):
     """What the guard needs to know about the repository and its files."""
+
+    def real_path(self, path: str) -> str:
+        """Return ``path`` with symlinks resolved."""
+        ...
 
     def root_of(self, path: str) -> str | None:
         """Return the root of the git repository holding ``path``, or ``None``."""
@@ -42,11 +47,15 @@ def guard_edit(
     if not isinstance(file_path, str):
         return Verdict(allow=True, message="test guard: no file_path in the tool input; allowed")
     root = repository.root_of(file_path)
-    path = file_path if root is None else posixpath.relpath(file_path, root)
+    relative = None if root is None else repo_relative(repository.real_path(file_path), root)
+    path = relative or file_path.replace("\\", "/")
     if not is_test_path(path):
         return Verdict(allow=True)
-    on_base = None if root is None else repository.exists_on_base(root, base, path)
+    on_base = None
+    if root is not None and relative is not None:
+        on_base = repository.exists_on_base(root, base, path)
     override = root is not None and repository.exists(posixpath.join(root, OVERRIDE_PATH))
-    changes = changes_for(tool, tool_input, repository.read_current(file_path))
-    additions_only = changes is not None and all(is_pure_addition(old, new) for old, new in changes)
+    current = repository.read_current(file_path)
+    after = edited_text(tool, tool_input, current)
+    additions_only = after is not None and is_pure_addition(current or "", after)
     return decide(path, on_base=on_base, override=override, additions_only=additions_only)

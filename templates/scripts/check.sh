@@ -25,7 +25,8 @@ step() {
   local name=$1
   shift
   echo "== $name"
-  if ! "${run[@]}" "$@"; then
+  # ${a[@]+"${a[@]}"} keeps an empty array safe under set -u in bash 3.2 (macOS).
+  if ! ${run[@]+"${run[@]}"} "$@"; then
     failed+=("$name")
   fi
 }
@@ -55,8 +56,10 @@ fast() {
   step "format" ruff format --check
   step "lint" ruff check --extend-select "$ruff_rules"
   step "types" mypy --strict .
-  local tests
-  mapfile -t tests < <(affected_tests)
+  local tests=() test
+  while IFS= read -r test; do
+    tests+=("$test")
+  done < <(affected_tests)
   if [ "${#tests[@]}" -gt 0 ]; then
     step "affected tests" pytest -q "${tests[@]}"
   else
@@ -71,7 +74,7 @@ full() {
   step "tests" pytest -q
   step "import contracts" lint-imports
   step "semgrep" semgrep --quiet --error --metrics=off --config semgrep/work-flow.yml .
-  step "dead code" vulture . "${whitelist[@]}"
+  step "dead code" vulture . ${whitelist[@]+"${whitelist[@]}"}
   step "dependencies" deptry .
   step "complexity" xenon --max-absolute B --max-modules A --max-average A .
 }

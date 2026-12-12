@@ -1,3 +1,5 @@
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -58,3 +60,42 @@ def test_debrief_updates_before_it_adds_and_sets_the_bar() -> None:
     assert "MEMORY.md" in text
     assert "5 minutes" in text
     assert text.index("## 4. Check what memory already holds") < text.index("## 5. Write")
+
+
+def test_executing_plans_task_start_runs_from_the_plugin(tmp_path: Path) -> None:
+    git, bash = shutil.which("git"), shutil.which("bash")
+    assert git is not None
+    assert bash is not None
+    subprocess.run([git, "init", "-q", str(tmp_path)], check=True)  # noqa: S603 - fixed command in a test
+    subprocess.run(  # noqa: S603 - fixed command in a test
+        [
+            git,
+            "-C",
+            str(tmp_path),
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "start",
+        ],
+        check=True,
+    )
+    plan = tmp_path / "plan.md"
+    plan.write_text("# Plan\n\n### Task 1: First\n\nDo it.\n", encoding="utf-8")
+    script = SKILLS / "executing-plans" / "scripts" / "task-start"
+
+    result = subprocess.run(  # noqa: S603 - fixed command in a test
+        [bash, str(script), str(plan), "1"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "brief: " in result.stdout
+    assert "base: " in result.stdout

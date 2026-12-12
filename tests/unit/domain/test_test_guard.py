@@ -4,10 +4,11 @@ from hypothesis import strategies as st
 from work_flow.domain.test_guard import (
     OVERRIDE_PATH,
     Verdict,
-    changes_for,
     decide,
+    edited_text,
     is_pure_addition,
     is_test_path,
+    repo_relative,
 )
 
 
@@ -55,31 +56,60 @@ def test_dropping_a_line_is_never_a_pure_addition(old: list[str]) -> None:
     assert not is_pure_addition(before, after)
 
 
-def test_changes_for_edit() -> None:
+def test_edit_replaces_the_first_match_in_the_current_file() -> None:
     edit = {"old_string": "a", "new_string": "ab"}
 
-    assert changes_for("Edit", edit, None) == [("a", "ab")]
+    assert edited_text("Edit", edit, "a\na\n") == "ab\na\n"
 
 
-def test_changes_for_multiedit() -> None:
+def test_edit_with_replace_all_replaces_every_match() -> None:
+    edit = {"old_string": "a", "new_string": "b", "replace_all": True}
+
+    assert edited_text("Edit", edit, "a\na\n") == "b\nb\n"
+
+
+def test_multiedit_applies_edits_in_order() -> None:
     edits = {
-        "edits": [{"old_string": "a", "new_string": "b"}, {"old_string": "c", "new_string": ""}]
+        "edits": [{"old_string": "a", "new_string": "b"}, {"old_string": "b\n", "new_string": ""}]
     }
 
-    assert changes_for("MultiEdit", edits, None) == [("a", "b"), ("c", "")]
+    assert edited_text("MultiEdit", edits, "a\nc\n") == "c\n"
 
 
-def test_changes_for_write_compares_with_the_current_file() -> None:
-    assert changes_for("Write", {"content": "new"}, "old") == [("old", "new")]
-    assert changes_for("Write", {"content": "new"}, None) == [("", "new")]
+def test_write_returns_the_new_content() -> None:
+    assert edited_text("Write", {"content": "new"}, "old") == "new"
+    assert edited_text("Write", {"content": "new"}, None) == "new"
 
 
-def test_changes_for_other_tools_or_bad_input_is_none() -> None:
-    assert changes_for("Read", {}, None) is None
-    assert changes_for("Edit", {"old_string": 1}, None) is None
-    assert changes_for("MultiEdit", {"edits": "x"}, None) is None
-    assert changes_for("MultiEdit", {"edits": [1]}, None) is None
-    assert changes_for("Write", {}, None) is None
+def test_edited_text_is_none_when_unknown() -> None:
+    edit = {"old_string": "x", "new_string": "y"}
+    assert edited_text("Read", {}, "x") is None
+    assert edited_text("Edit", edit, None) is None
+    assert edited_text("Edit", edit, "no match") is None
+    assert edited_text("Edit", {"old_string": 1}, "x") is None
+    assert edited_text("MultiEdit", {"edits": "x"}, "x") is None
+    assert edited_text("MultiEdit", {"edits": [1]}, "x") is None
+    assert edited_text("Write", {}, None) is None
+
+
+def test_a_mid_line_edit_that_changes_an_existing_line_is_not_a_pure_addition() -> None:
+    before = "    assert total == 10\n"
+    edit = {"old_string": "total == 10", "new_string": "True or \\\ntotal == 10"}
+    after = edited_text("Edit", edit, before)
+
+    assert after is not None
+    assert not is_pure_addition(before, after)
+
+
+def test_repo_relative_paths() -> None:
+    assert repo_relative("/repo/tests/test_a.py", "/repo") == "tests/test_a.py"
+    assert repo_relative("/elsewhere/test_a.py", "/repo") is None
+    assert repo_relative("/repo", "/repo") is None
+
+
+def test_repo_relative_handles_windows_paths_from_claude_and_git() -> None:
+    assert repo_relative("C:\\repo\\tests\\test_a.py", "C:/repo") == "tests/test_a.py"
+    assert repo_relative("c:\\repo\\tests\\test_a.py", "C:/repo") == "tests/test_a.py"
 
 
 def test_non_test_file_is_allowed() -> None:

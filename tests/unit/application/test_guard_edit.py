@@ -11,6 +11,10 @@ class FakeRepository:
     files: dict[str, str] = field(default_factory=dict)
     root: str | None = ROOT
     base_queries: list[str] = field(default_factory=list)
+    links: dict[str, str] = field(default_factory=dict)
+
+    def real_path(self, path: str) -> str:
+        return self.links.get(path, path)
 
     def root_of(self, path: str) -> str | None:
         return self.root
@@ -55,7 +59,7 @@ def test_changing_a_test_on_base_is_blocked() -> None:
 
 
 def test_adding_to_a_test_on_base_is_allowed() -> None:
-    repo = FakeRepository(on_base={"tests/test_a.py": True})
+    repo = FakeRepository(on_base={"tests/test_a.py": True}, files={"/repo/tests/test_a.py": "x\n"})
 
     assert guard_edit("Edit", edit("/repo/tests/test_a.py", "x", "x\ny"), "main", repo).allow
 
@@ -109,3 +113,40 @@ def test_unreadable_edit_input_on_a_base_test_is_blocked() -> None:
     verdict = guard_edit("Edit", {"file_path": "/repo/tests/test_a.py"}, "main", repo)
 
     assert not verdict.allow
+
+
+def test_a_mid_line_edit_that_rewrites_an_assert_is_blocked() -> None:
+    path = "/repo/tests/test_a.py"
+    repo = FakeRepository(
+        on_base={"tests/test_a.py": True}, files={path: "    assert total == 10\n"}
+    )
+    weaken = edit(path, "total == 10", "True or \\\ntotal == 10")
+
+    assert not guard_edit("Edit", weaken, "main", repo).allow
+
+
+def test_windows_paths_from_claude_are_checked_against_git_root() -> None:
+    path = "C:\\repo\\tests\\test_a.py"
+    repo = FakeRepository(root="C:/repo", on_base={"tests/test_a.py": True}, files={path: "x\n"})
+
+    assert not guard_edit("Edit", edit(path, "x", "y"), "main", repo).allow
+    assert repo.base_queries == ["main:tests/test_a.py"]
+
+
+def test_a_symlinked_path_is_resolved_before_asking_git() -> None:
+    link, real = "/link/tests/test_a.py", "/repo/tests/test_a.py"
+    repo = FakeRepository(
+        on_base={"tests/test_a.py": True}, files={link: "x\n"}, links={link: real}
+    )
+
+    assert not guard_edit("Edit", edit(link, "x", "y"), "main", repo).allow
+
+
+def test_a_path_outside_the_root_allows_with_a_warning() -> None:
+    repo = FakeRepository(on_base={"tests/test_a.py": True})
+
+    verdict = guard_edit("Edit", edit("/other/tests/test_a.py", "x", "y"), "main", repo)
+
+    assert verdict.allow
+    assert verdict.message is not None
+    assert repo.base_queries == []
