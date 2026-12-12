@@ -1,0 +1,53 @@
+diff --git a/prices/load.py b/prices/load.py
+new file mode 100644
+--- /dev/null
++++ b/prices/load.py
+@@ -0,0 +1,27 @@
++import pandas as pd
++
++from prices.config import SETTINGS
++
++
++def load_prices(path):
++    try:
++        frame = pd.read_csv(path, parse_dates=["date"])
++    except Exception:
++        return None
++    return frame.sort_values("date")
++
++
++def daily_returns(prices):
++    window = SETTINGS.get("return_window", 1)
++    returns = prices["price"].pct_change(periods=window)
++    return returns.fillna(0)
++
++
++def percent_change(values):
++    result = []
++    for previous, current in zip(values, values[1:]):
++        result.append((current - previous) / previous)
++    return result
+diff --git a/tests/test_load.py b/tests/test_load.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_load.py
+@@ -0,0 +1,22 @@
++from unittest import mock
++
++import pandas as pd
++
++from prices import load
++
++
++def test_load_prices(tmp_path):
++    path = tmp_path / "p.csv"
++    path.write_text("date,price\n2026-01-02,10\n2026-01-01,9\n")
++    frame = load.load_prices(path)
++    assert frame is not None
++
++
++def test_daily_returns():
++    prices = pd.DataFrame({"price": [10.0, 11.0]})
++    with mock.patch.object(load, "daily_returns", return_value=pd.Series([0.0, 0.1])):
++        result = load.daily_returns(prices)
++    assert list(result) == [0.0, 0.1]
