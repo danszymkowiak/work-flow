@@ -4,6 +4,7 @@ title: Replace the edit-time test guard with a git diff check at stop and push
 status: To Do
 assignee: []
 created_date: '2026-12-12 19:34'
+updated_date: '2026-12-12 19:48'
 labels:
   - feature
 dependencies: []
@@ -25,6 +26,7 @@ Brainteam result (2026-12-12): the edit-time guard (PreToolUse on Edit|Write|Mul
 - [ ] #4 Config changes that deselect or skip tests (addopts, deselect, -k, fail_under, collect_ignore, scripts/check.sh) are listed but never block
 - [ ] #5 No git, base or upstream gives allow with a warning; works on Windows with paths from git only
 - [ ] #6 The Edit|Write|MultiEdit hook, edit simulation, path normalisation and override file are removed; guard code is about 150 lines
+- [ ] #7 Today the git adapter and _kill_tree start git and taskkill by bare name, which on Windows can run a git.exe or taskkill.exe from the checked repository (review finding, 2026-12-12). After this task they are started by full path: git via adapters/process.find_on_path, taskkill from the Windows System32 folder
 <!-- AC:END -->
 
 ## Definition of Done
