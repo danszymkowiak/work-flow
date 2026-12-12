@@ -1,9 +1,10 @@
 ---
 id: TASK-14
 title: write-task skill
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-12 10:34'
+updated_date: '2026-12-12 11:02'
 labels: []
 milestone: m-3
 dependencies:
@@ -20,13 +21,19 @@ skills/write-task/SKILL.md, model-invocable. Creates a backlog.md task with back
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 claude plugin validate . passes
-- [ ] #2 Skill text covers every rule in the description
+- [x] #1 claude plugin validate . passes
+- [x] #2 Skill text covers every rule in the description
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 make check passes
-- [ ] #2 claude plugin validate . passes (once the plugin manifests exist)
-- [ ] #3 No firm-specific content (boundary rules in docs/vision.md)
+- [x] #1 make check passes
+- [x] #2 claude plugin validate . passes (once the plugin manifests exist)
+- [x] #3 No firm-specific content (boundary rules in docs/vision.md)
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+plugins/qkit/skills/write-task/SKILL.md, model-invocable: gathers outcome, runnable criteria and dependencies; refuses criteria with no test, command or check and offers rewrites; proposes a 2-4 task split when bigger than one session; checks open tasks for overlap; creates with backlog task create --ac/--dep. Frontmatter tests in tests/integration/test_skills.py. Trial on the sample repo is TASK-19.
+<!-- SECTION:FINAL_SUMMARY:END -->
