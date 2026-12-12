@@ -34,3 +34,4 @@ Do not judge Backlog task files in `backlog/` for wording; they are CLI-managed.
 - **Block** only for a concrete finding you have verified with a command or by reading the file. Cite each one as `path:line`, say what is wrong and what the spec says (with its `path:line`), in one or two sentences each.
 - If you are unsure whether something is wrong, it is not a finding. Leave it out.
 - If there are no findings, allow the commit. Do not explain at length.
+- If you cannot run commands or read files (for example, no Bash in this context), allow the commit and say that the review could not run. A review that did not happen is not a finding.

@@ -4,7 +4,7 @@ title: 'Runtime packaging: plugin and templates reach the work_flow code'
 status: To Do
 assignee: []
 created_date: '2026-12-12 10:33'
-updated_date: '2026-12-12 10:34'
+updated_date: '2026-12-12 18:28'
 labels: []
 milestone: m-0
 dependencies:
@@ -25,6 +25,7 @@ The hook scripts, `sync` and the template scripts must run on a locked-down mach
 - [ ] #1 Chosen mechanism implemented, with a make target and a check (make check and CI) that fails when the shipped copy drifts from src/
 - [ ] #2 Runtime code runs on the agreed minimum Python version, checked in CI
 - [ ] #3 tools/sync.py (or its replacement) runs from a fresh clone without installing anything
+- [ ] #4 Hook commands and shipped scripts run on Windows (CI job on windows-latest with Python 3.13)
 <!-- AC:END -->
 
 ## Definition of Done
@@ -38,4 +39,6 @@ The hook scripts, `sync` and the template scripts must run on a locked-down mach
 
 <!-- SECTION:NOTES:BEGIN -->
 Waits on inbox TASK-1: packaging mechanism and Python floor. Leaning: vendored lib/ copy plus drift check; requires-python >=3.11.
+
+Inbox answered 2026-12-12: option (a) vendored lib/ + drift check; Python floor 3.13 (new ADR superseding the version part of 0008/0005 when closing). Target machine is Windows: hook commands cannot assume python3 or POSIX paths (python3 is usually absent on Windows; consider py -3 / python), and the install location differs.
 <!-- SECTION:NOTES:END -->

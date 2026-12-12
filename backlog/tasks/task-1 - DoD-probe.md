@@ -1,10 +1,10 @@
 ---
 id: TASK-1
 title: 'Inbox: questions for the user'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-12 10:33'
-updated_date: '2026-12-12 11:10'
+updated_date: '2026-12-12 18:36'
 labels:
   - inbox
 dependencies: []
@@ -50,5 +50,19 @@ author: @claude
 created: 2026-12-12 11:10
 ---
 Commit critic (no task): twice (TASK-8 and TASK-22 commits) the critic blocked with no finding because Bash was unavailable in its hook context; both commits went through unchanged on retry. Its rules say block only on a verified finding. Options: (a) add a line to .claude/commit-critic.md: if it cannot run commands or read files, allow and say the review could not run; (b) leave it and keep retrying. I recommend (a), but it loosens a reviewer, so it is your call; I did not change it.
+---
+
+created: 2026-12-12 18:28
+---
+Answers (user, 2026-12-12):
+1. TASK-4: option (a), vendored lib/ copy with a drift check. The target (work) machine is Windows, not Linux: same approach, but hook commands, paths and the plugin/hook install location must work on Windows.
+2. TASK-4: Python floor 3.13.
+3. TASK-15: design-options is the existing brainteam skill (~/.claude/skills/brainteam). TASK-17: drop the SQLite memory store / QKIT_MEMORY_CMD idea; groom instead triggers Claude Code's built-in MEMORY.md memory handling at specific times.
+4. Commit critic: option (a), applied to .claude/commit-critic.md.
+---
+
+created: 2026-12-12 18:36
+---
+Follow-up (user, 2026-12-12): groom is renamed debrief (TASK-17). It runs after a PR, asks what is worth remembering (lessons that save 5+ min, such as gotchas) and updates existing memories or records new ones. It is written here. TASK-16's memory-report code is removed by a new cleanup task. brainteam ships in the plugin as TASK-15, and the user removes their personal copy once the plugin is installed.
 ---
 <!-- COMMENTS:END -->

@@ -4,6 +4,7 @@ title: Trial the skills on the sample repo
 status: To Do
 assignee: []
 created_date: '2026-12-12 10:34'
+updated_date: '2026-12-12 18:36'
 labels: []
 milestone: m-3
 dependencies:
@@ -25,7 +26,7 @@ Run each Phase 4 skill once on a fresh copy of examples/sample_repo and record a
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 examples/RESULTS.md has a summary per skill
-- [ ] #2 groom in propose mode leaves git status clean apart from the report
+- [ ] #2 debrief run on the sample repo updates or adds memory files only, leaving the repo's git status clean
 <!-- AC:END -->
 
 ## Definition of Done
