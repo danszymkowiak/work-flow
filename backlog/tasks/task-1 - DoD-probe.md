@@ -1,0 +1,48 @@
+---
+id: TASK-1
+title: 'Inbox: questions for the user'
+status: To Do
+assignee: []
+created_date: '2026-12-12 10:33'
+updated_date: '2026-12-12 10:34'
+labels:
+  - inbox
+dependencies: []
+priority: high
+ordinal: 1000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Questions from unattended runs. Answer in the comments, then mark this task Done; every task waiting on it becomes ready again.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 make check passes
+- [ ] #2 claude plugin validate . passes (once the plugin manifests exist)
+- [ ] #3 No firm-specific content (boundary rules in docs/vision.md)
+<!-- DOD:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: @claude
+created: 2026-12-12 10:34
+---
+TASK-4: How should the installed plugin (and the scripts copied into other repos as templates) reach the work_flow code, given the work machine can't install packages? Options: (a) a make target copies the stdlib-only runtime modules of src/work_flow into plugins/qkit/lib/ (and into templates), checked in, with a CI check that fails on drift; hook commands run python3 ${CLAUDE_PLUGIN_ROOT}/scripts/<hook>.py, a 5-line shim that puts lib/ on sys.path. (b) hook commands run 'uvx --from git+<repo> work-flow ...', which needs uv and network on the work machine. (c) write the plugin scripts as standalone stdlib files outside the layered package. I recommend (a): the code stays layered and tested in src/ and runs anywhere with python3.
+---
+
+author: @claude
+created: 2026-12-12 10:34
+---
+TASK-4: Which Python version must the runtime code support? The scaffold pins >=3.14 (ADR 0005); the plan says 3.11+ because the work machine may have an older python3. Options: (a) keep developing on 3.14, set requires-python >=3.11, ruff target-version py311 and mypy python_version 3.11, and add 3.11 to the CI matrix (a new ADR superseding the version part of 0005); (b) keep >=3.14 everywhere. I recommend (a) unless you know the work machine has 3.14. If it has something other than 3.11, tell me which.
+---
+
+author: @claude
+created: 2026-12-12 10:34
+---
+TASK-15, TASK-17: The plan says design-options and groom 'start from the draft already written', but neither draft is in this repo. Options: (a) paste them, or give me their path; (b) I write both from the plan's bullets alone. I recommend (a), so the work already done isn't lost.
+---
+<!-- COMMENTS:END -->

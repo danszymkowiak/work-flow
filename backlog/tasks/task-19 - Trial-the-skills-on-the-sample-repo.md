@@ -1,0 +1,36 @@
+---
+id: TASK-19
+title: Trial the skills on the sample repo
+status: To Do
+assignee: []
+created_date: '2026-12-12 10:34'
+labels: []
+milestone: m-3
+dependencies:
+  - TASK-13
+  - TASK-14
+  - TASK-15
+  - TASK-17
+  - TASK-18
+type: chore
+ordinal: 19000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Run each Phase 4 skill once on a fresh copy of examples/sample_repo and record a transcript summary.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 examples/RESULTS.md has a summary per skill
+- [ ] #2 groom in propose mode leaves git status clean apart from the report
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 make check passes
+- [ ] #2 claude plugin validate . passes (once the plugin manifests exist)
+- [ ] #3 No firm-specific content (boundary rules in docs/vision.md)
+<!-- DOD:END -->

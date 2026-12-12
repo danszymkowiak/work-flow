@@ -1,0 +1,38 @@
+---
+id: TASK-25
+title: Trial the templates on the sample repo
+status: To Do
+assignee: []
+created_date: '2026-12-12 10:34'
+labels: []
+milestone: m-4
+dependencies:
+  - TASK-13
+  - TASK-20
+  - TASK-21
+  - TASK-22
+  - TASK-23
+  - TASK-24
+type: chore
+ordinal: 25000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Apply the templates to a fresh copy of examples/sample_repo.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 scripts/check.sh passes on the sample repo with the templates applied
+- [ ] #2 It fails on a planted violation for each semgrep rule
+- [ ] #3 The denylist pre-commit hook passes on the whole repo
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 make check passes
+- [ ] #2 claude plugin validate . passes (once the plugin manifests exist)
+- [ ] #3 No firm-specific content (boundary rules in docs/vision.md)
+<!-- DOD:END -->

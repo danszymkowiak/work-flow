@@ -1,0 +1,39 @@
+---
+id: TASK-27
+title: Release and rollout (human steps)
+status: To Do
+assignee: []
+created_date: '2026-12-12 10:34'
+labels:
+  - human
+milestone: m-6
+dependencies:
+  - TASK-7
+  - TASK-10
+  - TASK-11
+  - TASK-19
+  - TASK-25
+  - TASK-26
+type: chore
+ordinal: 27000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Set version 1.0.0 in plugin.json and bump on every release. Run the probe at work; choose the install mode that loads. Get an explicit OK from infosec or compliance before pulling the repo onto the work machine. Record a baseline (tokens per finished task with /usage, revert rate) before enabling anything. Enable one per week: hooks and check.sh; reviewer; write-task, design-options and groom; superpowers skills; red team; remaining checks. After two weeks compare against the baseline and remove what doesn't pay.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 plugin.json has version 1.0.0
+- [ ] #2 Infosec or compliance OK recorded
+- [ ] #3 Baseline and two-week comparison recorded
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 make check passes
+- [ ] #2 claude plugin validate . passes (once the plugin manifests exist)
+- [ ] #3 No firm-specific content (boundary rules in docs/vision.md)
+<!-- DOD:END -->
