@@ -26,3 +26,9 @@ repos:
         entry: uv run ruff check --fix
         language: system
         types_or: [python, pyi]
+      # Boundary rule (docs/vision.md): no firm-specific terms. The list lives outside the repo,
+      # in ~/.qkit-denylist or $QKIT_DENYLIST, so the terms themselves are never committed.
+      - id: denylist
+        name: denylist
+        entry: uv run work-flow denylist-check
+        language: system
