@@ -4,7 +4,7 @@ title: 'endlesstask skill: ship in the plugin, redesigned around work-flow'
 status: To Do
 assignee: []
 created_date: '2026-12-12 18:50'
-updated_date: '2026-12-12 18:58'
+updated_date: '2026-12-12 19:35'
 labels:
   - feature
 dependencies:
@@ -12,6 +12,7 @@ dependencies:
   - TASK-15
   - TASK-17
   - TASK-31
+  - TASK-38
 ordinal: 35000
 ---
 

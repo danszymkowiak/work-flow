@@ -4,7 +4,7 @@ title: Confirm the runtime CI job passes on Windows and Python 3.13
 status: To Do
 assignee: []
 created_date: '2026-12-12 18:48'
-updated_date: '2026-12-12 18:53'
+updated_date: '2026-12-12 19:35'
 labels:
   - chore
 dependencies:
@@ -35,4 +35,6 @@ TASK-4 added the runtime job (.github/workflows/ci.yml, ADR 0011): unit and inte
 
 <!-- SECTION:NOTES:BEGIN -->
 From TASK-10: on Windows, watch the test guard's path handling. git rev-parse --show-toplevel returns C:/... with forward slashes, while tool_input.file_path uses backslashes; a mismatch would make the guard misjudge which files are tests. The timeout kill now uses taskkill /T on Windows (no os.killpg).
+
+2026-12-12: TASK-38 replaces the edit-time test guard with a git diff check, so the note above about Windows path handling in the guard becomes moot once TASK-38 lands; if the Windows job fails only in test_guard tests before then, fix it there or wait for TASK-38.
 <!-- SECTION:NOTES:END -->
