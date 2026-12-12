@@ -24,10 +24,30 @@ def find_bash() -> str:
                         return str(bash)
         # Git through a shim (Scoop), MSYS2 or Cygwin: the first bash on PATH that is not
         # the WSL stub. A bare "bash" would make CreateProcess search System32 first.
-        on_path = shutil.which("bash")
-        if on_path is not None and "system32" not in on_path.lower():
+        on_path = bash_on_path(os.environ.get("PATH", ""))
+        if on_path is not None:
             return on_path
     return "bash"
+
+
+# Folders that hold the WSL launcher (bash.exe) rather than a real bash.
+_WSL_STUB_FOLDERS = frozenset({"system32", "syswow64", "sysnative", "windowsapps"})
+
+
+def bash_on_path(path: str, name: str = "bash.exe") -> str | None:
+    """Return the first ``name`` in an absolute ``path`` folder that is not a WSL stub folder.
+
+    Walks PATH itself instead of using ``shutil.which``, which on Windows also searches the
+    current directory, here the repository being checked.
+    """
+    for entry in path.split(os.pathsep):
+        folder = Path(entry)
+        if not entry or not folder.is_absolute() or folder.name.lower() in _WSL_STUB_FOLDERS:
+            continue
+        candidate = folder / name
+        if candidate.is_file():
+            return str(candidate)
+    return None
 
 
 class ProcessRunner:
