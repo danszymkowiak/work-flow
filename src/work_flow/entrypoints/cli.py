@@ -1,17 +1,22 @@
 """Command-line interface."""
 
 import argparse
+import json
 import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
 from work_flow.application.denylist_check import TextReader, check_files
+from work_flow.application.guard_edit import Repository, guard_edit
 from work_flow.application.sync_plugin import Filesystem, sync_plugin
 from work_flow.domain.sync import Kind, SyncError
 
 DENYLIST_ENV = "QKIT_DENYLIST"
 DENYLIST_DEFAULT_NAME = ".qkit-denylist"
+BASE_BRANCH_ENV = "QKIT_BASE_BRANCH"
+BASE_BRANCH_DEFAULT = "origin/main"
+EXIT_BLOCK = 2
 EXIT_CONFLICT = 1
 EXIT_INVALID = 2
 
@@ -26,6 +31,8 @@ class Context:
     read_optional: Callable[[Path], str | None]
     filesystem: Filesystem
     plugin_root: Path
+    read_stdin: Callable[[], str]
+    repository: Repository
 
 
 def run(argv: list[str], version: str, context: Context) -> int:
@@ -41,7 +48,11 @@ def run(argv: list[str], version: str, context: Context) -> int:
     sync.add_argument("--target", required=True, type=Path, help="repository to install into")
     sync.add_argument("--plugin", type=Path, default=context.plugin_root, help="plugin folder")
     sync.add_argument("--dry-run", action="store_true", help="print the changes only")
+    hook = commands.add_parser("hook", help="run a Claude Code hook (reads hook JSON on stdin)")
+    hook.add_argument("name", choices=["test-guard"])
     args = parser.parse_args(argv)
+    if args.command == "hook":
+        return _test_guard(context)
     if args.command == "denylist-check":
         return _denylist_check(args.files, context)
     if args.command == "sync":
@@ -77,3 +88,20 @@ def _sync(plugin: Path, target: Path, context: Context, *, dry_run: bool) -> int
     if not actions:
         print("up to date")
     return EXIT_CONFLICT if any(a.kind is Kind.CONFLICT for a in actions) else 0
+
+
+def _test_guard(context: Context) -> int:
+    try:
+        event = json.loads(context.read_stdin())
+    except ValueError as error:
+        print(f"test guard: hook input is not JSON ({error}); allowed", file=sys.stderr)
+        return 0
+    tool_input = event.get("tool_input") if isinstance(event, dict) else None
+    if not isinstance(tool_input, dict):
+        print("test guard: hook input has no tool_input; allowed", file=sys.stderr)
+        return 0
+    base = context.env.get(BASE_BRANCH_ENV) or BASE_BRANCH_DEFAULT
+    verdict = guard_edit(str(event.get("tool_name", "")), tool_input, base, context.repository)
+    if verdict.message:
+        print(verdict.message, file=sys.stderr)
+    return 0 if verdict.allow else EXIT_BLOCK

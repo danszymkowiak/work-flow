@@ -6,10 +6,25 @@ from tests.fakes import FakeFilesystem
 from work_flow.entrypoints import cli
 
 
+class NoRepository:
+    def root_of(self, path: str) -> str | None:
+        return None
+
+    def exists_on_base(self, root: str, base: str, path: str) -> bool | None:
+        return None
+
+    def read_current(self, path: str) -> str | None:
+        return None
+
+    def exists(self, path: str) -> bool:
+        return False
+
+
 def make_context(
     files: dict[str, str],
     env: dict[str, str] | None = None,
     filesystem: FakeFilesystem | None = None,
+    stdin: str = "",
 ) -> cli.Context:
     def read_optional(path: Path) -> str | None:
         return files.get(str(path))
@@ -21,6 +36,8 @@ def make_context(
         read_optional=read_optional,
         filesystem=filesystem or FakeFilesystem({}),
         plugin_root=Path("plugin"),
+        read_stdin=lambda: stdin,
+        repository=NoRepository(),
     )
 
 
@@ -94,3 +111,23 @@ def test_sync_invalid_settings_exits_2(capsys: pytest.CaptureFixture[str]) -> No
 
     assert cli.run(["sync", "--target", "repo"], "1", make_context({}, filesystem=fs)) == 2
     assert "error:" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("stdin", "warning"),
+    [("{not json", "not JSON"), ("[]", "no tool_input"), ('{"tool_input": 1}', "no tool_input")],
+)
+def test_test_guard_allows_unreadable_input_with_a_warning(
+    stdin: str, warning: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.run(["hook", "test-guard"], "1", make_context({}, stdin=stdin)) == 0
+    assert warning in capsys.readouterr().err
+
+
+def test_test_guard_without_a_repository_warns_for_test_files(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    event = '{"tool_name": "Edit", "tool_input": {"file_path": "/x/tests/t.py"}}'
+
+    assert cli.run(["hook", "test-guard"], "1", make_context({}, stdin=event)) == 0
+    assert "cannot check" in capsys.readouterr().err
