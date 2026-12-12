@@ -6,7 +6,7 @@ Start with the [vision](docs/vision.md). Work is tracked in [`backlog/`](backlog
 ## Repository layout
 
 ```
-README.md              overview, layout and licensing
+README.md              overview, install modes, probe, licensing
 CONTRIBUTING.md        contribution and sign-off rules
 Makefile               every check; `make check` runs them all
 docs/
@@ -16,6 +16,10 @@ docs/
   open-questions.md    unresolved questions
   decisions/           Architecture Decision Records (index: docs/decisions/README.md)
 backlog/               tasks and milestones, managed with the backlog CLI
+.claude-plugin/        marketplace manifest (marketplace `qkit`)
+plugins/qkit/          the plugin: skills, agents, hooks
+plugins/qkit-probe/    one skill and one logging hook, for the probe
+examples/              sample repository for trying skills and templates
 src/work_flow/       the Python package, in layers (ADR 0004):
   domain/              pure core, no I/O
   application/         use cases and the ports they need
@@ -24,6 +28,60 @@ src/work_flow/       the Python package, in layers (ADR 0004):
   bootstrap.py         composition root
 tests/                 unit/ (default) and integration/ (marked)
 ```
+
+## Install
+
+The plugin is `qkit`; this repository is also its marketplace. Use the first mode that works
+on your machine (see [Probe](#probe)).
+
+1. **Marketplace:**
+   ```bash
+   claude plugin marketplace add <path or URL of this repository>
+   claude plugin install qkit@qkit
+   ```
+   Skills run as `/qkit:<skill>`.
+2. **Plugin folder:** copy `plugins/qkit/` to `~/.claude/skills/qkit/` (every project) or to
+   `<repo>/.claude/skills/qkit/` (one repository; it loads only once you trust the folder).
+   Skills run as `/qkit:<skill>`. For one session only: `claude --plugin-dir plugins/qkit`.
+3. **Plain copy:** `uv run work-flow sync --target <repo>` copies the skills and agents into
+   `<repo>/.claude/`, the scripts into `<repo>/.claude/qkit/`, and merges the hooks into
+   `<repo>/.claude/settings.json`. Add `--dry-run` to see the changes first. Skills run as
+   `/<skill>`. Running it is safe twice; it never changes files it did not create.
+   It needs this package installed for now; running it from a plain clone is tracked in
+   the backlog.
+
+## Probe
+
+A five-minute check to run on the work machine before installing anything else. It uses the
+`qkit-probe` plugin (in this marketplace): one skill and one `SessionStart` hook that appends a
+line to `~/.qkit-probe.log`. Before anything is pulled onto the work machine, get an explicit
+OK from infosec or compliance.
+
+1. **Settings sources.** In a Claude Code session, run `/status`. Note which setting sources
+   are listed and whether managed (organization) settings are present: managed settings can
+   block plugins, marketplaces and skills-directory plugins.
+2. **Marketplace mode.**
+   ```bash
+   claude plugin marketplace add <path or URL of this repository>
+   claude plugin install qkit-probe@qkit
+   ```
+   Expected: `Successfully added marketplace: qkit` and
+   `Successfully installed plugin: qkit-probe@qkit`. Start a new session and run
+   `/qkit-probe:probe`. Expected reply: `qkit-probe skill is loaded.` Then
+   `tail -1 ~/.qkit-probe.log` shows `<time> qkit-probe hook ran in <dir>`.
+   Remove it afterwards with `claude plugin uninstall qkit-probe@qkit`.
+3. **Plugin folder mode.** `cp -r plugins/qkit-probe ~/.claude/skills/qkit-probe`, start a new
+   session, and run `/qkit-probe:probe`. Expected: the same reply and a new log line. Remove
+   the folder afterwards. (Also try `claude --plugin-dir plugins/qkit-probe` for a single
+   session.)
+4. **Plain copy mode.** In a scratch git repository:
+   `uv run work-flow sync --plugin plugins/qkit-probe --target <scratch repo>`. Expected:
+   `create: .claude/skills/probe/SKILL.md`, `create: .claude/settings.json` and
+   `create: .claude/qkit/manifest.json`. Start a session in the scratch repository and run
+   `/probe`. Expected: the same reply and a new log line.
+
+Record which modes loaded the skill and which ran the hook. If none did, stop: the kit needs
+admin approval before it can be used on that machine.
 
 ## Development
 Needs uv, make and the Claude Code CLI (`claude`, for `make plugin`). Run `make setup` once,

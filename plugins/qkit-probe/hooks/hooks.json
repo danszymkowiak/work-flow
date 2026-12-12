@@ -1,0 +1,15 @@
+{
+  "description": "Appends one line per session start to ~/.qkit-probe.log, to show that plugin hooks run",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \"$(date -u +%Y-%m-%dT%H:%M:%SZ) qkit-probe hook ran in $PWD\" >> \"$HOME/.qkit-probe.log\""
+          }
+        ]
+      }
+    ]
+  }
+}

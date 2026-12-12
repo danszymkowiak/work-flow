@@ -12,6 +12,11 @@
       "name": "qkit",
       "source": "./plugins/qkit",
       "description": "Guardrails for agentic coding: test guard, check on stop, reviewer and red-team agents, task and design skills"
+    },
+    {
+      "name": "qkit-probe",
+      "source": "./plugins/qkit-probe",
+      "description": "Probe for the work machine: one skill and one logging hook, to see which install modes load"
     }
   ]
 }
