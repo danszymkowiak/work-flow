@@ -1,9 +1,10 @@
 ---
 id: TASK-18
 title: simplify skill
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-12 10:34'
+updated_date: '2026-12-12 11:03'
 labels: []
 milestone: m-3
 dependencies:
@@ -20,13 +21,19 @@ skills/simplify/SKILL.md, manual only (disable-model-invocation: true); argument
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 claude plugin validate . passes
-- [ ] #2 A test asserts disable-model-invocation: true
+- [x] #1 claude plugin validate . passes
+- [x] #2 A test asserts disable-model-invocation: true
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 make check passes
-- [ ] #2 claude plugin validate . passes (once the plugin manifests exist)
-- [ ] #3 No firm-specific content (boundary rules in docs/vision.md)
+- [x] #1 make check passes
+- [x] #2 claude plugin validate . passes (once the plugin manifests exist)
+- [x] #3 No firm-specific content (boundary rules in docs/vision.md)
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+plugins/qkit/skills/simplify/SKILL.md: manual only (disable-model-invocation: true, argument-hint <module path>). Full check before (stop if red, no baseline) and after; small steps with module tests after each; no test edits; no public interface change without approval; report lines removed, merges, and what was left alone and why. Test asserts the frontmatter.
+<!-- SECTION:FINAL_SUMMARY:END -->
