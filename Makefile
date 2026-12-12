@@ -1,12 +1,12 @@
-# Single entry point for every check (ADR 0008). CI runs the same targets (ADR 0006).
-.PHONY: setup check format format-check lint types arch deadcode plugin templates test test-unit test-integration
+# Single entry point for every check (ADR 0010). CI runs the same targets (ADR 0011).
+.PHONY: setup vendor vendor-check check format format-check lint types arch deadcode plugin templates test test-unit test-integration
 
 # Run once after cloning.
 setup:
 	uv sync
 	uv run pre-commit install
 
-check: format-check lint types arch deadcode plugin templates test-unit
+check: format-check lint types arch deadcode vendor-check plugin templates test-unit
 
 format:
 	uv run ruff format
@@ -27,11 +27,25 @@ arch:
 deadcode:
 	uv run vulture
 
+# The plugin runs a copy of src/work_flow from plugins/qkit/lib (nothing installed on the
+# target machine). `make vendor` refreshes it; vendor-check fails when it has drifted.
+VENDORED := plugins/qkit/lib/work_flow
+
+vendor:
+	rm -rf $(VENDORED)
+	mkdir -p $(dir $(VENDORED))
+	cp -r src/work_flow $(VENDORED)
+	find $(VENDORED) -name __pycache__ -type d -prune -exec rm -rf {} +
+
+vendor-check:
+	@diff -r -x __pycache__ src/work_flow $(VENDORED) \
+		|| (echo "$(VENDORED) differs from src/work_flow: run make vendor" >&2; exit 1)
+
 # Templates copied into code repositories: semgrep rules against their fixtures.
 templates:
 	uv run semgrep --test --metrics=off templates/semgrep
 
-# Plugin and marketplace manifests (ADR 0008). Needs the Claude Code CLI on PATH.
+# Plugin and marketplace manifests (ADR 0010). Needs the Claude Code CLI on PATH.
 plugin:
 	claude plugin validate .
 

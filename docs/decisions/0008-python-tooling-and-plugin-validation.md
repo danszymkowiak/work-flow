@@ -1,6 +1,6 @@
 # 0008. Python tooling, test-driven development and plugin validation
 
-- **Status:** Accepted
+- **Status:** Superseded by [0010](0010-python-tooling-runtime-floor.md)
 - **Date:** 2026-12-12
 - **Source:** TASK-28
 - **Supersedes:** [0005](0005-python-tooling-and-testing.md)

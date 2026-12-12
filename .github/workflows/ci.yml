@@ -1,4 +1,4 @@
-# CI mirrors `make check`: one named step per Makefile target (ADR 0006).
+# CI mirrors `make check`: one named step per Makefile target (ADR 0011; the runtime job is the exception).
 name: CI
 
 on:
@@ -36,6 +36,8 @@ jobs:
         run: make arch
       - name: Dead code
         run: make deadcode
+      - name: Vendored copy matches src
+        run: make vendor-check
       - name: Install Claude Code CLI
         run: npm install --global @anthropic-ai/claude-code@2.1.346
       - name: Plugin manifests
@@ -56,3 +58,27 @@ jobs:
       - run: uv sync
       - name: Integration tests
         run: make test-integration
+
+  # The plugin's runtime must work on the oldest supported Python (3.13) and on Windows, where
+  # hooks run through Git Bash. Commands are spelled out because make is not on every runner.
+  runtime:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      UV_PYTHON: "3.13"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          enable-cache: true
+      - run: uv sync
+      - name: Unit tests on Python 3.13
+        run: uv run pytest -m "not integration"
+      - name: Integration tests on Python 3.13
+        run: uv run pytest -m integration

@@ -1,4 +1,4 @@
-# Fast checks on staged files only (ADR 0005). `make check` and CI run the full suite.
+# Fast checks on staged files only (ADR 0010). `make check` and CI run the full suite.
 # Ruff runs through `uv run` so its version is the one pinned in uv.lock.
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

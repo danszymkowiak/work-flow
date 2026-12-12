@@ -1,6 +1,6 @@
 # 0006. Continuous integration on GitHub Actions
 
-- **Status:** Accepted
+- **Status:** Superseded by [0011](0011-continuous-integration-runtime-job.md)
 - **Date:** 2026-12-12
 - **Source:** project setup
 

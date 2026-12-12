@@ -12,8 +12,8 @@ repo they modify (Apache-2.0 for code, CC-BY-4.0 for docs).
 
 ## Code
 The rules are in ADRs [0004](docs/decisions/0004-layered-architecture.md) (architecture),
-[0008](docs/decisions/0008-python-tooling-and-plugin-validation.md) (tooling and tests) and
-[0006](docs/decisions/0006-continuous-integration.md) (CI). In short:
+[0010](docs/decisions/0010-python-tooling-runtime-floor.md) (tooling and tests),
+[0011](docs/decisions/0011-continuous-integration-runtime-job.md) (CI) and [0009](docs/decisions/0009-runtime-packaging-vendored-copy.md) (runtime packaging). In short:
 
 - **Setup.** Install [uv](https://docs.astral.sh/uv/), make and the Claude Code CLI, then run `make setup` once
   after cloning. It installs the dependencies and the pre-commit hooks.
@@ -24,6 +24,9 @@ The rules are in ADRs [0004](docs/decisions/0004-layered-architecture.md) (archi
 - **Test first.** For `domain` and `application`, write a failing test before the code, and use
   Hypothesis for properties of the core. Coverage of both must stay at 100% (branches).
   Adapters get integration tests, marked `@pytest.mark.integration`.
+- **Vendored copy.** The plugin runs `plugins/qkit/lib/work_flow`, a copy of `src/work_flow`.
+  After changing `src/`, run `make vendor`; `make check` fails until the copy matches. Runtime
+  code must work on Python 3.13 and needs only the standard library.
 - **Run `make check` before opening a pull request.** CI runs the same Makefile targets.
 - **Dead code.** If vulture flags a name that is used implicitly, add it to
   `vulture_whitelist.py` with a comment saying who uses it.

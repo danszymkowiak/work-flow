@@ -5,7 +5,7 @@ description = "Claude Code plugin with shared hooks, agents, skills and repo tem
 authors = [
     { name = "danszymkowiak", email = "szymkodf@duck.com" }
 ]
-requires-python = ">=3.14"
+requires-python = ">=3.13"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 dependencies = []
@@ -21,8 +21,8 @@ build-backend = "uv_build"
 line-length = 100
 src = ["src", "tests"]
 # The sample repo is a separate project used as a trial target; the semgrep fixtures are
-# deliberately bad code.
-extend-exclude = ["examples/sample_repo", "templates/semgrep"]
+# deliberately bad code; plugins/qkit/lib is a generated copy of src (make vendor).
+extend-exclude = ["examples/sample_repo", "templates/semgrep", "plugins/qkit/lib"]
 force-exclude = true  # pre-commit passes file names; honour the exclusions for them too
 
 [tool.ruff.lint]
@@ -38,6 +38,7 @@ ignore = [
 
 [tool.mypy]
 strict = true
+python_version = "3.13"  # the oldest supported runtime (ADR 0010)
 files = ["src", "tests"]
 
 [tool.pytest.ini_options]

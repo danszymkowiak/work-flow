@@ -3,14 +3,22 @@
 import os
 import sys
 from datetime import date
-from importlib.metadata import version
 from pathlib import Path
 
+from work_flow import __version__
 from work_flow.adapters import filesystem, git, process
 from work_flow.entrypoints import cli
 
-# src/work_flow/bootstrap.py -> repository root, in a checkout of this repository.
-PLUGIN_ROOT = Path(__file__).resolve().parents[2] / "plugins" / "qkit"
+
+def _plugin_root(package: Path) -> Path:
+    """Return the plugin folder: the one holding the vendored copy, or the checkout's."""
+    parent = package.parent
+    if parent.name == "lib":  # <plugin>/lib/work_flow, the copy shipped in the plugin
+        return parent.parent
+    return parent.parent / "plugins" / "qkit"  # <checkout>/src/work_flow
+
+
+PLUGIN_ROOT = _plugin_root(Path(__file__).resolve().parent)
 
 
 def build_context() -> cli.Context:
@@ -32,4 +40,4 @@ def build_context() -> cli.Context:
 
 def main() -> None:
     """Run the command-line interface."""
-    sys.exit(cli.run(sys.argv[1:], version("work-flow"), build_context()))
+    sys.exit(cli.run(sys.argv[1:], __version__, build_context()))

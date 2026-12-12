@@ -44,12 +44,11 @@ on your machine (see [Probe](#probe)).
 2. **Plugin folder:** copy `plugins/qkit/` to `~/.claude/skills/qkit/` (every project) or to
    `<repo>/.claude/skills/qkit/` (one repository; it loads only once you trust the folder).
    Skills run as `/qkit:<skill>`. For one session only: `claude --plugin-dir plugins/qkit`.
-3. **Plain copy:** `uv run work-flow sync --target <repo>` copies the skills and agents into
+3. **Plain copy:** `python plugins/qkit/scripts/qkit.py sync --target <repo>` (Python 3.13 or
+   newer, nothing to install; `py -3` instead of `python` on Windows) copies the skills and agents into
    `<repo>/.claude/`, the scripts into `<repo>/.claude/qkit/`, and merges the hooks into
    `<repo>/.claude/settings.json`. Add `--dry-run` to see the changes first. Skills run as
    `/<skill>`. Running it is safe twice; it never changes files it did not create.
-   It needs this package installed for now; running it from a plain clone is tracked in
-   the backlog.
 
 ## Probe
 
@@ -76,7 +75,7 @@ OK from infosec or compliance.
    the folder afterwards. (Also try `claude --plugin-dir plugins/qkit-probe` for a single
    session.)
 4. **Plain copy mode.** In a scratch git repository:
-   `uv run work-flow sync --plugin plugins/qkit-probe --target <scratch repo>`. Expected:
+   `python plugins/qkit/scripts/qkit.py sync --plugin plugins/qkit-probe --target <scratch repo>`. Expected:
    `create: .claude/skills/probe/SKILL.md`, `create: .claude/settings.json` and
    `create: .claude/qkit/manifest.json`. Start a session in the scratch repository and run
    `/probe`. Expected: the same reply and a new log line.
