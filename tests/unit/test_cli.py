@@ -49,7 +49,7 @@ def make_context(
         return known[command]
 
     def read_optional(path: Path) -> str | None:
-        return files.get(str(path))
+        return files.get(path.as_posix())
 
     return cli.Context(
         env=env or {},
