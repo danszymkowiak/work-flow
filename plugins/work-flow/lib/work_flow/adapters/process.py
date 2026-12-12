@@ -6,7 +6,6 @@ import signal
 import subprocess
 from pathlib import Path
 
-from work_flow.application.memory_report import CommandFailedError
 from work_flow.domain.stop_check import CheckRun, Outcome
 
 
@@ -68,15 +67,3 @@ def _kill_tree(pid: int) -> None:
             capture_output=True,
             check=False,
         )
-
-
-def run_shell(command: str) -> str:
-    """Run a user-configured shell command and return its output; raise ``CommandFailedError``."""
-    result = subprocess.run(  # noqa: S602 - the command is the user's own configuration
-        command, shell=True, capture_output=True, text=True, check=False
-    )
-    if result.returncode != 0:
-        raise CommandFailedError(
-            f"{command!r} exited with {result.returncode}: {result.stderr.strip()[-500:]}"
-        )
-    return result.stdout

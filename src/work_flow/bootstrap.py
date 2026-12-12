@@ -2,7 +2,6 @@
 
 import os
 import sys
-from datetime import date
 from pathlib import Path
 
 from work_flow import __version__
@@ -33,8 +32,6 @@ def build_context() -> cli.Context:
         read_stdin=sys.stdin.read,
         repository=git.GitRepository(),
         check_runner=process.ProcessRunner(process.find_bash()),
-        run_command=process.run_shell,
-        today=date.today,
     )
 
 

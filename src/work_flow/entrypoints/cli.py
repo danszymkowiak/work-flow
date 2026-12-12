@@ -5,15 +5,12 @@ import json
 import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from datetime import date
 from pathlib import Path
 
 from work_flow.application.check_on_stop import CheckRunner, check_on_stop
 from work_flow.application.denylist_check import TextReader, check_files
 from work_flow.application.guard_edit import Repository, guard_edit
-from work_flow.application.memory_report import CommandFailedError, CommandRunner, memory_report
 from work_flow.application.sync_plugin import Filesystem, sync_plugin
-from work_flow.domain.memory import MemoryFormatError, parse_promote_hits
 from work_flow.domain.stop_check import parse_timeout
 from work_flow.domain.sync import Kind, SyncError
 
@@ -24,8 +21,6 @@ BASE_BRANCH_DEFAULT = "origin/main"
 EXIT_BLOCK = 2
 TIMEOUT_ENV = "WORK_FLOW_STOP_TIMEOUT"
 PROJECT_DIR_ENV = "CLAUDE_PROJECT_DIR"
-MEMORY_CMD_ENV = "WORK_FLOW_MEMORY_CMD"
-PROMOTE_HITS_ENV = "WORK_FLOW_PROMOTE_HITS"
 EXIT_CONFLICT = 1
 EXIT_INVALID = 2
 
@@ -43,8 +38,6 @@ class Context:
     read_stdin: Callable[[], str]
     repository: Repository
     check_runner: CheckRunner
-    run_command: CommandRunner
-    today: Callable[[], date]
 
 
 def run(argv: list[str], version: str, context: Context) -> int:
@@ -62,13 +55,7 @@ def run(argv: list[str], version: str, context: Context) -> int:
     sync.add_argument("--dry-run", action="store_true", help="print the changes only")
     hook = commands.add_parser("hook", help="run a Claude Code hook (reads hook JSON on stdin)")
     hook.add_argument("name", choices=["test-guard", "stop-check"])
-    commands.add_parser(
-        "memory-report",
-        help=f"propose memory entries to promote, expire or re-check (${MEMORY_CMD_ENV})",
-    )
     args = parser.parse_args(argv)
-    if args.command == "memory-report":
-        return _memory_report(context)
     if args.command == "hook":
         return _test_guard(context) if args.name == "test-guard" else _stop_check(context)
     if args.command == "denylist-check":
@@ -137,22 +124,3 @@ def _stop_check(context: Context) -> int:
     if verdict.message:
         print(verdict.message, file=sys.stderr)
     return 0 if verdict.allow else EXIT_BLOCK
-
-
-def _memory_report(context: Context) -> int:
-    promote_hits, warning = parse_promote_hits(context.env.get(PROMOTE_HITS_ENV))
-    if warning:
-        print(warning, file=sys.stderr)
-    command = context.env.get(MEMORY_CMD_ENV)
-    try:
-        rows = memory_report(command, context.today(), promote_hits, context.run_command)
-    except (MemoryFormatError, CommandFailedError) as error:
-        print(f"error: {error}", file=sys.stderr)
-        return EXIT_INVALID
-    if rows:
-        print("| id | proposal | destination | memory |")
-        print("|---|---|---|---|")
-    for row in rows:
-        text = row.text.replace("|", "\\|").replace("\n", " ")
-        print(f"| {row.entry_id} | {row.proposal.label} | {row.proposal.destination} | {text} |")
-    return 0

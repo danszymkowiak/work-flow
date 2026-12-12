@@ -1,10 +1,8 @@
-from datetime import date
 from pathlib import Path
 
 import pytest
 
 from tests.fakes import FakeFilesystem
-from work_flow.application.memory_report import CommandFailedError
 from work_flow.domain.stop_check import CheckRun
 from work_flow.entrypoints import cli
 
@@ -39,15 +37,7 @@ def make_context(
     env: dict[str, str] | None = None,
     filesystem: FakeFilesystem | None = None,
     stdin: str = "",
-    commands: dict[str, str] | None = None,
 ) -> cli.Context:
-    known = commands or {}
-
-    def run_command(command: str) -> str:
-        if command not in known:
-            raise CommandFailedError(f"{command}: not found")
-        return known[command]
-
     def read_optional(path: Path) -> str | None:
         return files.get(path.as_posix())
 
@@ -61,8 +51,6 @@ def make_context(
         read_stdin=lambda: stdin,
         repository=NoRepository(),
         check_runner=NoScripts(),
-        run_command=run_command,
-        today=lambda: date(2026, 12, 12),
     )
 
 
@@ -176,37 +164,3 @@ MEMORY = (
     '[{"id": "m1", "text": "a|b", "source": "s", "created": "2026-01-01",'
     ' "last_used": null, "hits": 9}]'
 )
-
-
-def test_memory_report_prints_a_table(capsys: pytest.CaptureFixture[str]) -> None:
-    context = make_context({}, env={"WORK_FLOW_MEMORY_CMD": "mem"}, commands={"mem": MEMORY})
-
-    assert cli.run(["memory-report"], "1", context) == 0
-    out = capsys.readouterr().out
-    assert "| m1 | promote |" in out
-    assert "a\\|b" in out
-
-
-def test_memory_report_without_command_prints_nothing(capsys: pytest.CaptureFixture[str]) -> None:
-    assert (
-        cli.run(["memory-report"], "1", make_context({}, env={"WORK_FLOW_PROMOTE_HITS": "x"})) == 0
-    )
-    captured = capsys.readouterr()
-    assert captured.out == ""
-    assert "WORK_FLOW_PROMOTE_HITS" in captured.err
-
-
-def test_memory_report_fails_loudly_on_bad_output(capsys: pytest.CaptureFixture[str]) -> None:
-    context = make_context({}, env={"WORK_FLOW_MEMORY_CMD": "mem"}, commands={"mem": "oops"})
-
-    assert cli.run(["memory-report"], "1", context) == 2
-    assert "not valid JSON" in capsys.readouterr().err
-
-
-def test_memory_report_fails_loudly_when_the_command_fails(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    context = make_context({}, env={"WORK_FLOW_MEMORY_CMD": "missing"})
-
-    assert cli.run(["memory-report"], "1", context) == 2
-    assert "error:" in capsys.readouterr().err
