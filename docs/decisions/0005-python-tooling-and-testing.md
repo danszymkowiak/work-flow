@@ -1,6 +1,6 @@
 # 0005. Python tooling and test-driven development
 
-- **Status:** Accepted
+- **Status:** Superseded by [0008](0008-python-tooling-and-plugin-validation.md)
 - **Date:** 2026-12-12
 - **Source:** project setup
 

@@ -26,7 +26,8 @@ tests/                 unit/ (default) and integration/ (marked)
 ```
 
 ## Development
-Run `make setup` once, then `make check`. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Needs uv, make and the Claude Code CLI (`claude`, for `make plugin`). Run `make setup` once,
+then `make check`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 Code is licensed under [Apache-2.0](LICENSE). Documentation is licensed under

@@ -22,6 +22,7 @@ To add one, copy the section headings from any existing ADR, take the next numbe
 | [0002](0002-licensing-and-dco.md) | Apache-2.0 code, CC-BY-4.0 docs, DCO sign-off | Accepted |
 | [0003](0003-backlog-md-for-project-management.md) | Backlog.md for project management | Accepted |
 | [0004](0004-layered-architecture.md) | Layered architecture: functional core, ports and adapters | Accepted |
-| [0005](0005-python-tooling-and-testing.md) | Python tooling and test-driven development | Accepted |
+| [0005](0005-python-tooling-and-testing.md) | Python tooling and test-driven development | Superseded by 0008 |
 | [0006](0006-continuous-integration.md) | Continuous integration on GitHub Actions | Accepted |
 | [0007](0007-commit-critic.md) | A commit critic reviews Claude's commits against the spec | Accepted |
+| [0008](0008-python-tooling-and-plugin-validation.md) | Python tooling, test-driven development and plugin validation | Accepted |

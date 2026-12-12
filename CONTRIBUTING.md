@@ -12,10 +12,10 @@ repo they modify (Apache-2.0 for code, CC-BY-4.0 for docs).
 
 ## Code
 The rules are in ADRs [0004](docs/decisions/0004-layered-architecture.md) (architecture),
-[0005](docs/decisions/0005-python-tooling-and-testing.md) (tooling and tests) and
+[0008](docs/decisions/0008-python-tooling-and-plugin-validation.md) (tooling and tests) and
 [0006](docs/decisions/0006-continuous-integration.md) (CI). In short:
 
-- **Setup.** Install [uv](https://docs.astral.sh/uv/) and make, then run `make setup` once
+- **Setup.** Install [uv](https://docs.astral.sh/uv/), make and the Claude Code CLI, then run `make setup` once
   after cloning. It installs the dependencies and the pre-commit hooks.
 - **Layers.** `domain` is pure: no I/O, no clock, no randomness; times and IDs are passed in.
   `application` holds use cases and the ports (`typing.Protocol`) they need. `adapters`

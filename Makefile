@@ -1,12 +1,12 @@
-# Single entry point for every check (ADR 0005). CI runs the same targets (ADR 0006).
-.PHONY: setup check format format-check lint types arch deadcode test test-unit test-integration
+# Single entry point for every check (ADR 0008). CI runs the same targets (ADR 0006).
+.PHONY: setup check format format-check lint types arch deadcode plugin test test-unit test-integration
 
 # Run once after cloning.
 setup:
 	uv sync
 	uv run pre-commit install
 
-check: format-check lint types arch deadcode test-unit
+check: format-check lint types arch deadcode plugin test-unit
 
 format:
 	uv run ruff format
@@ -26,6 +26,10 @@ arch:
 
 deadcode:
 	uv run vulture
+
+# Plugin and marketplace manifests (ADR 0008). Needs the Claude Code CLI on PATH.
+plugin:
+	claude plugin validate .
 
 test-unit:
 	uv run pytest -m "not integration" --cov --cov-report=term-missing
