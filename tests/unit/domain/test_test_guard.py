@@ -155,3 +155,8 @@ def test_changing_a_base_test_is_blocked_with_the_override_explained() -> None:
     assert not verdict.allow
     assert verdict.message is not None
     assert OVERRIDE_PATH in verdict.message
+
+
+def test_repo_relative_cuts_the_root_by_its_own_length() -> None:
+    assert repo_relative("/home/straße/tests/test_a.py", "/home/STRASSE") is None
+    assert repo_relative("/home/STRASSE/tests/test_a.py", "/home/strasse") == "tests/test_a.py"

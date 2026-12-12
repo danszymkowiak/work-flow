@@ -30,10 +30,18 @@ def is_test_path(path: str) -> bool:
     return "tests" in parts[:-1] or bool(_TEST_NAME.match(parts[-1] if parts else ""))
 
 
+# The Edit tool matches curly quotes to straight ones. Each maps to one character, so
+# positions found in the translated text are positions in the original.
+_PLAIN_QUOTES = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"'})
+
+
 def is_pure_addition(old: str, new: str) -> bool:
-    """Tell whether every line of ``old`` is still in ``new``, in order."""
-    remaining = iter(new.splitlines())
-    return all(line in remaining for line in old.splitlines())
+    """Tell whether every line of ``old`` is still in ``new``, in order.
+
+    Curly and straight quotes count as the same, as they do when the Edit tool matches.
+    """
+    remaining = iter(new.translate(_PLAIN_QUOTES).splitlines())
+    return all(line in remaining for line in old.translate(_PLAIN_QUOTES).splitlines())
 
 
 def repo_relative(path: str, root: str) -> str | None:
@@ -44,7 +52,8 @@ def repo_relative(path: str, root: str) -> str | None:
     (Windows and macOS file systems ignore it); the rest of the path keeps its case.
     """
     path, root = _slashes(path), _slashes(root).rstrip("/")
-    if not path.casefold().startswith(root.casefold() + "/"):
+    prefix, separator = path[: len(root)], path[len(root) : len(root) + 1]
+    if prefix.casefold() != root.casefold() or separator != "/":
         return None
     relative = path[len(root) + 1 :].strip("/")
     return relative or None
@@ -86,11 +95,6 @@ def _apply(edit: object, text: str) -> str | None:
     if old in text:
         return text.replace(old, new) if replace_all else text.replace(old, new, 1)
     return _apply_with_plain_quotes(old, new, text, replace_all=replace_all)
-
-
-# The Edit tool matches curly quotes to straight ones. Each maps to one character, so
-# positions found in the translated text are positions in the original.
-_PLAIN_QUOTES = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"'})
 
 
 def _apply_with_plain_quotes(old: str, new: str, text: str, *, replace_all: bool) -> str | None:
