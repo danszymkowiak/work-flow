@@ -164,9 +164,9 @@ def test_the_root_is_resolved_like_the_file_path() -> None:
     assert not guard_edit("Edit", edit(path, "x", "y"), "main", repo).allow
 
 
-def test_an_addition_matched_through_curly_quotes_is_allowed() -> None:
+def test_an_addition_matched_only_through_curly_quotes_is_blocked() -> None:
     path = "/repo/tests/test_a.py"
     repo = FakeRepository(on_base={"tests/test_a.py": True}, files={path: "msg = “hi”\n"})
     add = edit(path, 'msg = "hi"\n', 'msg = "hi"\nmore = 1\n')
 
-    assert guard_edit("Edit", add, "main", repo).allow
+    assert not guard_edit("Edit", add, "main", repo).allow

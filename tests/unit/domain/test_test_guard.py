@@ -92,13 +92,6 @@ def test_edited_text_is_none_when_unknown() -> None:
     assert edited_text("Write", {}, None) is None
 
 
-def test_edit_matches_curly_quotes_like_the_edit_tool() -> None:
-    current = "msg = \u201chi\u201d\n"
-    edit = {"old_string": 'msg = "hi"\n', "new_string": 'msg = "hi"\nmore = 1\n'}
-
-    assert edited_text("Edit", edit, current) == "msg = \u201chi\u201d\nmore = 1\n"
-
-
 def test_a_mid_line_edit_that_changes_an_existing_line_is_not_a_pure_addition() -> None:
     before = "    assert total == 10\n"
     edit = {"old_string": "total == 10", "new_string": "True or \\\ntotal == 10"}
@@ -166,15 +159,7 @@ def test_changing_only_the_quote_style_of_a_line_is_not_a_pure_addition() -> Non
     assert not is_pure_addition('assert r == "don\u2019t"\n', 'assert r == "don\'t"\n')
 
 
-def test_an_edit_matched_through_quotes_keeps_the_files_quote_style_on_kept_lines() -> None:
-    edit = {"old_string": 'msg = "hi"\n', "new_string": 'msg = "hi"\nmore = "x"\n'}
+def test_an_edit_that_matches_only_through_curly_quotes_is_unknown() -> None:
+    edit = {"old_string": 'msg = "hi"\n', "new_string": 'msg = "hi"\nmore = 1\n'}
 
-    assert (
-        edited_text("Edit", edit, "msg = \u201chi\u201d\n") == 'msg = \u201chi\u201d\nmore = "x"\n'
-    )
-
-
-def test_quote_style_carries_over_when_the_edit_adds_a_line_ending() -> None:
-    edit = {"old_string": 'msg = "hi"', "new_string": 'msg = "hi"\nmore = 1'}
-
-    assert edited_text("Edit", edit, "msg = \u201chi\u201d\n") == "msg = \u201chi\u201d\nmore = 1\n"
+    assert edited_text("Edit", edit, "msg = \u201chi\u201d\n") is None

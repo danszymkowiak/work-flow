@@ -30,11 +30,6 @@ def is_test_path(path: str) -> bool:
     return "tests" in parts[:-1] or bool(_TEST_NAME.match(parts[-1] if parts else ""))
 
 
-# The Edit tool matches curly quotes to straight ones. Each maps to one character, so
-# positions found in the translated text are positions in the original.
-_PLAIN_QUOTES = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"'})
-
-
 def is_pure_addition(old: str, new: str) -> bool:
     """Tell whether every line of ``old`` is still in ``new``, in order."""
     remaining = iter(new.splitlines())
@@ -83,42 +78,18 @@ def edited_text(tool: str, tool_input: Mapping[str, object], current: str | None
 
 
 def _apply(edit: object, text: str) -> str | None:
+    """Apply one edit, or ``None`` if ``old_string`` is not in the text exactly.
+
+    The Edit tool also matches curly quotes to straight ones and then rewrites quotes in
+    ``new_string``; that rule is not documented, so such an edit is unknown and treated
+    as a change.
+    """
     if not isinstance(edit, Mapping):
         return None
     old, new = edit.get("old_string"), edit.get("new_string")
-    if not isinstance(old, str) or not isinstance(new, str) or not old:
+    if not isinstance(old, str) or not isinstance(new, str) or not old or old not in text:
         return None
-    replace_all = edit.get("replace_all") is True
-    if old in text:
-        return text.replace(old, new) if replace_all else text.replace(old, new, 1)
-    return _apply_with_plain_quotes(old, new, text, replace_all=replace_all)
-
-
-def _apply_with_plain_quotes(old: str, new: str, text: str, *, replace_all: bool) -> str | None:
-    plain, wanted = text.translate(_PLAIN_QUOTES), old.translate(_PLAIN_QUOTES)
-    pieces: list[str] = []
-    start = 0
-    found = plain.find(wanted)
-    while found != -1:
-        pieces += [text[start:found], _in_style_of(text[found : found + len(wanted)], new)]
-        start = found + len(wanted)
-        found = plain.find(wanted, start) if replace_all else -1
-    return None if not pieces else "".join(pieces) + text[start:]
-
-
-def _in_style_of(matched: str, new: str) -> str:
-    """Give the lines of ``new`` that ``matched`` already had the file's quote style.
-
-    The Edit tool keeps the file's quotes when it matched through them; lines the edit
-    adds keep the quotes they were written with.
-    """
-    originals = {line.translate(_PLAIN_QUOTES): line for line in matched.splitlines()}
-    lines = []
-    for line in new.splitlines(keepends=True):
-        content = line.rstrip("\r\n")
-        kept = originals.get(content.translate(_PLAIN_QUOTES), content)
-        lines.append(kept + line[len(content) :])
-    return "".join(lines)
+    return text.replace(old, new) if edit.get("replace_all") is True else text.replace(old, new, 1)
 
 
 def decide(path: str, *, on_base: bool | None, override: bool, additions_only: bool) -> Verdict:
