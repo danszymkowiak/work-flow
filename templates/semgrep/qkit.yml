@@ -1,0 +1,84 @@
+rules:
+  - id: qkit-silent-fillna
+    languages: [python]
+    severity: WARNING
+    message: >-
+      fillna() replaces missing values with made-up ones, so later code cannot tell real data
+      from filler and totals or averages shift without anyone noticing. Reject the NaN at the
+      boundary (pandera schema), or, if filling is right for this data, say why in a comment
+      and silence this line with `# nosemgrep: qkit-silent-fillna`.
+    pattern: $FRAME.fillna(...)
+
+  - id: qkit-swallowed-exception
+    languages: [python]
+    severity: ERROR
+    message: >-
+      This except block hides the failure: the caller gets None or nothing and carries on as
+      if the call worked, so the real error surfaces later, far from its cause. Catch the
+      specific exception you can handle, or let it propagate.
+    pattern-either:
+      - pattern: |
+          try:
+              ...
+          except:
+              pass
+      - pattern: |
+          try:
+              ...
+          except:
+              return None
+      - pattern: |
+          try:
+              ...
+          except Exception:
+              pass
+      - pattern: |
+          try:
+              ...
+          except Exception:
+              return None
+      - pattern: |
+          try:
+              ...
+          except Exception as $ERROR:
+              pass
+      - pattern: |
+          try:
+              ...
+          except Exception as $ERROR:
+              return None
+      - pattern: |
+          try:
+              ...
+          except BaseException:
+              pass
+
+  - id: qkit-config-get-default
+    languages: [python]
+    severity: WARNING
+    message: >-
+      .get(key, default) on configuration hides a missing or misspelt key behind a default,
+      so the program runs with a value nobody chose. Index the key (`config["key"]`) so a
+      missing key fails loudly, or declare the default once in a pydantic model.
+    patterns:
+      - pattern: $CONFIG.get($KEY, $DEFAULT)
+      - metavariable-regex:
+          metavariable: $CONFIG
+          regex: (?i).*(config|settings|conf|cfg|options|params)$
+
+  - id: qkit-mock-unit-under-test
+    languages: [python]
+    severity: ERROR
+    message: >-
+      This test patches the function it then calls, so it tests the mock, not the code; it
+      passes even if the real function is broken. Patch only the collaborators at the edge
+      (I/O, clock, network) and call the real function.
+    pattern-either:
+      - pattern: |
+          with $MOCK.patch.object($MODULE, "$NAME", ...):
+              ...
+              $MODULE.$NAME(...)
+      - pattern: |
+          with patch.object($MODULE, "$NAME", ...):
+              ...
+              $MODULE.$NAME(...)

@@ -40,6 +40,8 @@ jobs:
         run: npm install --global @anthropic-ai/claude-code@2.1.346
       - name: Plugin manifests
         run: make plugin
+      - name: Template rules
+        run: make templates
       - name: Unit tests and coverage
         run: make test-unit
 
