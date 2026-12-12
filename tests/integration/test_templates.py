@@ -29,10 +29,10 @@ def test_rules_have_a_paths_list(name: str) -> None:
     assert all(isinstance(p, str) for p in paths)
 
 
-def test_settings_template_parses_and_turns_auto_memory_off() -> None:
+def test_settings_template_parses_and_keeps_auto_memory_on_for_debrief() -> None:
     settings = json.loads((TEMPLATES / "settings.json").read_text())
 
-    assert settings["autoMemoryEnabled"] is False
+    assert settings["autoMemoryEnabled"] is True
     assert "qkit@qkit" in settings["enabledPlugins"]
 
 

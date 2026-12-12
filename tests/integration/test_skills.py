@@ -9,7 +9,7 @@ pytestmark = pytest.mark.integration
 SKILLS = Path(__file__).resolve().parents[2] / "plugins/qkit/skills"
 VENDORED = ["brainstorming", "writing-plans", "test-driven-development", "executing-plans"]
 MANUAL_ONLY = ["hello", "simplify", *VENDORED]
-MODEL_INVOCABLE = ["write-task", "brainteam"]
+MODEL_INVOCABLE = ["write-task", "brainteam", "debrief"]
 
 
 @pytest.mark.parametrize("skill", MANUAL_ONLY + MODEL_INVOCABLE)
@@ -51,3 +51,10 @@ def test_brainteam_finds_its_files_without_a_personal_skills_path() -> None:
     assert "cp <skill dir>/contract.md <skill dir>/check.py <folder>/" in (
         folder / "SKILL.md"
     ).read_text(encoding="utf-8")
+
+
+def test_debrief_updates_before_it_adds_and_sets_the_bar() -> None:
+    text = (SKILLS / "debrief" / "SKILL.md").read_text(encoding="utf-8")
+    assert "MEMORY.md" in text
+    assert "5 minutes" in text
+    assert text.index("## 4. Check what memory already holds") < text.index("## 5. Write")

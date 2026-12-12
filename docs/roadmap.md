@@ -17,7 +17,7 @@ Gate: both hooks tested on fixture repos.
 `reviewer` and `redteam` agents. Gate: the reviewer finds at least 4 of 5 planted issues.
 
 ## Phase 4: Skills
-`write-task`, `brainteam`, `groom` and `simplify`. Gate: each skill run once on
+`write-task`, `brainteam`, `debrief` and `simplify`. Gate: each skill run once on
 `examples/sample_repo`, results recorded.
 
 ## Phase 5: Repo templates
