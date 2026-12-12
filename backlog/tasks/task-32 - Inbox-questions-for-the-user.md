@@ -1,10 +1,10 @@
 ---
 id: TASK-32
 title: 'Inbox: questions for the user'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-12 18:47'
-updated_date: '2026-12-12 18:48'
+updated_date: '2026-12-12 19:02'
 labels:
   - inbox
 dependencies: []
@@ -32,4 +32,15 @@ created: 2026-12-12 18:48
 ---
 TASK-33: may I push main to origin (github.com/danszymkowiak/work-flow) so CI runs the new Windows + Python 3.13 job? Options: (a) push after the review gate (review the unpushed commits, then push); (b) don't push yet. I recommend (a): Windows support can only be verified there, and nothing else verifies it.
 ---
+
+created: 2026-12-12 19:02
+---
+Answer (user, 2026-12-12): yes, push main to origin. First push past the initial commit, so no PR.
+---
 <!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+User approved pushing main to origin; pushed after the review gate.
+<!-- SECTION:FINAL_SUMMARY:END -->
