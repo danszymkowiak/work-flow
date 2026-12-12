@@ -1,5 +1,10 @@
 # Implementation plan: agentic coding quality kit
 
+> **Deprecated (2026-12-12).** The Backlog tasks (`backlog task list`) replace this plan and
+> are more accurate: decisions made since (ADRs in `docs/decisions/`, inbox answers) changed
+> its layout, Python version, packaging and several skills. Kept for history only; do not
+> work from it.
+
 A Claude Code plugin with the shared hooks, agents, skills and repo templates from the
 agentic coding plan. It must work three ways, because the work machine may not allow
 plugin installs:
