@@ -1,0 +1,11 @@
+# Repo templates
+
+Files to copy into a code repository. Claude Code does not load anything from this folder;
+the repository that adopts a template owns it from then on.
+
+| Template | Copy to | Notes |
+|---|---|---|
+| `CLAUDE.md` | `CLAUDE.md` | Fill in every `<...>`; keep it about ten lines. |
+| `rules/pipelines.md`, `rules/tests.md` | `.claude/rules/` | Adjust the `paths` frontmatter to the repository's layout. |
+| `settings.json` | `.claude/settings.json` | Turns auto memory off (memory goes through groom instead) and enables `qkit`; set the marketplace URL. Applies once the folder is trusted. |
+| `backlog-config-snippet.yml` | merge into `backlog/config.yml` | Definition of Done items for every new task. |

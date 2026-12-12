@@ -1,0 +1,15 @@
+{
+  "autoMemoryEnabled": false,
+  "enabledPlugins": {
+    "qkit@qkit": true
+  },
+  "extraKnownMarketplaces": {
+    "qkit": {
+      "source": {
+        "source": "git",
+        "url": "https://<host>/<owner>/work-flow.git",
+        "ref": "main"
+      }
+    }
+  }
+}

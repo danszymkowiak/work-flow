@@ -20,6 +20,7 @@ backlog/               tasks and milestones, managed with the backlog CLI
 plugins/qkit/          the plugin: skills, agents, hooks
 plugins/qkit-probe/    one skill and one logging hook, for the probe
 examples/              sample repository for trying skills and templates
+templates/             files code repositories copy and then own (see templates/README.md)
 src/work_flow/       the Python package, in layers (ADR 0004):
   domain/              pure core, no I/O
   application/         use cases and the ports they need

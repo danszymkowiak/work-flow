@@ -1,0 +1,6 @@
+# Merge into backlog/config.yml. Each item is added to every new task's Definition of Done.
+definition_of_done:
+  - "scripts/check.sh passes"
+  - "Every acceptance criterion is checked by a named test or command, and passes"
+  - "No existing test was edited or deleted to make the change pass"
+  - "New dependencies and import-contract changes reference a decision record"
