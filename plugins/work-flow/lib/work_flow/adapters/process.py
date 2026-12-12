@@ -1,7 +1,6 @@
 """Run project scripts as child processes."""
 
 import os
-import shutil
 import signal
 import subprocess
 from pathlib import Path
@@ -16,7 +15,8 @@ def find_bash() -> str:
     Linux distribution is installed, so Git for Windows' own bash is preferred.
     """
     if os.name == "nt":
-        git = shutil.which("git")
+        path = os.environ.get("PATH", "")
+        git = find_on_path(path, "git.exe")
         if git is not None:
             for root in Path(git).resolve().parents[1:3]:
                 for bash in (root / "bin" / "bash.exe", root / "usr" / "bin" / "bash.exe"):
@@ -24,7 +24,7 @@ def find_bash() -> str:
                         return str(bash)
         # Git through a shim (Scoop), MSYS2 or Cygwin: the first bash on PATH that is not
         # the WSL stub. A bare "bash" would make CreateProcess search System32 first.
-        on_path = bash_on_path(os.environ.get("PATH", ""))
+        on_path = find_on_path(path)
         if on_path is not None:
             return on_path
     return "bash"
@@ -34,13 +34,14 @@ def find_bash() -> str:
 _WSL_STUB_FOLDERS = frozenset({"system32", "syswow64", "sysnative", "windowsapps"})
 
 
-def bash_on_path(path: str, name: str = "bash.exe") -> str | None:
-    """Return the first ``name`` in an absolute ``path`` folder that is not a WSL stub folder.
+def find_on_path(path: str, name: str = "bash.exe") -> str | None:
+    """Return the first ``name`` in an absolute ``path`` folder, skipping WSL stub folders.
 
     Walks PATH itself instead of using ``shutil.which``, which on Windows also searches the
     current directory, here the repository being checked.
     """
-    for entry in path.split(os.pathsep):
+    for raw in path.split(os.pathsep):
+        entry = raw.strip().strip('"')
         folder = Path(entry)
         if not entry or not folder.is_absolute() or folder.name.lower() in _WSL_STUB_FOLDERS:
             continue
