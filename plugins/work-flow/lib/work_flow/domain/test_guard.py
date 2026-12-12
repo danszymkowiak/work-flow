@@ -40,19 +40,18 @@ def repo_relative(path: str, root: str) -> str | None:
     """Return ``path`` relative to ``root`` with forward slashes, or ``None`` if outside it.
 
     Claude passes Windows paths with backslashes and git returns them with forward slashes,
-    so both are normalised before comparing.
+    so both are normalised before comparing. The root is matched without regard to case
+    (Windows and macOS file systems ignore it); the rest of the path keeps its case.
     """
-    relative = posixpath.relpath(_slashes(path), _slashes(root))
-    if relative in {".", ".."} or relative.startswith("../"):
+    path, root = _slashes(path), _slashes(root).rstrip("/")
+    if not path.casefold().startswith(root.casefold() + "/"):
         return None
-    return relative
+    relative = path[len(root) + 1 :].strip("/")
+    return relative or None
 
 
 def _slashes(path: str) -> str:
-    path = path.replace("\\", "/")
-    if len(path) > 1 and path[1] == ":":
-        path = path[0].upper() + path[1:]
-    return path
+    return posixpath.normpath(path.replace("\\", "/").removeprefix("//?/"))
 
 
 def edited_text(tool: str, tool_input: Mapping[str, object], current: str | None) -> str | None:
@@ -81,9 +80,29 @@ def _apply(edit: object, text: str) -> str | None:
     if not isinstance(edit, Mapping):
         return None
     old, new = edit.get("old_string"), edit.get("new_string")
-    if not isinstance(old, str) or not isinstance(new, str) or not old or old not in text:
+    if not isinstance(old, str) or not isinstance(new, str) or not old:
         return None
-    return text.replace(old, new) if edit.get("replace_all") is True else text.replace(old, new, 1)
+    replace_all = edit.get("replace_all") is True
+    if old in text:
+        return text.replace(old, new) if replace_all else text.replace(old, new, 1)
+    return _apply_with_plain_quotes(old, new, text, replace_all=replace_all)
+
+
+# The Edit tool matches curly quotes to straight ones. Each maps to one character, so
+# positions found in the translated text are positions in the original.
+_PLAIN_QUOTES = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"'})
+
+
+def _apply_with_plain_quotes(old: str, new: str, text: str, *, replace_all: bool) -> str | None:
+    plain, wanted = text.translate(_PLAIN_QUOTES), old.translate(_PLAIN_QUOTES)
+    pieces: list[str] = []
+    start = 0
+    found = plain.find(wanted)
+    while found != -1:
+        pieces += [text[start:found], new]
+        start = found + len(wanted)
+        found = plain.find(wanted, start) if replace_all else -1
+    return None if not pieces else "".join(pieces) + text[start:]
 
 
 def decide(path: str, *, on_base: bool | None, override: bool, additions_only: bool) -> Verdict:

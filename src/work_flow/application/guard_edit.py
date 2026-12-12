@@ -47,7 +47,11 @@ def guard_edit(
     if not isinstance(file_path, str):
         return Verdict(allow=True, message="test guard: no file_path in the tool input; allowed")
     root = repository.root_of(file_path)
-    relative = None if root is None else repo_relative(repository.real_path(file_path), root)
+    relative = (
+        None
+        if root is None
+        else repo_relative(repository.real_path(file_path), repository.real_path(root))
+    )
     path = relative or file_path.replace("\\", "/")
     if not is_test_path(path):
         return Verdict(allow=True)

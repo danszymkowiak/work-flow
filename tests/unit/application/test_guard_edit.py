@@ -150,3 +150,15 @@ def test_a_path_outside_the_root_allows_with_a_warning() -> None:
     assert verdict.allow
     assert verdict.message is not None
     assert repo.base_queries == []
+
+
+def test_the_root_is_resolved_like_the_file_path() -> None:
+    path = "X:/repo/tests/test_a.py"
+    repo = FakeRepository(
+        root="X:/repo",
+        on_base={"tests/test_a.py": True},
+        files={path: "x\n"},
+        links={path: "D:/real/repo/tests/test_a.py", "X:/repo": "D:/real/repo"},
+    )
+
+    assert not guard_edit("Edit", edit(path, "x", "y"), "main", repo).allow

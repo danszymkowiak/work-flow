@@ -92,6 +92,13 @@ def test_edited_text_is_none_when_unknown() -> None:
     assert edited_text("Write", {}, None) is None
 
 
+def test_edit_matches_curly_quotes_like_the_edit_tool() -> None:
+    current = "msg = \u201chi\u201d\n"
+    edit = {"old_string": 'msg = "hi"\n', "new_string": 'msg = "hi"\nmore = 1\n'}
+
+    assert edited_text("Edit", edit, current) == 'msg = "hi"\nmore = 1\n'
+
+
 def test_a_mid_line_edit_that_changes_an_existing_line_is_not_a_pure_addition() -> None:
     before = "    assert total == 10\n"
     edit = {"old_string": "total == 10", "new_string": "True or \\\ntotal == 10"}
@@ -110,6 +117,11 @@ def test_repo_relative_paths() -> None:
 def test_repo_relative_handles_windows_paths_from_claude_and_git() -> None:
     assert repo_relative("C:\\repo\\tests\\test_a.py", "C:/repo") == "tests/test_a.py"
     assert repo_relative("c:\\repo\\tests\\test_a.py", "C:/repo") == "tests/test_a.py"
+    assert repo_relative("\\\\?\\C:\\repo\\tests\\test_a.py", "C:/repo") == "tests/test_a.py"
+
+
+def test_repo_relative_ignores_case_differences_in_the_root_but_keeps_the_rest() -> None:
+    assert repo_relative("/Users/x/Repo/tests/Test_A.py", "/Users/x/repo") == "tests/Test_A.py"
 
 
 def test_non_test_file_is_allowed() -> None:
