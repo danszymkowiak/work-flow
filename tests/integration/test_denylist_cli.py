@@ -1,8 +1,9 @@
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from work_flow.adapters import filesystem
+from work_flow import bootstrap
 from work_flow.entrypoints import cli
 
 pytestmark = pytest.mark.integration
@@ -12,12 +13,7 @@ def run_check(tmp_path: Path, files: list[str], denylist: str | None) -> int:
     listing = tmp_path / "denylist"
     if denylist is not None:
         listing.write_text(denylist)
-    context = cli.Context(
-        env={"QKIT_DENYLIST": str(listing)},
-        home=tmp_path,
-        read_text=filesystem.read_text_lossy,
-        read_optional=filesystem.read_text_if_exists,
-    )
+    context = replace(bootstrap.build_context(), env={"QKIT_DENYLIST": str(listing)}, home=tmp_path)
     return cli.run(["denylist-check", *files], "test", context)
 
 

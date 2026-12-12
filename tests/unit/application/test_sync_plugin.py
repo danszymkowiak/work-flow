@@ -1,19 +1,6 @@
+from tests.fakes import FakeFilesystem
 from work_flow.application.sync_plugin import sync_plugin
 from work_flow.domain.sync import Action, Kind
-
-
-class FakeFilesystem:
-    def __init__(self, trees: dict[str, dict[str, bytes]]) -> None:
-        self.trees = trees
-        self.applied: list[tuple[str, Action]] = []
-
-    def read_tree(self, root: str, under: str) -> dict[str, bytes]:
-        prefix = f"{under}/" if under else ""
-        return {k: v for k, v in self.trees.get(root, {}).items() if k.startswith(prefix)}
-
-    def apply(self, root: str, action: Action) -> None:
-        self.applied.append((root, action))
-
 
 PLUGIN = {"agents/reviewer.md": b"r", "skills/s/SKILL.md": b"s"}
 

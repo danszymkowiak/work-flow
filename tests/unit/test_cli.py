@@ -2,10 +2,15 @@ from pathlib import Path
 
 import pytest
 
+from tests.fakes import FakeFilesystem
 from work_flow.entrypoints import cli
 
 
-def make_context(files: dict[str, str], env: dict[str, str] | None = None) -> cli.Context:
+def make_context(
+    files: dict[str, str],
+    env: dict[str, str] | None = None,
+    filesystem: FakeFilesystem | None = None,
+) -> cli.Context:
     def read_optional(path: Path) -> str | None:
         return files.get(str(path))
 
@@ -14,6 +19,8 @@ def make_context(files: dict[str, str], env: dict[str, str] | None = None) -> cl
         home=Path("/home/u"),
         read_text=files.__getitem__,
         read_optional=read_optional,
+        filesystem=filesystem or FakeFilesystem({}),
+        plugin_root=Path("plugin"),
     )
 
 
@@ -42,3 +49,48 @@ def test_denylist_env_overrides_path() -> None:
     )
 
     assert cli.run(["denylist-check", "a.py"], "1", context) == 1
+
+
+def test_sync_reports_each_change(capsys: pytest.CaptureFixture[str]) -> None:
+    fs = FakeFilesystem({"plugin": {"agents/a.md": b"a"}})
+
+    assert cli.run(["sync", "--target", "repo"], "1", make_context({}, filesystem=fs)) == 0
+    assert "create: .claude/agents/a.md" in capsys.readouterr().out
+    assert fs.trees["repo"][".claude/agents/a.md"] == b"a"
+
+
+def test_sync_dry_run_says_would_and_writes_nothing(capsys: pytest.CaptureFixture[str]) -> None:
+    fs = FakeFilesystem({"plugin": {"agents/a.md": b"a"}})
+
+    assert (
+        cli.run(["sync", "--target", "repo", "--dry-run"], "1", make_context({}, filesystem=fs))
+        == 0
+    )
+    assert "would create: .claude/agents/a.md" in capsys.readouterr().out
+    assert fs.applied == []
+
+
+def test_sync_up_to_date(capsys: pytest.CaptureFixture[str]) -> None:
+    fs = FakeFilesystem({"plugin": {}})
+
+    assert cli.run(["sync", "--target", "repo"], "1", make_context({}, filesystem=fs)) == 0
+    assert "up to date" in capsys.readouterr().out
+
+
+def test_sync_conflict_exits_1(capsys: pytest.CaptureFixture[str]) -> None:
+    fs = FakeFilesystem({"plugin": {"agents/a.md": b"a"}, "repo": {".claude/agents/a.md": b"b"}})
+
+    assert cli.run(["sync", "--target", "repo"], "1", make_context({}, filesystem=fs)) == 1
+    assert "conflict: .claude/agents/a.md" in capsys.readouterr().err
+
+
+def test_sync_invalid_settings_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
+    fs = FakeFilesystem(
+        {
+            "plugin": {"hooks/hooks.json": b'{"hooks": {"Stop": []}}'},
+            "repo": {".claude/settings.json": b"{"},
+        }
+    )
+
+    assert cli.run(["sync", "--target", "repo"], "1", make_context({}, filesystem=fs)) == 2
+    assert "error:" in capsys.readouterr().err
