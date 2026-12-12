@@ -1,0 +1,23 @@
+# Merge into pyproject.toml and replace `mypackage` with the package name.
+# Then `lint-imports` (in check.sh and pre-commit) enforces the contracts.
+
+[tool.importlinter]
+root_package = "mypackage"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layers: each layer imports only the layers below it"
+type = "layers"
+layers = [
+    "mypackage.entrypoints",
+    "mypackage.adapters",
+    "mypackage.application",
+    "mypackage.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Core is pure: domain and application import no I/O libraries"
+type = "forbidden"
+source_modules = ["mypackage.domain", "mypackage.application"]
+# Add each I/O library here in the same change that adds it as a dependency.
+forbidden_modules = ["http", "socket", "subprocess", "sqlite3", "shutil"]

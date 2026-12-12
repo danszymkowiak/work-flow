@@ -1,0 +1,38 @@
+# Copy to .pre-commit-config.yaml. Tools run through `uv run`, so each is pinned once, in
+# uv.lock; add them as dev dependencies:
+#   uv add --dev ruff semgrep pre-commit
+# Only fast, per-file checks run here, so commits stay fast. The whole-project checks
+# (mypy --strict, import contracts, vulture with its whitelist, deptry, xenon, the tests) run
+# in `scripts/check.sh` and CI.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: ^backlog/
+      - id: end-of-file-fixer
+        exclude: ^backlog/
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-check
+        name: ruff check
+        # Broad except (BLE), try-except-pass/continue (S110, S112), exception style (TRY),
+        # complexity (C90, PLR), commented-out code (ERA), simplifiable code (SIM, RET).
+        entry: uv run ruff check --fix --extend-select BLE,S110,S112,TRY,C90,PLR,ERA,SIM,RET
+        language: system
+        types_or: [python, pyi]
+      - id: semgrep
+        name: semgrep (qkit rules)
+        entry: uv run semgrep --quiet --error --metrics=off --config semgrep/qkit.yml
+        language: system
+        types_or: [python, pyi]

@@ -1,4 +1,7 @@
 import json
+import shutil
+import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -42,3 +45,24 @@ def test_backlog_snippet_lists_definition_of_done_items() -> None:
     snippet = yaml.safe_load((TEMPLATES / "backlog-config-snippet.yml").read_text())
 
     assert all(isinstance(item, str) for item in snippet["definition_of_done"])
+
+
+def test_check_script_passes_shellcheck() -> None:
+    shellcheck = shutil.which("shellcheck")
+    assert shellcheck is not None, "shellcheck-py is a dev dependency"
+
+    result = subprocess.run(  # noqa: S603 - fixed command in a test
+        [shellcheck, str(TEMPLATES / "scripts/check.sh")],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stdout
+
+
+def test_importlinter_template_parses_with_contracts() -> None:
+    document = tomllib.loads((TEMPLATES / "importlinter.toml").read_text())
+
+    contracts = document["tool"]["importlinter"]["contracts"]
+    assert {contract["type"] for contract in contracts} == {"layers", "forbidden"}

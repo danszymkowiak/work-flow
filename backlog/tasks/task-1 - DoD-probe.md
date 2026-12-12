@@ -4,7 +4,7 @@ title: 'Inbox: questions for the user'
 status: To Do
 assignee: []
 created_date: '2026-12-12 10:33'
-updated_date: '2026-12-12 10:34'
+updated_date: '2026-12-12 11:10'
 labels:
   - inbox
 dependencies: []
@@ -44,5 +44,11 @@ author: @claude
 created: 2026-12-12 10:34
 ---
 TASK-15, TASK-17: The plan says design-options and groom 'start from the draft already written', but neither draft is in this repo. Options: (a) paste them, or give me their path; (b) I write both from the plan's bullets alone. I recommend (a), so the work already done isn't lost.
+---
+
+author: @claude
+created: 2026-12-12 11:10
+---
+Commit critic (no task): twice (TASK-8 and TASK-22 commits) the critic blocked with no finding because Bash was unavailable in its hook context; both commits went through unchanged on retry. Its rules say block only on a verified finding. Options: (a) add a line to .claude/commit-critic.md: if it cannot run commands or read files, allow and say the review could not run; (b) leave it and keep retrying. I recommend (a), but it loosens a reviewer, so it is your call; I did not change it.
 ---
 <!-- COMMENTS:END -->
