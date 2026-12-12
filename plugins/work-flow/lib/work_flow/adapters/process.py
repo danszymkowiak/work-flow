@@ -1,6 +1,7 @@
 """Run project scripts as child processes."""
 
 import os
+import shutil
 import signal
 import subprocess
 from pathlib import Path
@@ -9,8 +10,28 @@ from work_flow.application.memory_report import CommandFailedError
 from work_flow.domain.stop_check import CheckRun, Outcome
 
 
+def find_bash() -> str:
+    """Return the bash to run scripts with.
+
+    On Windows, plain ``bash`` on PATH is often the WSL stub in System32, which fails when no
+    Linux distribution is installed, so Git for Windows' own bash is preferred.
+    """
+    if os.name == "nt":
+        git = shutil.which("git")
+        if git is not None:
+            for root in Path(git).resolve().parents[1:3]:
+                for bash in (root / "bin" / "bash.exe", root / "usr" / "bin" / "bash.exe"):
+                    if bash.is_file():
+                        return str(bash)
+    return "bash"
+
+
 class ProcessRunner:
     """Runs the check script with bash, killing it and its children on timeout."""
+
+    def __init__(self, bash: str = "bash") -> None:
+        """Use ``bash`` (a command on PATH or a full path) to run scripts."""
+        self._bash = bash
 
     def exists(self, path: str) -> bool:
         """Whether the file exists."""
@@ -19,7 +40,7 @@ class ProcessRunner:
     def run(self, script: str, cwd: str, timeout: int) -> CheckRun:
         """Run ``script --fast`` in ``cwd``, stopping it after ``timeout`` seconds."""
         with subprocess.Popen(  # noqa: S603 - runs the project's own check script
-            ["bash", script, "--fast"],  # noqa: S607 - bash is found on PATH by design
+            [self._bash, script, "--fast"],
             cwd=cwd,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
