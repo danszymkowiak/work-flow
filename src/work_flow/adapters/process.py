@@ -22,6 +22,11 @@ def find_bash() -> str:
                 for bash in (root / "bin" / "bash.exe", root / "usr" / "bin" / "bash.exe"):
                     if bash.is_file():
                         return str(bash)
+        # Git through a shim (Scoop), MSYS2 or Cygwin: the first bash on PATH that is not
+        # the WSL stub. A bare "bash" would make CreateProcess search System32 first.
+        on_path = shutil.which("bash")
+        if on_path is not None and "system32" not in on_path.lower():
+            return on_path
     return "bash"
 
 
