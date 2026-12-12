@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "qkit",
+  "owner": {
+    "name": "danszymkowiak"
+  },
+  "metadata": {
+    "description": "Agentic coding quality kit: shared hooks, agents, skills and repo templates"
+  },
+  "plugins": [
+    {
+      "name": "qkit",
+      "source": "./plugins/qkit",
+      "description": "Guardrails for agentic coding: test guard, check on stop, reviewer and red-team agents, task and design skills"
+    }
+  ]
+}
