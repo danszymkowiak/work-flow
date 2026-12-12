@@ -1,0 +1,33 @@
+# Contributing
+
+## Sign-off
+By contributing, you certify the Developer Certificate of Origin 1.1
+(https://developercertificate.org). Sign off each commit with
+`git commit -s`, which adds:
+
+    Signed-off-by: Your Name <you@example.com>
+
+Contributions are licensed under the license of the part of the
+repo they modify (Apache-2.0 for code, CC-BY-4.0 for docs).
+
+## Code
+The rules are in ADRs [0004](docs/decisions/0004-layered-architecture.md) (architecture),
+[0005](docs/decisions/0005-python-tooling-and-testing.md) (tooling and tests) and
+[0006](docs/decisions/0006-continuous-integration.md) (CI). In short:
+
+- **Setup.** Install [uv](https://docs.astral.sh/uv/) and make, then run `make setup` once
+  after cloning. It installs the dependencies and the pre-commit hooks.
+- **Layers.** `domain` is pure: no I/O, no clock, no randomness; times and IDs are passed in.
+  `application` holds use cases and the ports (`typing.Protocol`) they need. `adapters`
+  implement ports, `entrypoints` call use cases, and `bootstrap` wires them together. A layer
+  never imports one above it; import-linter enforces this.
+- **Test first.** For `domain` and `application`, write a failing test before the code, and use
+  Hypothesis for properties of the core. Coverage of both must stay at 100% (branches).
+  Adapters get integration tests, marked `@pytest.mark.integration`.
+- **Run `make check` before opening a pull request.** CI runs the same Makefile targets.
+- **Dead code.** If vulture flags a name that is used implicitly, add it to
+  `vulture_whitelist.py` with a comment saying who uses it.
+
+## Decisions
+Significant decisions are recorded as ADRs in [`docs/decisions/`](docs/decisions/README.md).
+Accepted ADRs are superseded by new ones, never rewritten.

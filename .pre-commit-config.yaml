@@ -1,0 +1,28 @@
+# Fast checks on staged files only (ADR 0005). `make check` and CI run the full suite.
+# Ruff runs through `uv run` so its version is the one pinned in uv.lock.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        # Historical chats are never edited, and backlog files belong to the backlog CLI.
+        exclude: ^(docs/chats|backlog)/
+      - id: end-of-file-fixer
+        exclude: ^(docs/chats|backlog)/
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types_or: [python, pyi]
