@@ -4,6 +4,7 @@ title: Trial the templates on the sample repo
 status: To Do
 assignee: []
 created_date: '2026-12-12 10:34'
+updated_date: '2026-12-12 18:40'
 labels: []
 milestone: m-4
 dependencies:
@@ -13,6 +14,7 @@ dependencies:
   - TASK-22
   - TASK-23
   - TASK-24
+  - TASK-30
 type: chore
 ordinal: 25000
 ---
@@ -20,7 +22,7 @@ ordinal: 25000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Apply the templates to a fresh copy of examples/sample_repo.
+Apply the templates to a fresh copy of examples/sample_repo by running the setup skill (TASK-30), not by copying files by hand.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
