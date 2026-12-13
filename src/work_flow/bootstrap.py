@@ -35,6 +35,11 @@ def build_context() -> cli.Context:
     )
 
 
+def run(argv: list[str]) -> int:
+    """Run one command with the real adapters; return the exit code."""
+    return cli.run(argv, __version__, build_context())
+
+
 def main() -> None:
     """Run the command-line interface."""
-    sys.exit(cli.run(sys.argv[1:], __version__, build_context()))
+    sys.exit(run(sys.argv[1:]))

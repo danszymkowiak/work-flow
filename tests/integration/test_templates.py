@@ -1,6 +1,8 @@
 import json
+import os
 import shutil
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -66,3 +68,60 @@ def test_importlinter_template_parses_with_contracts() -> None:
 
     contracts = document["tool"]["importlinter"]["contracts"]
     assert {contract["type"] for contract in contracts} == {"layers", "forbidden"}
+
+
+SAMPLE = Path(__file__).resolve().parents[2] / "examples" / "sample_repo"
+LIB = Path(__file__).resolve().parents[2] / "plugins" / "work-flow" / "lib"
+
+
+def run_backlog_lint(repo: Path, lib: Path | None) -> subprocess.CompletedProcess[str]:
+    script = repo / "scripts" / "backlog_lint.py"
+    script.parent.mkdir(exist_ok=True)
+    shutil.copy(TEMPLATES / "scripts" / "backlog_lint.py", script)
+    env = {k: v for k, v in os.environ.items() if k != "WORK_FLOW_LIB"}
+    if lib is not None:
+        env["WORK_FLOW_LIB"] = str(lib)
+    return subprocess.run(  # noqa: S603 - fixed command in a test
+        [sys.executable, "-I", "-S", str(script)],
+        capture_output=True,
+        text=True,
+        env=env,
+        cwd=repo.parent,
+        check=False,
+    )
+
+
+@pytest.fixture
+def sample(tmp_path: Path) -> Path:
+    return Path(shutil.copytree(SAMPLE, tmp_path / "sample"))
+
+
+def test_backlog_lint_flags_the_planted_task_in_the_sample_repo(sample: Path) -> None:
+    result = run_backlog_lint(sample, LIB)
+
+    assert result.returncode == 1
+    assert result.stderr.splitlines() == [
+        "backlog/tasks/task-3 - Load-items-from-a-CSV-file.md:"
+        " TASK-3 is In Progress without acceptance criteria"
+    ]
+
+
+def test_backlog_lint_passes_once_the_task_has_criteria(sample: Path) -> None:
+    [task] = sample.glob("backlog/tasks/task-3 - *.md")
+    with task.open("a") as file:
+        file.write("\n## Acceptance Criteria\n<!-- AC:BEGIN -->\n- [ ] #1 x\n<!-- AC:END -->\n")
+
+    assert run_backlog_lint(sample, LIB).returncode == 0
+
+
+def test_backlog_lint_finds_the_plain_copy_install(sample: Path) -> None:
+    shutil.copytree(LIB, sample / ".claude" / "work-flow" / "lib")
+
+    assert run_backlog_lint(sample, None).returncode == 1
+
+
+def test_backlog_lint_without_work_flow_exits_2(sample: Path) -> None:
+    result = run_backlog_lint(sample, None)
+
+    assert result.returncode == 2
+    assert "WORK_FLOW_LIB" in result.stderr

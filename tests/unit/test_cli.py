@@ -212,3 +212,19 @@ MEMORY = (
     '[{"id": "m1", "text": "a|b", "source": "s", "created": "2026-01-01",'
     ' "last_used": null, "hits": 9}]'
 )
+
+
+def test_backlog_lint_reports_a_task_in_progress_without_criteria(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    task = b"---\nid: TASK-4\nstatus: In Progress\n---\n"
+    fs = FakeFilesystem({"repo": {"backlog/tasks/task-4.md": task}})
+
+    assert cli.run(["backlog-lint", "--root", "repo"], "1", make_context({}, filesystem=fs)) == 1
+    assert "TASK-4 is In Progress without acceptance criteria" in capsys.readouterr().err
+
+
+def test_backlog_lint_passes_a_clean_backlog() -> None:
+    fs = FakeFilesystem({"repo": {}})
+
+    assert cli.run(["backlog-lint", "--root", "repo"], "1", make_context({}, filesystem=fs)) == 0

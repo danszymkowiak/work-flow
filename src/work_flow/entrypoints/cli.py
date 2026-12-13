@@ -10,6 +10,7 @@ from pathlib import Path
 from work_flow.application.check_on_stop import CheckRunner, check_on_stop
 from work_flow.application.denylist_check import TextReader, check_files
 from work_flow.application.guard_tests import History, guard_push, guard_stop
+from work_flow.application.lint_backlog import lint_backlog
 from work_flow.application.sync_plugin import Filesystem, sync_plugin
 from work_flow.domain.stop_check import parse_timeout
 from work_flow.domain.sync import Kind, SyncError
@@ -54,11 +55,17 @@ def run(argv: list[str], version: str, context: Context) -> int:
     sync.add_argument("--target", required=True, type=Path, help="repository to install into")
     sync.add_argument("--plugin", type=Path, default=context.plugin_root, help="plugin folder")
     sync.add_argument("--dry-run", action="store_true", help="print the changes only")
+    backlog = commands.add_parser(
+        "backlog-lint", help="fail if a backlog task is In Progress without acceptance criteria"
+    )
+    backlog.add_argument("--root", default=".", help="repository holding backlog/tasks")
     hook = commands.add_parser("hook", help="run a Claude Code hook (reads hook JSON on stdin)")
     hook.add_argument("name", choices=["push-guard", "stop-check"])
     args = parser.parse_args(argv)
     if args.command == "hook":
         return _push_guard(context) if args.name == "push-guard" else _stop_check(context)
+    if args.command == "backlog-lint":
+        return _backlog_lint(args.root, context)
     if args.command == "denylist-check":
         return _denylist_check(args.files, context)
     if args.command == "sync":
@@ -74,6 +81,13 @@ def _denylist_check(files: list[str], context: Context) -> int:
     for match in report.matches:
         print(f"{match.path}:{match.line}: denied term {match.term!r}", file=sys.stderr)
     return 1 if report.failed else 0
+
+
+def _backlog_lint(root: str, context: Context) -> int:
+    problems = lint_backlog(root, context.filesystem)
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    return 1 if problems else 0
 
 
 def _sync(plugin: Path, target: Path, context: Context, *, dry_run: bool) -> int:
