@@ -69,6 +69,17 @@ def test_pyproject_template_has_the_import_contracts_and_test_rules() -> None:
     assert document["tool"]["pytest"]["ini_options"]["addopts"][-2:] == ["-n", "8"]
 
 
+def test_pyproject_template_keeps_io_clock_and_randomness_out_of_the_core() -> None:
+    document = tomllib.loads((TEMPLATES / "pyproject.toml.tmpl").read_text())
+    [core] = [c for c in document["tool"]["importlinter"]["contracts"] if c["type"] == "forbidden"]
+
+    assert core["source_modules"] == ["__PACKAGE__.domain", "__PACKAGE__.workflows"]
+    assert core["forbidden_modules"] == [
+        "asyncio", "ftplib", "http", "io", "os", "pathlib", "random", "secrets", "shutil",
+        "smtplib", "socket", "sqlite3", "ssl", "subprocess", "tempfile", "time", "urllib", "uuid",
+    ]  # fmt: skip
+
+
 def test_one_template_source() -> None:
     old = {p.relative_to(ROOT / "templates") for p in (ROOT / "templates").rglob("*")}
 
@@ -193,6 +204,50 @@ def test_a_fresh_clone_of_a_scaffolded_project_passes_backlog_lint(
     )
 
     assert result.returncode == 0, result.stderr
+
+
+def make_arch(project: Path, tmp_path: Path) -> subprocess.CompletedProcess[str]:
+    """Runs the scaffolded `make arch` offline, with this repository's own import-linter."""
+    lint_imports = shutil.which("lint-imports")
+    assert lint_imports is not None
+    # `uv run lint-imports` runs this lint-imports; PYTHONPATH stands in for installing p.
+    env = fake_uv(tmp_path / "bin", lint_imports)
+    env["PYTHONPATH"] = str(project / "src")
+    return subprocess.run(  # noqa: S603
+        ["make", "-C", str(project), "arch"],  # noqa: S607
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+    )
+
+
+@pytest.mark.skipif(
+    not (shutil.which("lint-imports") and shutil.which("make") and os.name == "posix"),
+    reason="needs import-linter (a dev dependency), make and a POSIX shell",
+)
+@pytest.mark.parametrize("module", ["os", "random"])
+def test_lint_imports_fails_when_the_scaffolded_domain_imports(
+    module: str, scaffolded: Path, tmp_path: Path
+) -> None:
+    (scaffolded / "src" / "p" / "domain" / "impure.py").write_text(f"import {module}\n")
+
+    result = make_arch(scaffolded, tmp_path)
+
+    assert result.returncode != 0
+    assert f"p.domain.impure -> {module}" in result.stdout
+
+
+@pytest.mark.skipif(
+    not (shutil.which("lint-imports") and shutil.which("make") and os.name == "posix"),
+    reason="needs import-linter (a dev dependency), make and a POSIX shell",
+)
+def test_lint_imports_passes_on_a_fresh_scaffolded_project(
+    scaffolded: Path, tmp_path: Path
+) -> None:
+    result = make_arch(scaffolded, tmp_path)
+
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 def bitbucket_script() -> list[str]:

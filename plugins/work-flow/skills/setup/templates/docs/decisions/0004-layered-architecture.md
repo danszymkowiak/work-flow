@@ -21,7 +21,7 @@ Conventions set by accident in early code are hard to undo, so the structure of 
 
 - **Contracts are enforced by [import-linter](https://import-linter.readthedocs.io/)** (`make arch`):
   - a *layers* contract in the order above, so no layer imports one above it;
-  - a *forbidden* contract that stops `domain` and `workflows` from importing I/O libraries; each new I/O dependency is added to it;
+  - a *forbidden* contract that stops `domain` and `workflows` from importing I/O, clock or randomness modules (among them `os`, `pathlib`, `io`, `time`, `random`, `uuid`); each new I/O dependency is added to it. `datetime` stays allowed for its types: reading the clock goes through a port;
   - an *independence* contract between `io` modules, so each can be replaced without touching the others.
 
 ## Alternatives considered
@@ -32,4 +32,5 @@ Conventions set by accident in early code are hard to undo, so the structure of 
 ## Consequences
 - The core can be tested with plain values and property-based tests; use cases are tested against in-memory fakes of the ports.
 - Replacing a backend means writing one `io` module and changing `wiring`.
-- import-linter cannot catch I/O through the standard library (for example `open` or `pathlib` writes) in the core; that part relies on review and on the core's tests needing no filesystem.
+- import-linter cannot catch I/O that needs no forbidden import (for example the `open` builtin, or `datetime.now()` on the allowed `datetime`) in the core; that part relies on review and on the core's tests needing no filesystem or real clock.
+- With `pathlib` and `io` forbidden, even in type hints, core signatures take `str` or a domain type, never `Path`; `PurePath` is out too. File-based ports convert at the `io` boundary.

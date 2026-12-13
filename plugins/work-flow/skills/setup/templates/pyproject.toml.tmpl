@@ -84,16 +84,30 @@ layers = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "Core is pure: domain and workflows import no I/O libraries"
+name = "Core is pure: domain and workflows import no I/O, clock or randomness modules"
 type = "forbidden"
 source_modules = ["__PACKAGE__.domain", "__PACKAGE__.workflows"]
 # Add each I/O library here as it is added to the dependencies.
+# datetime stays allowed for its types; reading the clock goes through a port.
 forbidden_modules = [
+    "asyncio",
+    "ftplib",
     "http",
-    "socket",
-    "subprocess",
-    "sqlite3",
+    "io",
+    "os",
+    "pathlib",
+    "random",
+    "secrets",
     "shutil",
+    "smtplib",
+    "socket",
+    "sqlite3",
+    "ssl",
+    "subprocess",
+    "tempfile",
+    "time",
+    "urllib",
+    "uuid",
 ]
 
 [[tool.importlinter.contracts]]
