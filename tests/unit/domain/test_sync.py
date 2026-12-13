@@ -152,19 +152,32 @@ def test_apply_deletes_and_ignores_conflicts() -> None:
     assert apply_actions(files, actions) == {"b": b"2"}
 
 
-segment = st.sampled_from(["a", "b", "c.md", "d.py"])
-plugin_paths = st.builds(
-    lambda top, rest: f"{top}/{rest}",
-    st.sampled_from(["skills/x", "skills/y", "agents", "scripts", "lib"]),
-    segment,
+SEGMENTS = ("a", "b", "c.md", "d.py")
+PLUGIN_PATHS = tuple(
+    f"{top}/{rest}" for top in ("skills/x", "skills/y", "agents", "scripts", "lib") for rest in SEGMENTS
 )
-plugin_trees = st.dictionaries(plugin_paths, st.binary(max_size=4), max_size=6)
-target_paths = st.builds(
-    lambda top, rest: f".claude/{top}/{rest}",
-    st.sampled_from(["skills/x", "agents", "work-flow/scripts", "other"]),
-    segment,
+TARGET_PATHS = tuple(
+    f".claude/{top}/{rest}" for top in ("skills/x", "agents", "work-flow/scripts", "other") for rest in SEGMENTS
 )
-target_trees = st.dictionaries(target_paths, st.binary(max_size=4), max_size=6)
+# sync.py compares contents only with `is None` and `!=`; b"" catches a mutant that turns an `is None`
+# check into a truthiness test.
+CONTENTS = (b"", b"a", b"b")
+
+
+def trees(paths: tuple[str, ...]) -> st.SearchStrategy[dict[str, bytes]]:
+    """Trees over ``paths``: byte i of one draw, modulo 4, leaves path i out (0) or picks its contents.
+
+    One byte string per tree keeps these property tests well under the 1 s limit (TASK-70); a dictionary
+    strategy spends most of its time drawing and de-duplicating keys. Each byte is drawn on its own, so
+    every path is equally likely to be present.
+    """
+    return st.binary(min_size=len(paths), max_size=len(paths)).map(
+        lambda slots: {path: CONTENTS[slot % 4 - 1] for path, slot in zip(paths, slots, strict=True) if slot % 4}
+    )
+
+
+plugin_trees = trees(PLUGIN_PATHS)
+target_trees = trees(TARGET_PATHS)
 
 
 @given(plugin_trees, target_trees)
