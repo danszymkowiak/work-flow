@@ -251,3 +251,58 @@ def test_grep_listing_is_read_on_exit_0_or_1_only(
 
     assert diffs is not None
     assert diffs.without_tests == frozenset(listed)
+
+
+FAKE = '''class FakeClock:
+    """A clock that never moves."""
+
+    def __init__(self, now, step=1):
+        # keep the time fixed
+        self.now = now
+
+
+def test_a():
+    assert render() == (
+        """Total: 5
+        rows: 3"""
+    )
+'''
+
+
+def test_docstring_comment_and_kept_signature_changes_are_no_finding(repo: Path) -> None:
+    (repo / "tests" / "test_a.py").write_text(FAKE)
+    git(repo, "commit", "-q", "-am", "fake")
+    changed = (
+        FAKE.replace("A clock", "A fake clock")
+        .replace("step=1)", "step=1, zone=None)")
+        .replace("keep the time", "the time stays")
+    )
+    (repo / "tests" / "test_a.py").write_text(changed)
+
+    assert kinds(repo, base="HEAD") == []
+
+
+def test_changed_expected_string_in_an_assertion_is_found(repo: Path) -> None:
+    (repo / "tests" / "test_a.py").write_text(FAKE)
+    git(repo, "commit", "-q", "-am", "fake")
+    (repo / "tests" / "test_a.py").write_text(FAKE.replace("Total: 5", "Total: 6"))
+
+    assert kinds(repo, base="HEAD") == [Kind.REMOVED]
+
+
+def test_skips_on_new_existing_and_moved_tests_read_with_context_lines(repo: Path) -> None:
+    path = repo / "tests" / "test_a.py"
+    path.write_text("import pytest\n\n\n" + TEST)
+    git(repo, "commit", "-q", "-am", "import")
+    new = "\n\n@pytest.mark.skip\ndef test_b():\n    assert g()\n"
+
+    path.write_text("import pytest\n\n\n" + TEST + new)
+    added_new = kinds(repo)
+    path.write_text("import pytest\n\n\n@pytest.mark.skip\n" + TEST)
+    skipped_existing = kinds(repo)
+    path.write_text("import pytest\n\n\n" + new.replace("test_b", "test_a"))
+    moved = kinds(repo)
+
+    assert added_new == []
+    assert skipped_existing == [Kind.SKIP]
+    assert moved == [Kind.SKIP, Kind.REMOVED]  # the skip, and the body's changed assertion

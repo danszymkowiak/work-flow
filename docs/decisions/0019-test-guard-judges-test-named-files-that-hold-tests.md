@@ -1,6 +1,6 @@
 # 0019. The test guard judges a test-named file only when it holds tests, and flags `collect_ignore` only in test config
 
-- **Status:** Accepted
+- **Status:** Superseded by [0020](0020-test-guard-exempts-comments-docstrings-and-caller-keeping-signatures.md)
 - **Date:** 2026-12-13
 - **Source:** TASK-60; this repo's own stop checks while doing TASK-51, 2026-12-13
 

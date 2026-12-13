@@ -1,8 +1,15 @@
-"""Test guard: find what the unpushed changes did to existing tests (ADRs 0014, 0017).
+"""Test guard: find what the unpushed changes did to existing tests (ADRs 0014 to 0020).
 
 Reads ``git log -p`` of the unpushed commits and ``git diff`` of the working tree. Removing a
 test line, adding a skip or deleting a test file is a finding; adding tests never is, even with a
 skip on them. Config changes that deselect tests are flags: reported, never blocking.
+
+Comment lines, docstring lines and a ``def`` line whose new signature keeps every old caller
+working (old parameters unchanged, new ones only with literal defaults) cannot weaken a test, so
+they are no findings, unless they hold a skip. Each is recognised from the hunk and its one line
+of context alone; when unsure, the line is judged. One gap: inside a triple-quoted string whose
+opening the hunk does not show, lines that look like comments or docstrings (a ``#`` line, a
+string right after a ``def`` line) read as such and are no findings.
 
 A ``test_*.py`` or ``*_test.py`` file outside a ``tests/`` folder that holds no test (such as
 this module) is not a test file, unless the changes add or remove a test in it. A test is a
@@ -10,6 +17,7 @@ this module) is not a test file, unless the changes add or remove a test in it. 
 names (custom ``python_functions`` or ``python_classes``) are not detected.
 """
 
+import ast
 import codecs
 import hashlib
 import re
@@ -40,6 +48,11 @@ _IGNORED = re.compile(r"^\s*(?:$|import\s|from\s\S+\s+import\s)")
 _SKIP = re.compile(r"pytest\.mark\.(?:skip|skipif|xfail)\b|pytest\.(?:skip|xfail)\(|unittest\.skip")
 _DEF = re.compile(r"(?:async\s+)?(def|class)\s+(\w+)")
 _PUSH = re.compile(r"\bgit\b[^\n;&|]*\bpush\b")
+# After a def or class header line: a one-line docstring, or the opening line of a longer one.
+_HEADER = re.compile(r"(?:async\s+)?(?:def|class)\s.*:$")
+_DOC_LINE = re.compile(r"""[rRuU]?("{3}|'{3})(?:(?!\1).)*\1$""")
+_DOC_OPEN = re.compile(r"""[rRuU]?("{3}|'{3})(?:(?!\1).)*$""")
+_QUOTES = ('"""', "'''")
 _CONFIG = re.compile(r"addopts|deselect|(?:^|[\s'\"])-k\b|fail_under|collect_ignore|skip")
 
 
@@ -132,7 +145,7 @@ def _files(diff: str) -> list[tuple[str | None, str | None, list[str]]]:
         elif files and not in_header and line[:1] in ("+", "-"):
             files[-1][2].append(line)
         elif files and not in_header and line[:1] == " ":
-            files[-1][2].append("@")  # a context line splits a hunk like a boundary
+            files[-1][2].append(line)  # context: never judged, and it splits a hunk
     return files
 
 
@@ -187,6 +200,154 @@ def _new_definitions(lines: list[str]) -> dict[int, _Definition]:
     return inside
 
 
+@dataclass
+class _Side:
+    """One side (removed or added lines) of a hunk: its lines are consecutive in their file."""
+
+    previous: str = ""  # the side's previous line
+    quote: str = ""  # the triple quote of a string still open
+    doc: list[int] | None = None  # the lines of that string, when it is a docstring
+
+
+def _prose(lines: list[str]) -> set[int]:
+    """Return the indices of the lines the hunk shows to be comment or docstring lines.
+
+    A docstring is a line starting with a string right after a ``def`` or ``class`` line, changed
+    or context; its later lines count only when that opening is in the hunk. A doctest in it, or
+    code after its closing quotes, gets it judged as code. A context line ends the hunk and is
+    the previous line of both sides of the next; when it leaves a string open, the next lines
+    are in it. A ``#`` line in a string opened out of the hunk's sight reads as a comment.
+    """
+    prose: set[int] = set()
+    sides: dict[str, _Side] = {}
+    for i, line in enumerate(lines):
+        text = line[1:].strip()
+        if line[0] in "@ ":
+            quote = next((q for q in _QUOTES if text.count(q) % 2), "")
+            sides = {sign: _Side(text, quote) for sign in "+-"} if line[0] == " " else {}
+            continue
+        side = sides.setdefault(line[0], _Side())
+        header = _HEADER.match(side.previous)
+        if side.quote:
+            _in_string(side, i, text, prose)
+        elif text.startswith("#") or (header and _DOC_LINE.match(text) and ">>>" not in text):
+            prose.add(i)
+        elif header and (opening := _DOC_OPEN.match(text)):
+            side.quote, side.doc = opening[1], [i]
+            prose.add(i)
+        else:
+            side.quote = next((q for q in _QUOTES if text.count(q) % 2), "")
+        side.previous = text
+    return prose
+
+
+def _in_string(side: _Side, i: int, text: str, prose: set[int]) -> None:
+    """Read one line inside a triple-quoted string opened earlier on its side of the hunk."""
+    count = text.count(side.quote)
+    if side.doc is not None:
+        side.doc.append(i)
+        prose.add(i)
+        if ">>>" in text or count > 1 or (count and not text.endswith(side.quote)):
+            prose.difference_update(side.doc)
+            side.doc = None
+    if count % 2:
+        side.quote, side.doc = "", None
+
+
+type _Signature = ast.FunctionDef | ast.AsyncFunctionDef
+
+
+def _signature(text: str) -> _Signature | None:
+    """Parse a line that is a whole ``def`` header, with nothing after its colon."""
+    if not text.endswith(":"):
+        return None
+    try:
+        node = ast.parse(f"{text} pass").body[0]
+    except (SyntaxError, ValueError):
+        return None
+    return node if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) else None
+
+
+def _dump(node: ast.AST | None) -> str:
+    return "" if node is None else ast.dump(node)
+
+
+def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr | None]]]:
+    """List the positional, then the keyword-only parameters, as (kind and arg, default)."""
+    positional = [*args.posonlyargs, *args.args]
+    defaults = [None] * (len(positional) - len(args.defaults)) + list(args.defaults)
+    only = len(args.posonlyargs)
+    return [
+        [
+            (f"{i < only}{_dump(a)}", d)
+            for i, (a, d) in enumerate(zip(positional, defaults, strict=True))
+        ],
+        [(_dump(a), d) for a, d in zip(args.kwonlyargs, args.kw_defaults, strict=True)],
+    ]
+
+
+def _literal(node: ast.expr | None) -> bool:
+    """Tell whether a default is a constant, a signed number or ``()``: it runs no code."""
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub | ast.UAdd):
+        return isinstance(node.operand, ast.Constant) and type(node.operand.value) in (int, float)
+    return isinstance(node, ast.Constant) or (isinstance(node, ast.Tuple) and not node.elts)
+
+
+def _shape(node: _Signature) -> tuple[object, ...]:
+    """Everything about a signature but its named parameters."""
+    args = node.args
+    return (
+        type(node),
+        node.name,
+        _dump(node.returns),
+        _dump(args.vararg),
+        _dump(args.kwarg),
+        *(_dump(t) for t in node.type_params),
+    )
+
+
+def _keeps_callers(old: _Signature, new: _Signature) -> bool:
+    """Tell whether ``new`` keeps every old parameter as it was and adds only defaulted ones.
+
+    New parameters go after the old ones of their kind, with literal defaults. ``*args`` and
+    ``**kwargs`` may not be added or changed: they would accept calls that failed before.
+    """
+
+    def dumped(params: list[tuple[str, ast.expr | None]]) -> list[tuple[str, str]]:
+        return [(arg, _dump(default)) for arg, default in params]
+
+    return _shape(old) == _shape(new) and all(
+        dumped(theirs[: len(ours)]) == dumped(ours)
+        and all(_literal(default) for _, default in theirs[len(ours) :])
+        for ours, theirs in zip(_parameters(old.args), _parameters(new.args), strict=True)
+    )
+
+
+def _kept_signatures(lines: list[str], prose: set[int]) -> set[int]:
+    """Return the indices of removed ``def`` lines, and the added ones that keep their callers.
+
+    Each added line pairs with at most one removed line of the same file's diff; an added line
+    with a skip on it pairs with none.
+    """
+    signatures = {
+        i: node
+        for i, line in enumerate(lines)
+        if line[0] in "+-"
+        and i not in prose
+        and not (line[0] == "+" and _SKIP.search(line))
+        and (node := _signature(line[1:].strip()))
+    }
+    kept: set[int] = set()
+    for i, old in signatures.items():
+        if lines[i][0] != "-":
+            continue
+        pairs = (j for j in signatures if lines[j][0] == "+" and j not in kept)
+        j = next((j for j in pairs if _keeps_callers(old, signatures[j])), None)
+        if j is not None:
+            kept |= {i, j}
+    return kept
+
+
 def _judge(
     path: str, sign: str, text: str, removed: Counter[Finding], added: list[Finding]
 ) -> None:
@@ -215,32 +376,46 @@ def _holds_tests(path: str, without_tests: frozenset[str], defining: set[str]) -
     return "tests" in PurePosixPath(path).parts[:-1]
 
 
-def _read_lines(
-    path: str, lines: list[str], *, judge: bool
-) -> tuple[list[tuple[str, str]], list[tuple[Finding, list[str]]], list[Finding]]:
-    """Sort one file's changed lines: (sign, text) to judge, skips on new tests, config flags.
+@dataclass
+class _Lines:
+    """One file's changed lines, sorted."""
+
+    judged: list[tuple[str, str]]  # (sign, text) of lines that may weaken or restore a test
+    restoring: list[str]  # added lines that cannot weaken a test, but may restore a removed one
+    new_skips: list[tuple[Finding, list[str]]]
+    flags: list[Finding]
+    kept: list[str]  # names whose def line changed to a signature that keeps its callers
+
+
+def _read_lines(path: str, lines: list[str], *, judge: bool) -> _Lines:
+    """Sort one file's changed lines: to judge, to restore only, skips on new tests, flags.
 
     A skip on a new test (never in a conftest, which reaches other tests) comes with the names
     the test defines, to tell a test moved or re-added from one that is new.
     """
     inside = {} if PurePosixPath(path).name == "conftest.py" else _new_definitions(lines)
-    judged: list[tuple[str, str]] = []
-    new_skips: list[tuple[Finding, list[str]]] = []
-    flags: list[Finding] = []
+    prose = _prose(lines) if judge else set()
+    harmless = prose | _kept_signatures(lines, prose) if judge else set()
+    out = _Lines([], [], [], [], [])
     for i, line in enumerate(lines):
         sign, text = line[0], line[1:].strip()
-        if sign == "@":
+        if sign in "@ ":
             continue
         conftest = PurePosixPath(path).name == "conftest.py"
         if (_is_config(path) and _CONFIG.search(text)) or (conftest and "collect_ignore" in text):
-            flags.append(Finding(path, Kind.CONFIG, f"{sign}{text}"))
+            out.flags.append(Finding(path, Kind.CONFIG, f"{sign}{text}"))
         if not judge or _IGNORED.match(text):
             continue
-        if i in inside and inside[i].test and sign == "+" and _SKIP.search(text):
-            new_skips.append((Finding(path, Kind.SKIP, text), inside[i].names))
+        if i in harmless and sign == "+" and not _SKIP.search(text):
+            out.restoring.append(text)
+        elif i in harmless and sign == "-":
+            if i not in prose and (match := _DEF.match(text)):
+                out.kept.append(match[2])
+        elif i in inside and inside[i].test and sign == "+" and _SKIP.search(text):
+            out.new_skips.append((Finding(path, Kind.SKIP, text), inside[i].names))
         else:
-            judged.append((sign, text))
-    return judged, new_skips, flags
+            out.judged.append((sign, text))
+    return out
 
 
 def review(log: str, worktree: str, without_tests: frozenset[str] = frozenset()) -> Review:
@@ -258,6 +433,7 @@ def review(log: str, worktree: str, without_tests: frozenset[str] = frozenset())
     }
     pending: Counter[Finding] = Counter()
     flags: dict[Finding, None] = {}
+    kept: set[tuple[str, str]] = set()  # a def line changed but kept: the test is not new
     for diff in diffs:
         removed: Counter[Finding] = Counter()
         added: list[Finding] = []
@@ -265,16 +441,18 @@ def review(log: str, worktree: str, without_tests: frozenset[str] = frozenset())
         for old, new, lines in _files(diff):
             path = new or old or ""
             judge = _holds_tests(path, without_tests, defining)
-            judged, skips, config = _read_lines(path, lines, judge=judge)
-            for sign, text in judged:
+            read = _read_lines(path, lines, judge=judge)
+            for sign, text in read.judged:
                 _judge(path, sign, text, removed, added)
-            new_skips += skips
-            flags.update(dict.fromkeys(config))
+            added += (Finding(path, Kind.REMOVED, text) for text in read.restoring)
+            kept.update((path, name) for name in read.kept)
+            new_skips += read.new_skips
+            flags.update(dict.fromkeys(read.flags))
             if new is None and old is not None and _holds_tests(old, without_tests, defining):
                 removed[Finding(old, Kind.DELETED, "")] += 1
             if old is None and new is not None:
                 added.append(Finding(new, Kind.DELETED, ""))
-        gone = {
+        gone = kept | {
             (f.path, match[2])
             for f, n in (removed + pending).items()
             if n > 0 and f.kind is Kind.REMOVED and (match := _DEF.match(f.text))
