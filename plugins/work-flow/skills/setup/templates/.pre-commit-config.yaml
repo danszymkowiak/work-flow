@@ -28,7 +28,7 @@ repos:
         types_or: [python, pyi]
       - id: semgrep
         name: semgrep (work-flow rules)
-        entry: uv run semgrep --quiet --error --metrics=off --config semgrep/work-flow.yml
+        entry: scripts/semgrep.sh --quiet --error --metrics=off --disable-version-check --config semgrep/work-flow.yml
         language: system
         types_or: [python, pyi]
         exclude: ^semgrep/

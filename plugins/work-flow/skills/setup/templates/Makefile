@@ -28,10 +28,11 @@ arch:
 deadcode:
 	uv run vulture
 
-# work-flow's rules for agent-written code, and their own fixture tests.
+# work-flow's rules for agent-written code, and their own fixture tests. scripts/semgrep.sh keeps
+# semgrep out of $HOME and these flags keep it off the network, so it runs in Claude Code's sandbox.
 semgrep:
-	uv run semgrep --quiet --error --metrics=off --config semgrep/work-flow.yml src tests
-	uv run semgrep --test --quiet --metrics=off semgrep
+	scripts/semgrep.sh --quiet --error --metrics=off --disable-version-check --config semgrep/work-flow.yml src tests
+	scripts/semgrep.sh test --quiet semgrep
 
 deps:
 	uv run deptry src

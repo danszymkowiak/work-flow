@@ -224,3 +224,76 @@ def test_github_ci_runs_every_make_check_target() -> None:
     assert [f"make {t}" for t in check_line.split()[1:]] == [
         r for r in runs if r and r.startswith("make ")
     ]
+
+
+SEMGREP_WRAPPER = TEMPLATES / "scripts" / "semgrep.sh"
+
+
+def semgrep_calls() -> list[str]:
+    """Semgrep commands in the templates' Makefile and pre-commit hooks and in this Makefile."""
+    hooks = yaml.safe_load((TEMPLATES / ".pre-commit-config.yaml").read_text())
+    entries = [h["entry"] for repo in hooks["repos"] for h in repo["hooks"] if "entry" in h]
+    recipes = [
+        line.strip()
+        for makefile in (TEMPLATES / "Makefile", ROOT / "Makefile")
+        for line in makefile.read_text().splitlines()
+        if line.startswith("\t")
+    ]
+    return [c for c in entries + recipes if "semgrep" in c.split()[0] or " semgrep " in c]
+
+
+def test_every_semgrep_call_goes_through_the_wrapper_with_no_network() -> None:
+    calls = semgrep_calls()
+
+    assert len(calls) == 4, calls
+    for call in calls:
+        wrapper, *args = call.split()
+        assert wrapper.endswith("scripts/semgrep.sh"), call
+        if args[0] == "test":
+            # osemgrep's test runner: no semgrep.dev, no Python multiprocessing forkserver.
+            continue
+        assert "--test" not in args, call
+        assert {"--metrics=off", "--disable-version-check"} <= set(args), call
+
+
+def test_semgrep_wrapper_keeps_semgrep_state_in_a_temp_folder(tmp_path: Path) -> None:
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    seen = tmp_path / "seen"
+    names = "XDG_CONFIG_HOME SEMGREP_SETTINGS_FILE SEMGREP_LOG_FILE SEMGREP_VERSION_CACHE_PATH"
+    fake_uv = fake_bin / "uv"
+    fake_uv.write_text(
+        "#!/usr/bin/env bash\n"
+        f'{{ echo "$*"; for n in {names}; do echo "${{!n}}"; done; '
+        f'[ -d "$XDG_CONFIG_HOME" ] && echo exists; }} > {seen}\n'
+        "exit 3\n"
+    )
+    fake_uv.chmod(0o755)
+
+    result = subprocess.run(  # noqa: S603 - fixed command in a test
+        [str(SEMGREP_WRAPPER), "test", "--quiet", "semgrep"],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PATH": f"{fake_bin}{os.pathsep}{os.environ['PATH']}"},
+        check=False,
+    )
+
+    assert result.returncode == 3
+    args, config, settings, log, version, exists = seen.read_text().splitlines()
+    assert args == "run semgrep test --quiet semgrep"
+    assert exists == "exists"
+    assert Path(config).is_absolute()
+    assert not Path(config).is_relative_to(Path.home())
+    assert {Path(p).parent for p in (settings, log, version)} == {Path(config)}
+    assert not Path(config).exists(), "the wrapper removes its temp folder"
+
+
+def test_semgrep_wrapper_passes_shellcheck() -> None:
+    shellcheck = shutil.which("shellcheck")
+    assert shellcheck is not None, "shellcheck-py is a dev dependency"
+
+    result = subprocess.run(  # noqa: S603 - fixed command in a test
+        [shellcheck, str(SEMGREP_WRAPPER)], capture_output=True, text=True, check=False
+    )
+
+    assert result.returncode == 0, result.stdout
