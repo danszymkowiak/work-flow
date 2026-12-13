@@ -12,8 +12,14 @@ The one-time setup for a repository. `scaffold.py` copies `templates/` (and the 
 versions come out current. The checks are the spec: **the setup is done only when
 `make check` passes.**
 
-`<skill dir>` below is the folder holding this SKILL.md. Run `scaffold.py` with Python 3.13
-or newer: `python3`, or `py -3` / `python` on Windows (no `python3` there).
+`<skill dir>` below is the folder holding this SKILL.md. Run `scaffold.py` through uv, as
+`uv run --python <version> --no-project <skill dir>/scaffold.py`: it needs Python 3.13 or
+newer, the machine's `python3` may be older, and uv fetches the version it is given.
+
+**In Claude Code's sandbox** `.git/hooks`, `.mcp.json` and `.claude/settings.json` (perhaps
+`.claude/settings.local.json` too) are read-only, and most of `$HOME` is too. The steps below say which commands need the sandbox
+off; the scaffolded `CLAUDE.md` lists them for later sessions. If a `uv` command fails with
+"Read-only file system" under `~/.cache/uv`, run it with the sandbox off as well.
 
 ## What you get
 
@@ -41,8 +47,12 @@ Get these from the user if they have not given them:
    `uv python install <version>` if the Python version is missing.
 2. **Git:** `git init -b main` if the directory is not a repository.
 3. **Scaffold** (from the target directory):
-   `python3 <skill dir>/scaffold.py files . --project NAME --description "ONE LINE" --python 3.14 --ci github`
+   `uv run --python <version> --no-project <skill dir>/scaffold.py files . --project NAME --description "ONE LINE" --python <version> --ci github`
    (also `--package`, `--author`, `--email`, `--no-license`, `--marketplace`).
+   A line `blocked by the sandbox: <path> (write it outside the sandbox)` names a sandbox
+   placeholder (`.mcp.json`, `.claude/settings.json`). Write those outside the sandbox: with
+   the sandbox off, delete each listed path if it is an empty file (the sandbox can leave one
+   behind) and rerun the same command, which writes only what is missing.
 4. **Dev dependencies,** with uv so versions are current and `uv.lock` is written:
    `uv add --dev hypothesis import-linter mypy pre-commit pytest pytest-cov pytest-xdist ruff vulture semgrep deptry xenon`,
    plus `diff-cover` for Bitbucket.
@@ -50,11 +60,16 @@ Get these from the user if they have not given them:
    (the MCP mode cannot be combined with `--agent-instructions`). The scaffolded `.mcp.json`
    registers the server as `backlog`. Then `backlog config set remoteOperations false`
    (otherwise every command runs a `git fetch`, which fails in the sandbox), and
-   `python3 <skill dir>/scaffold.py backlog-dod .` to add the Definition of Done.
-6. **Hooks:** `uv run pre-commit autoupdate`, then `make setup`.
-7. **Verify:** `git add -A && uv run pre-commit run --all-files`, then `make check`,
-   `make test-integration` and `scripts/check.sh --fast`. Fix the cause of any failure; do not
-   loosen the config.
+   `uv run --python <version> --no-project <skill dir>/scaffold.py backlog-dod .` to add the
+   Definition of Done.
+6. **Hooks:** `uv run pre-commit autoupdate`, then `make setup`, both with the sandbox off:
+   `make setup` runs `uv run pre-commit install`, which writes `.git/hooks`, and pre-commit
+   keeps its hook environments in `~/.cache/pre-commit`.
+7. **Verify:** stage every file but the sandbox placeholders, which git cannot add:
+   `git add . ':!.mcp.json' ':!.claude/settings.json'`, and `git add .mcp.json .claude/settings.json`
+   with the sandbox off. Then `uv run pre-commit run --all-files` (the first run installs the
+   hook environments: sandbox off), `make check`, `make test-integration` and
+   `scripts/check.sh --fast`. Fix the cause of any failure; do not loosen the config.
 8. **Without a license:** before the first commit, rewrite ADR 0002 to say the code is not
    licensed for outside use (it is not accepted until that commit), and drop the licensing
    lines from `README.md`.
@@ -78,7 +93,8 @@ Get these from the user if they have not given them:
     pre-commit, the commit critic and the review gate.
 
 ## Existing repository
-`scaffold.py files` never overwrites a file and lists the ones it skipped. Then:
+`scaffold.py files` never overwrites a file and lists the ones it skipped. Handle its
+`blocked by the sandbox` lines as in step 3 of the new repository. Then:
 1. Merge by hand from `<skill dir>/templates/` what the repository lacks: the `[tool.*]`
    sections of `pyproject.toml` (fill `__PACKAGE__`, `__PYTHON__`), the Makefile targets,
    the pre-commit hooks, the `CLAUDE.md` rules and the `.claude/settings.json` keys. Keep
@@ -87,7 +103,12 @@ Get these from the user if they have not given them:
    it has, and record that in an ADR rather than forcing a move.
 3. In `CLAUDE.md`, name a reference module to copy patterns from, and one line on the legacy
    trap new code keeps falling into.
-4. Continue from step 4 of the new repository. ADRs a repository already has keep their
+4. **`README.md`:** if the repository's own is a stub (a title and a line or two), take the
+   template's instead and fill it in; otherwise keep it and merge in the template's sections
+   it lacks (layout, development, licensing).
+5. **`.gitignore`:** keep the repository's, and add the lines of `<skill dir>/templates/gitignore`
+   it lacks.
+6. Continue from step 4 of the new repository. ADRs a repository already has keep their
    numbers; the starter ADRs that do not apply are left out.
 
 ## Keeping the runtime current

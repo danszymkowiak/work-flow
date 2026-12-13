@@ -147,3 +147,71 @@ def test_setup_covers_new_and_existing_repos_on_github_and_bitbucket() -> None:
     assert "**Bitbucket:**" in text
     assert "--integration-mode mcp" in text
     assert "pytest-xdist" in text
+
+
+def setup_section(text: str, heading: str) -> str:
+    return text.split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]
+
+
+def setup_step(heading: str, number: int) -> str:
+    text = (SKILLS / "setup" / "SKILL.md").read_text(encoding="utf-8")
+    steps = setup_section(text, heading)
+    return " ".join(steps.split(f"\n{number}. ", 1)[1].split(f"\n{number + 1}. ", 1)[0].split())
+
+
+def says_sandbox_off(step: str, *commands: str) -> bool:
+    """Each command is followed, in the same sentence, by an unnegated "sandbox off"."""
+    for command in commands:
+        after = step.split(command, 1)[1]
+        sentence = re.split(r"\.\s", after, maxsplit=1)[0]
+        if "sandbox off" not in sentence or re.search(r"\b(not|never|no need)\b", sentence):
+            return False
+    return True
+
+
+def test_setup_runs_scaffold_with_uv_not_the_system_python() -> None:
+    text = (SKILLS / "setup" / "SKILL.md").read_text(encoding="utf-8")
+
+    assert "python3 <skill dir>/scaffold.py" not in text
+    runs = re.findall(r"`uv run --python [^`]*?<skill dir>/scaffold\.py", text)
+    assert len(runs) >= 2, runs
+
+
+def test_setup_names_the_steps_that_need_the_sandbox_off() -> None:
+    hooks = setup_step("New repository", 6)
+    verify = setup_step("New repository", 7)
+
+    assert hooks.startswith("**Hooks:**")
+    assert "pre-commit install" in hooks
+    assert says_sandbox_off(hooks, "`make setup`")
+    assert says_sandbox_off(verify, "`uv run pre-commit run --all-files`")
+    assert not says_sandbox_off("Run `make check`; the sandbox off is not needed.", "`make check`")
+
+
+def test_setup_writes_blocked_placeholders_outside_the_sandbox_and_stages_without_them() -> None:
+    text = (SKILLS / "setup" / "SKILL.md").read_text(encoding="utf-8")
+    scaffold = setup_step("New repository", 3)
+    verify = setup_step("New repository", 7)
+
+    assert "blocked by the sandbox" in scaffold
+    assert "with the sandbox off" in scaffold
+    assert "rerun the same command" in scaffold
+    assert "git add -A" not in text
+    assert "git add . ':!.mcp.json' ':!.claude/settings.json'" in verify
+
+
+def test_setup_existing_repository_covers_readme_and_gitignore() -> None:
+    existing = setup_section(
+        (SKILLS / "setup" / "SKILL.md").read_text(encoding="utf-8"), "Existing repository"
+    )
+    readme = setup_step("Existing repository", 4)
+    gitignore = setup_step("Existing repository", 5)
+
+    assert "step 3 of the new repository" in existing.split("\n1. ", 1)[0]
+    assert readme.startswith("**`README.md`:**")
+    assert "stub" in readme
+    assert "take the template's" in readme
+    assert "merge" in readme
+    assert gitignore.startswith("**`.gitignore`:**")
+    assert "keep the repository's" in gitignore
+    assert "`<skill dir>/templates/gitignore` it lacks" in gitignore

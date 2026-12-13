@@ -22,3 +22,12 @@ __DESCRIPTION__. See `README.md` for layout and `docs/` for vision, roadmap and 
 ## Commits
 - Sign off every commit (`git commit -s`), per `CONTRIBUTING.md`.
 - A commit critic (agent hook in `.claude/settings.json`, instructions in `.claude/commit-critic.md`) reviews every `git commit` against the ADRs and docs and blocks on verified inconsistencies. Fix what it reports rather than working around it; if a finding is wrong, fix the instructions.
+
+## Sandbox
+Claude Code's sandbox keeps `.git/hooks`, `.mcp.json` and `.claude/settings.json` (perhaps `.claude/settings.local.json` too) read-only and most of `$HOME` unwritable. Run these with the sandbox off:
+- `make setup` (its `uv run pre-commit install` writes `.git/hooks`).
+- `uv run pre-commit autoupdate`, and the first `git commit` or `pre-commit run` after `make setup` or a change to `.pre-commit-config.yaml`: pre-commit installs the hook environments in `~/.cache/pre-commit`. Later commits run in the sandbox.
+- Edits to `.mcp.json` and `.claude/settings.json`.
+- Any `uv` command, `make check` included, if it fails with "Read-only file system" under `~/.cache/uv`: uv takes a lock there. Allow writes to that folder in the sandbox settings, or run it with the sandbox off.
+
+`make check`, `scripts/check.sh` and semgrep (`scripts/semgrep.sh` keeps its state in a temp folder) need nothing else.

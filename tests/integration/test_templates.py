@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -297,3 +298,22 @@ def test_semgrep_wrapper_passes_shellcheck() -> None:
     )
 
     assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.parametrize("hook", ["trailing-whitespace", "end-of-file-fixer"])
+def test_whitespace_hooks_skip_the_sandbox_protected_claude_files(hook: str) -> None:
+    config = yaml.safe_load((TEMPLATES / ".pre-commit-config.yaml").read_text())
+    [exclude] = [h["exclude"] for r in config["repos"] for h in r["hooks"] if h["id"] == hook]
+
+    for path in (".mcp.json", ".claude/settings.json", ".claude/rules/tests.md", "backlog/x.md"):
+        assert re.search(exclude, path), path
+    for path in ("README.md", "src/pkg/a.py", "x.mcp.json", "docs/.claude.md"):
+        assert not re.search(exclude, path), path
+
+
+def test_claude_md_template_lists_what_needs_the_sandbox_off() -> None:
+    text = (TEMPLATES / "CLAUDE.md").read_text()
+    section = text.split("## Sandbox\n", 1)[1].split("\n## ", 1)[0]
+
+    for needs_it_off in ("make setup", "pre-commit install", "git commit", ".mcp.json"):
+        assert needs_it_off in section, needs_it_off
