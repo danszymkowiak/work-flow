@@ -1,8 +1,8 @@
 """Test guard: find what the unpushed changes did to existing tests (ADRs 0014, 0017).
 
 Reads ``git log -p`` of the unpushed commits and ``git diff`` of the working tree. Removing a
-test line, adding a skip or deleting a test file is a finding; adding tests never is. Config
-changes that deselect tests are flags: reported, never blocking.
+test line, adding a skip or deleting a test file is a finding; adding tests never is, even with a
+skip on them. Config changes that deselect tests are flags: reported, never blocking.
 """
 
 import codecs
@@ -24,6 +24,7 @@ PATHSPECS = (
 _TEST_NAME = re.compile(r"^test_.*\.py$|^.*_test\.py$|^conftest\.py$")
 _IGNORED = re.compile(r"^\s*(?:$|import\s|from\s\S+\s+import\s)")
 _SKIP = re.compile(r"pytest\.mark\.(?:skip|skipif|xfail)\b|pytest\.(?:skip|xfail)\(|unittest\.skip")
+_DEF = re.compile(r"(?:async\s+)?(def|class)\s+(\w+)")
 _PUSH = re.compile(r"\bgit\b[^\n;&|]*\bpush\b")
 _CONFIG = re.compile(r"addopts|deselect|(?:^|[\s'\"])-k\b|fail_under|collect_ignore|skip")
 
@@ -111,11 +112,65 @@ def _files(diff: str) -> list[tuple[str | None, str | None, list[str]]]:
             old = _header_path(line[4:])
         elif in_header and line.startswith("+++ "):
             files.append((old, _header_path(line[4:]), []))
-        elif line.startswith("@@"):
+        elif files and line.startswith("@@"):
             in_header = False
+            files[-1][2].append("@")  # a hunk boundary
         elif files and not in_header and line[:1] in ("+", "-"):
             files[-1][2].append(line)
+        elif files and not in_header and line[:1] == " ":
+            files[-1][2].append("@")  # a context line splits a hunk like a boundary
     return files
+
+
+def _indent(line: str) -> int:
+    return len(line) - len(line.lstrip())
+
+
+@dataclass
+class _Definition:
+    """A definition added whole in one hunk: the names it defines, and whether it is a test.
+
+    A test is ``def test*``, or ``class Test*`` whose methods are all ``test*``.
+    """
+
+    names: list[str]
+    test: bool
+    is_class: bool
+
+
+def _new_definitions(lines: list[str]) -> dict[int, _Definition]:
+    """Map each added line inside a definition added whole in its hunk to that definition.
+
+    A definition is its decorators, its ``def`` or ``class`` line and the lines indented below
+    it, all added in one hunk.
+    """
+    inside: dict[int, _Definition] = {}
+    start: int | None = None  # the first line of a run of added decorators
+    body: tuple[_Definition, int] | None = None  # the definition and its indent
+    for i, line in enumerate(lines):
+        text = line[1:]
+        if line[0] != "+":
+            start = body = None
+            continue
+        match = _DEF.match(text.lstrip())
+        if body is not None and (not text.strip() or _indent(text) > body[1]):
+            inside[i] = body[0]
+            if match:
+                body[0].names.append(match[2])
+                if body[0].is_class and match[1] == "def" and not match[2].startswith("test"):
+                    body[0].test = False
+            continue
+        body = None
+        if match:
+            is_class = match[1] == "class"
+            test = match[2].startswith("Test" if is_class else "test")
+            body = (_Definition([match[2]], test, is_class), _indent(text))
+            for j in range(i if start is None else start, i + 1):
+                inside[j] = body[0]
+            start = None
+        elif start is None and text.lstrip().startswith("@"):
+            start = i
+    return inside
 
 
 def _judge(
@@ -133,6 +188,33 @@ def _judge(
         added.append(Finding(path, Kind.REMOVED, text))
 
 
+def _read_lines(
+    path: str, lines: list[str]
+) -> tuple[list[tuple[str, str]], list[tuple[Finding, list[str]]], list[Finding]]:
+    """Sort one file's changed lines: (sign, text) to judge, skips on new tests, config flags.
+
+    A skip on a new test (never in a conftest, which reaches other tests) comes with the names
+    the test defines, to tell a test moved or re-added from one that is new.
+    """
+    inside = {} if PurePosixPath(path).name == "conftest.py" else _new_definitions(lines)
+    judged: list[tuple[str, str]] = []
+    new_skips: list[tuple[Finding, list[str]]] = []
+    flags: list[Finding] = []
+    for i, line in enumerate(lines):
+        sign, text = line[0], line[1:].strip()
+        if sign == "@":
+            continue
+        if (_is_config(path) and _CONFIG.search(text)) or "collect_ignore" in text:
+            flags.append(Finding(path, Kind.CONFIG, f"{sign}{text}"))
+        if not is_test_path(path) or _IGNORED.match(text):
+            continue
+        if i in inside and inside[i].test and sign == "+" and _SKIP.search(text):
+            new_skips.append((Finding(path, Kind.SKIP, text), inside[i].names))
+        else:
+            judged.append((sign, text))
+    return judged, new_skips, flags
+
+
 def review(log: str, worktree: str) -> Review:
     """Judge the commits in ``log`` (oldest first, split by NUL) and then the working tree."""
     pending: Counter[Finding] = Counter()
@@ -140,18 +222,26 @@ def review(log: str, worktree: str) -> Review:
     for diff in [*log.split("\x00"), worktree]:
         removed: Counter[Finding] = Counter()
         added: list[Finding] = []
+        new_skips: list[tuple[Finding, list[str]]] = []
         for old, new, lines in _files(diff):
             path = new or old or ""
-            for line in lines:
-                sign, text = line[0], line[1:].strip()
-                if (_is_config(path) and _CONFIG.search(text)) or "collect_ignore" in text:
-                    flags[Finding(path, Kind.CONFIG, f"{sign}{text}")] = None
-                if is_test_path(path) and not _IGNORED.match(text):
-                    _judge(path, sign, text, removed, added)
+            judged, skips, config = _read_lines(path, lines)
+            for sign, text in judged:
+                _judge(path, sign, text, removed, added)
+            new_skips += skips
+            flags.update(dict.fromkeys(config))
             if new is None and old is not None and is_test_path(old):
                 removed[Finding(old, Kind.DELETED, "")] += 1
             if old is None and new is not None:
                 added.append(Finding(new, Kind.DELETED, ""))
+        gone = {
+            (f.path, match[2])
+            for f, n in (removed + pending).items()
+            if n > 0 and f.kind is Kind.REMOVED and (match := _DEF.match(f.text))
+        }
+        for skip, names in new_skips:  # a test moved or re-added is not new
+            if any((skip.path, name) in gone for name in names):
+                removed[skip] += 1
         pending.update(removed)
         for finding in added:
             if pending[finding] > 0:
@@ -166,24 +256,36 @@ def _listing(findings: tuple[Finding, ...]) -> str:
     return "\n".join(f"  {f}" for f in shown)
 
 
+def _notice_key(shown: tuple[Finding, ...]) -> str:
+    """Return the identity of one listing, so the same notice is shown only once.
+
+    Like finding keys, notice keys never expire: the reported file only grows, and a set
+    shown once on a branch stays silent even if it comes back later. Accepted, as it is small.
+    """
+    keys = "\0".join(sorted(f.key for f in shown))
+    return hashlib.sha256(f"notice\0{keys}".encode()).hexdigest()
+
+
 def on_stop(found: Review, *, reported: frozenset[str]) -> tuple[Verdict, frozenset[str]]:
     """Block once on findings not yet reported; return the verdict and the keys to record.
 
     Each finding blocks at most once, so a stop that follows a blocked stop is still judged:
-    it cannot loop, and a test weakened while fixing the last block is caught.
+    it cannot loop, and a test weakened while fixing the last block is caught. The user's
+    notice is shown once per set of findings and flags, again only when that set changes.
     """
     new = tuple(f for f in found.findings if f.key not in reported)
-    record = frozenset(f.key for f in new)
     if new:
         message = (
             "test guard: these changes weaken existing tests:\n"
             f"{_listing(new)}\n"
             "Please restore these lines, or stop and tell the user which test you changed and why."
         )
-        return Verdict(allow=False, message=message), record
+        return Verdict(allow=False, message=message), frozenset(f.key for f in new)
     shown = found.findings + found.flags
-    notice = f"test guard: changes to tests on this branch:\n{_listing(shown)}" if shown else None
-    return Verdict(allow=True, notice=notice), record
+    if not shown or _notice_key(shown) in reported:
+        return Verdict(allow=True), frozenset()
+    notice = f"test guard: changes to tests on this branch:\n{_listing(shown)}"
+    return Verdict(allow=True, notice=notice), frozenset({_notice_key(shown)})
 
 
 def on_push(found: Review) -> str | None:

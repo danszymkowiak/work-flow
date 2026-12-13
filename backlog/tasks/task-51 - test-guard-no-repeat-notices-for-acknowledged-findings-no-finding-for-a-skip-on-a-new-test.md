@@ -3,9 +3,10 @@ id: TASK-51
 title: >-
   test guard: no repeat notices for acknowledged findings, no finding for a skip
   on a new test
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-13 09:11'
+updated_date: '2026-12-13 11:11'
 labels: []
 milestone: m-6
 dependencies: []
@@ -20,10 +21,10 @@ ordinal: 56000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Unit test in tests/unit/domain/test_test_guard.py passes: after a blocked stop, a later stop with the same findings returns no notice
-- [ ] #2 Unit test passes: a new findings set after that brings the notice back
-- [ ] #3 Unit test passes: a skip decorator added together with the test function it decorates is no finding
-- [ ] #4 make check passes
+- [x] #1 Unit test in tests/unit/domain/test_test_guard.py passes: after a blocked stop, a later stop with the same findings returns no notice
+- [x] #2 Unit test passes: a new findings set after that brings the notice back
+- [x] #3 Unit test passes: a skip decorator added together with the test function it decorates is no finding
+- [x] #4 make check passes
 <!-- AC:END -->
 
 ## Definition of Done
@@ -32,3 +33,9 @@ ordinal: 56000
 - [ ] #2 claude plugin validate . passes (once the plugin manifests exist)
 - [ ] #3 No firm-specific content (boundary rules in docs/vision.md)
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Test guard shows its user notice once per set of findings and flags (a set hash kept in .git/work-flow/reported), so an acknowledged set stays quiet until it changes. A skip on a newly added test definition (def test*, or class Test* of test methods only, outside conftest.py) is no finding, unless any name it defines was removed in the diff or earlier on the branch. Diffs use --inter-hunk-context=0 and hunks split at context lines. ADR 0018 supersedes 0017.
+<!-- SECTION:FINAL_SUMMARY:END -->

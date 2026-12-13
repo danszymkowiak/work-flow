@@ -182,7 +182,9 @@ def test_stop_only_flags_findings_already_reported() -> None:
     assert verdict.allow
     assert "assert f() == 1" in (verdict.notice or "")
     assert 'addopts = "-x"' in (verdict.notice or "")
-    assert record == frozenset()
+    assert len(record) == 1
+    assert not record & {FINDING.key, FLAG.key}
+    assert on_stop(Review((FINDING,), (FLAG,)), reported=reported | record)[0].notice is None
 
 
 def test_stop_right_after_a_blocked_stop_still_blocks_on_a_new_finding() -> None:
@@ -296,3 +298,187 @@ def test_renaming_another_file_onto_a_deleted_test_file_does_not_restore_it() ->
     result = review(commits(deleted, renamed), "")
 
     assert Finding("tests/test_b.py", Kind.DELETED, "") in result.findings
+
+
+def test_stop_after_the_notice_with_the_same_findings_says_nothing() -> None:
+    found = Review((FINDING,), (FLAG,))
+    blocked, first = on_stop(found, reported=frozenset())
+    shown, second = on_stop(found, reported=first)
+
+    later, record = on_stop(found, reported=first | second)
+
+    assert not blocked.allow
+    assert shown.notice is not None
+    assert later.allow
+    assert later.notice is None
+    assert record <= first | second
+
+
+def test_a_new_findings_set_after_the_notice_brings_it_back() -> None:
+    _, first = on_stop(Review((FINDING,), ()), reported=frozenset())
+    _, second = on_stop(Review((FINDING,), ()), reported=first)
+
+    with_flag, third = on_stop(Review((FINDING,), (FLAG,)), reported=first | second)
+    fewer, _ = on_stop(Review((), (FLAG,)), reported=first | second | third)
+
+    assert with_flag.allow
+    assert 'addopts = "-x"' in (with_flag.notice or "")
+    assert 'addopts = "-x"' in (fewer.notice or "")
+
+
+def hunks(path: str, *bodies: tuple[str, ...]) -> str:
+    """One file's diff with one ``-U0`` hunk per body."""
+    head = f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n"
+    return head + "".join("@@ -1 +1 @@\n" + "".join(f"{x}\n" for x in b) for b in bodies)
+
+
+def test_skip_decorator_added_with_the_test_it_decorates_is_no_finding() -> None:
+    added = diff(
+        "tests/test_a.py",
+        '+@unittest.skipUnless(os.name == "posix", "needs a POSIX shell")',
+        "+def test_b():",
+        "+    assert g() == 2",
+        "+",
+        "+@pytest.mark.skipif(",
+        '+    sys.platform == "win32",',
+        '+    reason="no fork",',
+        "+)",
+        "+@pytest.mark.slow",
+        "+async def test_c():",
+        "+    assert h()",
+    )
+
+    assert review("", added).findings == ()
+
+
+def test_skip_call_inside_a_new_test_function_is_no_finding() -> None:
+    added = diff(
+        "tests/test_a.py",
+        "+def test_b():",
+        "+    if not posix():",
+        '+        pytest.skip("needs a POSIX shell")',
+        "+    assert g() == 2",
+    )
+
+    assert review("", added).findings == ()
+
+
+def test_skip_added_above_an_existing_test_is_still_a_finding() -> None:
+    changed = hunks("tests/test_a.py", ("+@pytest.mark.skip",), ("+def test_b():", "+    pass"))
+
+    assert [f.kind for f in review("", changed).findings] == [Kind.SKIP]
+
+
+def test_skip_call_added_to_an_existing_test_before_a_new_one_is_a_finding() -> None:
+    changed = diff(
+        "tests/test_a.py", '+    pytest.skip("later")', "+", "+def test_b():", "+    pass"
+    )
+
+    assert [f.kind for f in review("", changed).findings] == [Kind.SKIP]
+
+
+def test_existing_test_moved_and_skipped_is_a_finding() -> None:
+    moved = diff(
+        "tests/test_a.py",
+        "-def test_a():",
+        "-    assert f() == 1",
+        "+@pytest.mark.skip",
+        "+def test_a():",
+        "+    assert f() == 1",
+    )
+
+    assert [f.kind for f in review("", moved).findings] == [Kind.SKIP]
+
+
+def test_skip_in_a_new_fixture_or_setup_function_is_a_finding() -> None:
+    added = diff(
+        "tests/test_a.py",
+        "+@pytest.fixture(autouse=True)",
+        "+def no_network():",
+        '+    pytest.skip("offline")',
+        "+",
+        "+def setup_module():",
+        '+    pytest.skip("offline")',
+    )
+
+    assert [f.kind for f in review("", added).findings] == [Kind.SKIP]
+
+
+def test_skip_in_a_new_test_in_conftest_is_a_finding() -> None:
+    added = diff(
+        "tests/conftest.py",
+        "+def pytest_collection_modifyitems(items):",
+        "+    for item in items:",
+        "+        item.add_marker(pytest.mark.skip)",
+        "+",
+        "+@pytest.mark.skip",
+        "+def test_b():",
+        "+    pass",
+    )
+
+    assert [f.kind for f in review("", added).findings] == [Kind.SKIP] * 2
+
+
+def test_skip_on_a_new_test_class_of_test_methods_only_is_no_finding() -> None:
+    added = diff(
+        "tests/test_a.py",
+        "+@pytest.mark.skip",
+        "+class TestB:",
+        "+    def test_b(self):",
+        "+        assert g()",
+    )
+
+    assert review("", added).findings == ()
+
+
+def test_skip_on_a_new_test_class_with_a_setup_method_is_a_finding() -> None:
+    added = diff(
+        "tests/test_a.py",
+        "+class TestB:",
+        "+    def setup_method(self):",
+        '+        pytest.skip("later")',
+        "+    def test_b(self):",
+        "+        assert g()",
+    )
+
+    assert [f.kind for f in review("", added).findings] == [Kind.SKIP]
+
+
+def test_methods_moved_into_a_new_skipped_class_are_a_finding() -> None:
+    moved = diff(
+        "tests/test_a.py",
+        "-    def test_a(self):",
+        "-        assert f() == 1",
+        "+@pytest.mark.skip",
+        "+class TestNew:",
+        "+    def test_a(self):",
+        "+        assert f() == 1",
+    )
+
+    assert Kind.SKIP in [f.kind for f in review("", moved).findings]
+
+
+def test_test_re_added_under_its_name_with_new_arguments_and_a_skip_is_a_finding() -> None:
+    changed = diff(
+        "tests/test_a.py",
+        "-def test_old():",
+        "+@pytest.mark.skip",
+        "+def test_old(tmp_path):",
+    )
+
+    assert Kind.SKIP in [f.kind for f in review("", changed).findings]
+
+
+def test_test_removed_then_re_added_with_a_skip_in_a_later_commit_is_a_finding() -> None:
+    log = commits(
+        diff("tests/test_a.py", "-def test_a():", "-    assert f() == 1"),
+        diff("tests/test_a.py", "+@pytest.mark.skip", "+def test_a():", "+    assert f() == 1"),
+    )
+
+    assert [f.kind for f in review(log, "").findings] == [Kind.SKIP]
+
+
+def test_context_lines_split_hunks() -> None:
+    changed = diff("tests/test_a.py", "+@pytest.mark.skip", " def test_a():", "+def test_b():")
+
+    assert [f.kind for f in review("", changed).findings] == [Kind.SKIP]

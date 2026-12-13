@@ -72,3 +72,14 @@ def test_push_without_git_does_not_ask_and_warns() -> None:
 
     assert reason is None
     assert "not checked" in (warning or "")
+
+
+def test_stop_shows_the_same_findings_only_once() -> None:
+    history = FakeHistory(Diffs(log="", worktree=WEAKENED))
+
+    guard_stop("/p", "main", history)
+    guard_stop("/p", "main", history)
+    third = guard_stop("/p", "main", history)
+
+    assert third.allow
+    assert third.notice is None

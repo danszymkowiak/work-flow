@@ -9,7 +9,7 @@ from work_flow.workflows.guard_tests import Diffs
 
 # Fixed prefixes and root-relative paths, whatever the user's diff config says.
 _DIFF = (
-    "-w", "-U0", "-M", "--no-color", "--no-ext-diff", "--no-textconv",
+    "-w", "-U0", "--inter-hunk-context=0", "-M", "--no-color", "--no-ext-diff", "--no-textconv",
     "--src-prefix=a/", "--dst-prefix=b/", "--no-relative",
 )  # fmt: skip
 _REPORTED = Path("work-flow") / "reported"

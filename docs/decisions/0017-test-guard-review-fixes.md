@@ -1,6 +1,6 @@
 # 0017. The test guard judges every stop, and reads diffs the same way everywhere
 
-- **Status:** Accepted
+- **Status:** Superseded by [0018](0018-test-guard-notice-once-skips-on-new-tests.md)
 - **Date:** 2026-12-13
 - **Source:** independent review of the TASK-38 guard before the first push of it
 
