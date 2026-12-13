@@ -14,7 +14,8 @@ compares with its own runtime. Other existing files are never overwritten; they 
 skipped. A path Claude Code's sandbox covers with a placeholder (a character device, expected
 to be /dev/null) is listed as blocked, to be written outside the sandbox.
 ``runtime`` replaces DEST's ``.claude/work-flow/lib/work_flow`` with the plugin's runtime and
-rewrites its stamp, and changes nothing else: the refresh after a plugin update.
+rewrites its stamp, and changes nothing else: the refresh after a plugin update. The copy is made
+and stamped in a temp folder, then swapped in, so a failure leaves the old copy and stamp in place.
 ``backlog-dod`` adds the Definition of Done
 to ``backlog/config.yml`` after ``backlog init``. Needs only the standard library (Python 3.13+).
 """
@@ -22,11 +23,13 @@ to ``backlog/config.yml`` after ``backlog init``. Needs only the standard librar
 import argparse
 import datetime
 import json
+import os
 import re
 import shutil
 import stat
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -147,22 +150,103 @@ def _files(args: argparse.Namespace) -> int:
     if runtime.exists():
         skipped.append(runtime.relative_to(args.dest))
     else:
-        written += [path.relative_to(args.dest) for path in _copy_runtime(args.dest)]
+        try:
+            written += [path.relative_to(args.dest) for path in _copy_runtime(args.dest)]
+        except (OSError, ImportError) as error:
+            _report(args.dest, written, skipped, blocked)
+            # Exit 1: the hooks need the runtime, so setup must not carry on as if it were done.
+            print(f"error: runtime not installed: {error}; fix the cause and run files again (it skips what exists)")
+            return 1
     _report(args.dest, written, skipped, blocked)
     return 0
 
 
 def _copy_runtime(dest: Path) -> tuple[Path, Path]:
-    """Copy the plugin's runtime into ``dest`` and write its stamp; return both paths."""
+    """Install the plugin's runtime in ``dest`` with its stamp; return both paths.
+
+    The copy goes to a sibling temp folder and is stamped there, then swapped in: a failure
+    at any point leaves the old copy and STAMP (or no copy, if there was none) in place, or,
+    if even putting it back fails, the old copy in ``.work_flow.old`` for the next run to restore.
+    """
+    if not RUNTIME.is_dir():
+        raise FileNotFoundError(f"the plugin's runtime {RUNTIME} not found")
     sys.path.insert(0, str(RUNTIME.parent))  # one definition of the stamp, shared with the hook
     from work_flow.domain.runtime_stamp import STAMP_PATH, runtime_stamp  # noqa: PLC0415
     from work_flow.io.filesystem import LocalFilesystem  # noqa: PLC0415
 
-    lib = dest / RUNTIME_DIR
-    shutil.copytree(RUNTIME, lib / "work_flow", ignore=shutil.ignore_patterns("__pycache__"))
-    stamp = runtime_stamp(LocalFilesystem().read_tree(str(lib), "work_flow"))
-    (dest / STAMP_PATH).write_bytes(f"{stamp}\n".encode())
-    return lib / "work_flow", dest / STAMP_PATH
+    def stamp_of(root: Path) -> str:
+        return runtime_stamp(LocalFilesystem().read_tree(str(root), "work_flow"))
+
+    lib, stamp = dest / RUNTIME_DIR, dest / STAMP_PATH
+    staging = lib / ".work_flow.new"
+    lib.mkdir(parents=True, exist_ok=True)
+    _clear_leftovers(lib, stamp, stamp_of)
+    try:
+        shutil.copytree(RUNTIME, staging / "work_flow", ignore=shutil.ignore_patterns("__pycache__"))
+        (staging / "STAMP").write_bytes(f"{stamp_of(staging)}\n".encode())
+        _swap_in(lib, staging, stamp)
+    finally:
+        _remove(staging)
+    return lib / "work_flow", stamp
+
+
+def _clear_leftovers(lib: Path, stamp: Path, stamp_of: Callable[[Path], str]) -> None:
+    """Finish what a run killed partway left: keep whichever copy STAMP (written last) names."""
+    target, old = lib / "work_flow", lib / ".work_flow.old"
+    _remove(lib / ".work_flow.new")
+    if old.exists():
+        committed = target.exists() and stamp.is_file() and stamp.read_text().strip() == stamp_of(lib)
+        if committed:
+            _remove(old)
+        else:
+            _put_back(lib)
+    _remove(lib / ".work_flow.failed")
+
+
+def _swap_in(lib: Path, staging: Path, stamp: Path) -> None:
+    """Replace ``lib/work_flow`` and the stamp with the staged ones, putting the old back on failure."""
+    target, old = lib / "work_flow", lib / ".work_flow.old"
+    had_old = target.exists()
+    if had_old:
+        target.rename(old)
+    try:
+        (staging / "work_flow").rename(target)
+        os.replace(staging / "STAMP", stamp)  # the last step: STAMP is old or new, never partial
+    except BaseException:
+        if had_old:
+            _put_back(lib)
+        elif target.exists():
+            target.rename(lib / ".work_flow.failed")
+        _remove(lib / ".work_flow.failed")
+        raise
+    _remove(old)
+
+
+def _put_back(lib: Path) -> None:
+    """Move ``work_flow`` (if any) aside to ``.work_flow.failed`` and ``.work_flow.old`` back.
+
+    Nothing is deleted here, so the old copy survives a failure at any step.
+    """
+    target = lib / "work_flow"
+    if target.exists():
+        target.rename(lib / ".work_flow.failed")
+    (lib / ".work_flow.old").rename(target)
+
+
+def _remove(folder: Path) -> None:
+    """Delete ``folder`` if present, clearing read-only bits; name it if it cannot be deleted."""
+
+    def writable_and_retry(func: Callable[[str], object], path: str, _error: BaseException) -> None:
+        for each in (Path(path).parent, Path(path)):
+            each.chmod(each.lstat().st_mode | stat.S_IRWXU)
+        func(path)
+
+    if not folder.exists():
+        return
+    try:
+        shutil.rmtree(folder, onexc=writable_and_retry)
+    except OSError as error:
+        print(f"note: could not delete {folder} ({error}); delete it by hand")
 
 
 def _runtime(dest: Path) -> int:
@@ -173,11 +257,22 @@ def _runtime(dest: Path) -> int:
     if (lib / "work_flow").resolve() == RUNTIME.resolve():
         print(f"{lib} is already the runtime this script runs from; left unchanged")
         return 0
-    if (lib / "work_flow").exists():
-        shutil.rmtree(lib / "work_flow")
-    for path in _copy_runtime(dest):
+    try:
+        paths = _copy_runtime(dest)
+    except (OSError, ImportError) as error:
+        print(f"error: {error}")
+        print(_after_failure(lib))
+        return 1
+    for path in paths:
         print(f"wrote {path.relative_to(dest).as_posix()}")
     return 0
+
+
+def _after_failure(lib: Path) -> str:
+    old = lib / ".work_flow.old"
+    if old.exists():
+        return f"the old copy could not be put back; it is in {old}; run this command again to restore it"
+    return f"{lib / 'work_flow'} and STAMP were left as they were"
 
 
 def _report(dest: Path, written: list[Path], skipped: list[Path], blocked: list[Path]) -> None:

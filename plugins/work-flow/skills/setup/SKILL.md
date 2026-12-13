@@ -53,6 +53,8 @@ Get these from the user if they have not given them:
    placeholder (`.mcp.json`, `.claude/settings.json`). Write those outside the sandbox: with
    the sandbox off, delete each listed path if it is an empty file (the sandbox can leave one
    behind) and rerun the same command, which writes only what is missing.
+   An `error: runtime not installed` line (exit 1) means the templates were written but not the
+   runtime the hooks need: fix the cause it names and rerun the same command.
 4. **Dev dependencies,** with uv so versions are current and `uv.lock` is written:
    `uv add --dev hypothesis import-linter mypy pre-commit pytest pytest-cov pytest-xdist ruff vulture semgrep deptry xenon cosmic-ray`
    (cosmic-ray is for `/work-flow:mutants`),
@@ -122,8 +124,10 @@ edited by hand), warns that the project's `.claude/work-flow/lib` differs from t
 plugin's runtime, naming the refresh command with the plugin's path. The refresh is
 `uv run --python <version> --no-project <skill dir>/scaffold.py runtime .`: it replaces
 `.claude/work-flow/lib/work_flow` with the plugin's runtime and rewrites
-`.claude/work-flow/lib/STAMP`, and changes nothing else. Commit both. A project set up before
-the stamp existed has none and gets no warning until its first refresh. In a plain copy
+`.claude/work-flow/lib/STAMP`, and changes nothing else. It copies into a temp folder first, so if
+it fails (exit 1, with the reason) the old copy and STAMP are left as they were; if even that
+fails it says where the old copy is, and running it again restores it. Commit both. A project
+set up before the stamp existed has none and gets no warning until its first refresh. In a plain copy
 (`work-flow sync`) the plugin runs from that same folder, so there is nothing to compare.
 
 ## Rules the setup encodes

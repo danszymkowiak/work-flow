@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 import scaffold
 
@@ -139,6 +140,185 @@ class ScaffoldTest(unittest.TestCase):
         assert code == 1
         assert "not found" in out
         assert not self.dest.exists()
+
+    def plugin_runtime(self, path: Path) -> None:
+        """Make ``runtime`` copy from ``path`` for this test."""
+        patcher = mock.patch.object(scaffold, "RUNTIME", path)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def unreadable_plugin_runtime(self) -> None:
+        """A plugin runtime with one file nobody can read, so the copy fails partway."""
+        if os.geteuid() == 0:
+            self.skipTest("root reads any file")
+        source = Path(tempfile.mkdtemp()) / "work_flow"
+        shutil.copytree(scaffold.RUNTIME, source, ignore=shutil.ignore_patterns("__pycache__"))
+        locked = source / "wiring.py"
+        locked.chmod(0)
+        self.addCleanup(locked.chmod, 0o644)
+        self.plugin_runtime(source)
+
+    def installed(self) -> tuple[dict[str, bytes], str, list[str]]:
+        lib = self.dest / LIB
+        return tree(lib), self.text(f"{LIB}/STAMP"), sorted(p.name for p in lib.iterdir())
+
+    def test_runtime_with_the_plugin_runtime_missing_fails_and_changes_nothing(self) -> None:
+        self.run_files()
+        (self.dest / LIB / "STAMP").write_text("older\n")
+        before = self.installed()
+        self.plugin_runtime(Path(tempfile.mkdtemp()) / "missing" / "work_flow")
+
+        code, out = self.run_runtime(self.dest)
+
+        assert code == 1
+        assert "missing" in out
+        assert "not found" in out
+        assert self.installed() == before
+
+    def test_a_copy_failing_midway_keeps_the_old_copy_and_stamp_and_leaves_no_temp_folder(self) -> None:
+        self.run_files()
+        (self.dest / LIB / "work_flow" / "__init__.py").write_text("# the old copy\n")
+        (self.dest / LIB / "STAMP").write_text("older\n")
+        before = self.installed()
+        self.unreadable_plugin_runtime()
+
+        code, out = self.run_runtime(self.dest)
+
+        assert code == 1
+        assert "error" in out
+        assert self.installed() == before
+        assert before[2] == ["STAMP", "work_flow"]
+
+    def test_runtime_clears_a_temp_folder_an_earlier_run_left_behind(self) -> None:
+        self.run_files()
+        (self.dest / LIB / ".work_flow.new" / "work_flow").mkdir(parents=True)
+        (self.dest / LIB / ".work_flow.new" / "work_flow" / "half.py").write_text("")
+
+        code, out = self.run_runtime(self.dest)
+
+        assert code == 0, out
+        assert tree(self.dest / LIB) == tree(scaffold.RUNTIME.parent)
+        assert sorted(p.name for p in (self.dest / LIB).iterdir()) == ["STAMP", "work_flow"]
+
+    def test_an_old_copy_an_earlier_run_set_aside_is_put_back_if_the_copy_fails(self) -> None:
+        self.run_files()
+        (self.dest / LIB / "work_flow" / "__init__.py").write_text("# the old copy\n")
+        before = self.installed()
+        (self.dest / LIB / "work_flow").rename(self.dest / LIB / ".work_flow.old")
+        self.unreadable_plugin_runtime()
+
+        code, _ = self.run_runtime(self.dest)
+
+        assert code == 1
+        assert self.installed() == before
+
+    def old_copy_and_failure(self) -> tuple[dict[str, bytes], str, list[str]]:
+        self.run_files()
+        (self.dest / LIB / "work_flow" / "__init__.py").write_text("# the old copy\n")
+        (self.dest / LIB / "STAMP").write_text("older\n")
+        return self.installed()
+
+    def test_a_stamp_that_cannot_be_replaced_puts_the_old_copy_back(self) -> None:
+        before = self.old_copy_and_failure()
+
+        with mock.patch.object(scaffold.os, "replace", side_effect=OSError("disk full")):
+            code, out = self.run_runtime(self.dest)
+
+        assert code == 1
+        assert "disk full" in out
+        assert "left as they were" in out
+        assert self.installed() == before
+
+    def test_a_new_copy_that_cannot_be_moved_in_puts_the_old_copy_back(self) -> None:
+        before = self.old_copy_and_failure()
+        rename = Path.rename
+
+        def busy(path: Path, target: Path) -> Path:
+            if path.parent.name == ".work_flow.new":
+                raise OSError("busy")
+            return rename(path, target)
+
+        with mock.patch.object(Path, "rename", busy):
+            code, out = self.run_runtime(self.dest)
+
+        assert code == 1
+        assert "busy" in out
+        assert self.installed() == before
+
+    def test_a_failed_copy_that_cannot_be_deleted_still_gets_the_old_copy_back(self) -> None:
+        before = self.old_copy_and_failure()
+
+        with (
+            mock.patch.object(scaffold.os, "replace", side_effect=OSError("disk full")),
+            mock.patch.object(scaffold.shutil, "rmtree", side_effect=OSError("in use")),
+        ):
+            code, out = self.run_runtime(self.dest)
+
+        lib = self.dest / LIB
+        assert code == 1
+        assert tree(lib) == before[0]
+        assert self.text(f"{LIB}/STAMP") == before[1]
+        assert not (lib / ".work_flow.old").exists()
+        assert f"{lib / '.work_flow.failed'}" in out
+        assert f"{lib / '.work_flow.new'}" in out
+
+    def interrupted_swap(self, stamp_matches: str) -> tuple[dict[str, bytes], dict[str, bytes]]:
+        """Both the copy and the one set aside are present, as after a run killed mid-swap."""
+        self.run_files()
+        lib = self.dest / LIB
+        shutil.copytree(lib / "work_flow", lib / ".work_flow.old")
+        (lib / ".work_flow.old" / "__init__.py").write_text("# the old copy\n")
+        (lib / ".work_flow.failed").mkdir()
+        old = {
+            "work_flow/" + p.relative_to(lib / ".work_flow.old").as_posix(): p.read_bytes()
+            for p in (lib / ".work_flow.old").rglob("*")
+            if p.is_file() and "__pycache__" not in p.parts
+        }
+        current = tree(lib)
+        (lib / "STAMP").write_text(runtime_stamp(current if stamp_matches == "copy" else old) + "\n")
+        self.unreadable_plugin_runtime()  # so the run stops right after clearing the leftovers
+        return current, old
+
+    def test_an_interrupted_swap_whose_stamp_matches_the_copy_keeps_the_copy(self) -> None:
+        current, _ = self.interrupted_swap(stamp_matches="copy")
+
+        self.run_runtime(self.dest)
+
+        assert tree(self.dest / LIB) == current
+        assert sorted(p.name for p in (self.dest / LIB).iterdir()) == ["STAMP", "work_flow"]
+
+    def test_an_interrupted_swap_whose_stamp_matches_the_old_copy_puts_it_back(self) -> None:
+        _, old = self.interrupted_swap(stamp_matches="old")
+
+        self.run_runtime(self.dest)
+
+        assert tree(self.dest / LIB) == old
+        assert sorted(p.name for p in (self.dest / LIB).iterdir()) == ["STAMP", "work_flow"]
+
+    def test_a_leftover_temp_folder_with_read_only_parts_is_still_cleared(self) -> None:
+        self.run_files()
+        stuck = self.dest / LIB / ".work_flow.new" / "work_flow" / "sub"
+        stuck.mkdir(parents=True)
+        (stuck / "half.py").write_text("")
+        (stuck / "half.py").chmod(0o444)
+        stuck.chmod(0o555)
+
+        code, out = self.run_runtime(self.dest)
+
+        assert code == 0, out
+        assert sorted(p.name for p in (self.dest / LIB).iterdir()) == ["STAMP", "work_flow"]
+
+    def test_files_without_the_plugin_runtime_writes_the_templates_and_says_the_runtime_is_missing(self) -> None:
+        self.plugin_runtime(Path(tempfile.mkdtemp()) / "missing" / "work_flow")
+        out = io.StringIO()
+        args = ["files", str(self.dest), "--project", "p", "--description", "P.", "--author", "A", "--email", "a@b.c"]
+        with redirect_stdout(out):
+            code = scaffold.main(args)
+
+        assert code == 1
+        assert (self.dest / "Makefile").is_file()
+        assert not (self.dest / LIB).exists()
+        assert "runtime not installed" in out.getvalue()
 
     def test_refreshing_the_runtime_rewrites_a_stale_stamp(self) -> None:
         self.run_files()
