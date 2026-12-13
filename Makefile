@@ -45,10 +45,11 @@ vendor-check:
 skills:
 	uv run python -m unittest discover -q -s plugins/work-flow/skills/brainteam -p 'test_*.py'
 	uv run python -m unittest discover -q -s plugins/work-flow/skills/mutants -p 'test_*.py'
+	uv run python -m unittest discover -q -s plugins/work-flow/skills/setup -p 'test_*.py'
 
 # Templates copied into code repositories: semgrep rules against their fixtures.
 templates:
-	uv run semgrep --test --metrics=off templates/semgrep
+	uv run semgrep --test --metrics=off plugins/work-flow/skills/setup/templates/semgrep
 
 # Plugin and marketplace manifests (ADR 0010). Needs the Claude Code CLI on PATH.
 plugin:

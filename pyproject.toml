@@ -25,7 +25,7 @@ src = ["src", "tests"]
 # check script keeps its author's style and is tested by `make skills`.
 extend-exclude = [
     "examples/sample_repo",
-    "templates/semgrep",
+    "plugins/work-flow/skills/setup/templates",
     "plugins/work-flow/lib",
     "plugins/work-flow/skills/brainteam",
 ]

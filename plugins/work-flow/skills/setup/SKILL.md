@@ -1,0 +1,114 @@
+---
+name: setup
+description: Set up a Python repository to the work-flow standard - layered package, uv dev tools, Makefile checks, pre-commit, Backlog.md with its MCP server, ADRs, commit critic, CI on GitHub or Bitbucket, and the work-flow templates (rules, semgrep, check.sh, backlog lint, decision check). For a new repository or an existing one. Run only when the user invokes /work-flow:setup.
+disable-model-invocation: true
+---
+
+# setup
+
+## Overview
+The one-time setup for a repository. `scaffold.py` copies `templates/` (and the chosen
+`ci/<host>/`) and fills in names; everything else is installed with the real tools, so
+versions come out current. The checks are the spec: **the setup is done only when
+`make check` passes.**
+
+`<skill dir>` below is the folder holding this SKILL.md. Run `scaffold.py` with Python 3.13
+or newer: `python3`, or `py -3` / `python` on Windows (no `python3` there).
+
+## What you get
+
+| Area | Files |
+|---|---|
+| Tooling | `pyproject.toml` (ruff with the extra rules, mypy strict, pytest on 8 xdist workers, branch coverage 100% on the core, vulture, import-linter contracts), `.python-version`, `Makefile` (every check), `scripts/check.sh` (wrapper; `--fast` for the stop hook), `.pre-commit-config.yaml`, `vulture_whitelist.py`, `semgrep/` |
+| Code | `src/<pkg>/` layers: `domain`, `application`, `adapters`, `entrypoints`, `bootstrap.py`; `tests/unit`, `tests/integration`, `tests/conftest.py` (Hypothesis profiles), `tests/timing.py` (a unit test over 1 s fails) |
+| CI | GitHub: `.github/workflows/ci.yml`, `.github/dependabot.yml`. Bitbucket: `bitbucket-pipelines.yml` with the pull request checks (diff-cover, size warning, decision check) |
+| Claude | `CLAUDE.md`, `.claude/settings.json` (auto memory, the work-flow plugin, commit critic hook), `.claude/commit-critic.md`, `.claude/rules/`, `.mcp.json` (Backlog's MCP server), `.claude/work-flow/lib` (the work-flow runtime for `scripts/backlog_lint.py` and `scripts/decision_check.py`) |
+| Governance | `README.md`, `CONTRIBUTING.md` (DCO), `LICENSE` and `LICENSE-docs` (optional), `docs/` (vision, architecture, roadmap, open-questions), ADRs 0001-0007 in `docs/decisions/` |
+
+## Ask first
+Get these from the user if they have not given them:
+- the project name, a one-line description and the location (the package name defaults to
+  the project name with `-` as `_`);
+- **Python version:** 3.14 by default; 3.13 where the machine needs it;
+- **host:** GitHub, Bitbucket, or none yet (`--ci github|bitbucket|none`);
+- **license:** an open-source repository keeps Apache-2.0 and CC-BY-4.0; a work repository
+  usually has none (`--no-license`);
+- the git URL of the work-flow marketplace, if the plugin is not installed for the user
+  already (`--marketplace URL`).
+
+## New repository
+1. **Prerequisites:** `uv`, `make`, `git` and `backlog` are on PATH. Run
+   `uv python install <version>` if the Python version is missing.
+2. **Git:** `git init -b main` if the directory is not a repository.
+3. **Scaffold** (from the target directory):
+   `python3 <skill dir>/scaffold.py files . --project NAME --description "ONE LINE" --python 3.14 --ci github`
+   (also `--package`, `--author`, `--email`, `--no-license`, `--marketplace`).
+4. **Dev dependencies,** with uv so versions are current and `uv.lock` is written:
+   `uv add --dev hypothesis import-linter mypy pre-commit pytest pytest-cov pytest-xdist ruff vulture semgrep deptry xenon`,
+   plus `diff-cover` for Bitbucket.
+5. **Backlog with its MCP server:** `backlog init NAME --defaults --integration-mode mcp`
+   (the MCP mode cannot be combined with `--agent-instructions`). The scaffolded `.mcp.json`
+   registers the server as `backlog`. Then `backlog config set remoteOperations false`
+   (otherwise every command runs a `git fetch`, which fails in the sandbox), and
+   `python3 <skill dir>/scaffold.py backlog-dod .` to add the Definition of Done.
+6. **Hooks:** `uv run pre-commit autoupdate`, then `make setup`.
+7. **Verify:** `git add -A && uv run pre-commit run --all-files`, then `make check`,
+   `make test-integration` and `scripts/check.sh --fast`. Fix the cause of any failure; do not
+   loosen the config.
+8. **Without a license:** before the first commit, rewrite ADR 0002 to say the code is not
+   licensed for outside use (it is not accepted until that commit), and drop the licensing
+   lines from `README.md`.
+9. **Fill in** `docs/vision.md` with the user, and add runtime dependencies with `uv add`.
+10. **First commit:** `git commit -s`. The commit critic hook is active only in Claude Code
+    sessions started in this directory.
+11. **The remote, with the user's go-ahead.** Creating a repository is outward-facing: ask
+    first, and ask whether it is public or private.
+    - **GitHub:** create it with the GitHub MCP server (`get_me`, then `create_repository`
+      with `autoInit: false`, so no README commit diverges from yours), or
+      `gh repo create NAME --private|--public --source .`. Then
+      `git remote add origin <url> && git push -u origin main`. Have the user install the
+      DCO app (<https://github.com/apps/dco>) and protect `main` with the CI and DCO checks
+      once the plan allows it.
+    - **Bitbucket:** the user creates the repository in Bitbucket (or with their own API
+      token; never ask for it in chat), enables Pipelines, and gives you the clone URL. Then
+      `git remote add origin <url> && git push -u origin main`. Ask them to require the
+      Pipelines build to pass before a pull request merges.
+
+    Push with git, never with MCP file tools: those commit on the server and skip sign-off,
+    pre-commit, the commit critic and the review gate.
+
+## Existing repository
+`scaffold.py files` never overwrites a file and lists the ones it skipped. Then:
+1. Merge by hand from `<skill dir>/templates/` what the repository lacks: the `[tool.*]`
+   sections of `pyproject.toml` (fill `__PACKAGE__`, `__PYTHON__`), the Makefile targets,
+   the pre-commit hooks, the `CLAUDE.md` rules and the `.claude/settings.json` keys. Keep
+   the repository's own choices where they are stricter.
+2. If its package is not in the four layers, keep the import-linter contracts for the layers
+   it has, and record that in an ADR rather than forcing a move.
+3. In `CLAUDE.md`, name a reference module to copy patterns from, and one line on the legacy
+   trap new code keeps falling into.
+4. Continue from step 4 of the new repository. ADRs a repository already has keep their
+   numbers; the starter ADRs that do not apply are left out.
+
+## Keeping the runtime current
+`.claude/work-flow/lib` is a copy of the plugin's runtime. After a plugin update, replace it
+with the plugin's `lib/work_flow` (delete the folder, rerun `scaffold.py files`) and commit.
+
+## Rules the setup encodes
+- **Supersede ADRs, never rewrite them** once accepted. Project ADRs start at 0008.
+- **Every new I/O library** goes into the import-linter `forbidden_modules` list in the same
+  change that adds the dependency, with an ADR reference (the decision check enforces it on
+  Bitbucket pull requests).
+- **A new check** is a Makefile target plus a CI step; a pre-commit hook only if it is fast
+  and per-file.
+
+## Common mistakes
+| Mistake | Fix |
+|---|---|
+| Writing dev-dependency versions into `pyproject.toml` by hand | `uv add --dev …` |
+| Running `backlog init` before scaffolding | Scaffold first |
+| `backlog init --integration-mode mcp --agent-instructions claude` | Not allowed together; `.mcp.json` and `CLAUDE.md` come from the scaffold |
+| Using the `ruff-pre-commit` mirror | Keep the local `uv run ruff` hooks, pinned once in `uv.lock` |
+| Lowering `fail_under`, raising the 1 s limit or adding `# type: ignore` to pass | Fix the code or the test |
+| Removing `-n 8` because a test fails in parallel | The test shares state; fix it |
+| Putting the description or other user text in Python source | Keep it in Markdown and TOML |

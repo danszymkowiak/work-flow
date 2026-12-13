@@ -1,0 +1,102 @@
+[project]
+name = "__PROJECT__"
+version = "0.1.0"
+description = "__DESCRIPTION__"
+authors = [
+    { name = "__AUTHOR__", email = "__EMAIL__" }
+]
+requires-python = ">=__PYTHON__"
+license = "Apache-2.0"  # work-flow: license
+license-files = ["LICENSE"]  # work-flow: license
+dependencies = []
+
+[project.scripts]
+__PROJECT__ = "__PACKAGE__.bootstrap:main"
+
+[build-system]
+requires = ["__UV_BUILD__"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+# .claude holds the vendored work-flow runtime; semgrep/ holds deliberately bad fixtures.
+extend-exclude = [".claude", "semgrep"]
+force-exclude = true  # pre-commit passes file names; honour the exclusions for them too
+
+[tool.ruff.lint]
+# Beyond the basics: broad except (BLE), exception style (TRY), complexity (C90),
+# commented-out code (ERA) and needless returns (RET).
+select = [
+    "E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PT", "N", "S", "PL", "D",
+    "BLE", "TRY", "C90", "ERA", "RET",
+]
+ignore = [
+    "D1",    # docstrings are required only on public domain types, checked in review
+    "D203",  # conflicts with D211
+    "D213",  # conflicts with D212
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "D"]
+
+[tool.mypy]
+strict = true
+python_version = "__PYTHON__"
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# 8 workers always (pytest-xdist); tests/timing.py fails a unit test over 1 second.
+addopts = ["--strict-markers", "--strict-config", "-ra", "-n", "8"]
+markers = [
+    "integration: touches the filesystem, network or a database",
+]
+xfail_strict = true
+
+[tool.coverage.run]
+branch = true
+source = ["__PACKAGE__"]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+skip_covered = true
+include = ["src/__PACKAGE__/domain/*", "src/__PACKAGE__/application/*"]
+
+[tool.vulture]
+paths = ["src", "tests", "vulture_whitelist.py"]
+min_confidence = 80
+
+[tool.importlinter]
+root_package = "__PACKAGE__"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layers: each layer imports only the layers below it"
+type = "layers"
+layers = [
+    "__PACKAGE__.bootstrap",
+    "__PACKAGE__.entrypoints",
+    "__PACKAGE__.adapters",
+    "__PACKAGE__.application",
+    "__PACKAGE__.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Core is pure: domain and application import no I/O libraries"
+type = "forbidden"
+source_modules = ["__PACKAGE__.domain", "__PACKAGE__.application"]
+# Add each I/O library here as it is added to the dependencies.
+forbidden_modules = [
+    "http",
+    "socket",
+    "subprocess",
+    "sqlite3",
+    "shutil",
+]
+
+[[tool.importlinter.contracts]]
+name = "Adapters are independent of each other"
+type = "independence"
+modules = ["__PACKAGE__.adapters.*"]

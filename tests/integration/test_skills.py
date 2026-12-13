@@ -11,7 +11,7 @@ pytestmark = pytest.mark.integration
 
 SKILLS = Path(__file__).resolve().parents[2] / "plugins/work-flow/skills"
 VENDORED = ["brainstorming", "writing-plans", "test-driven-development", "executing-plans"]
-MANUAL_ONLY = ["hello", "simplify", "mutants", "endlesstask", *VENDORED]
+MANUAL_ONLY = ["hello", "simplify", "mutants", "endlesstask", "setup", *VENDORED]
 MODEL_INVOCABLE = ["write-task", "brainteam", "debrief"]
 
 
@@ -135,3 +135,15 @@ def test_endlesstask_keeps_the_inbox_rules() -> None:
     assert "Never AskUserQuestion, never wait for a reply." in text
     assert "Make the task wait on the inbox." in text
     assert "Pushing is an inbox question." in text
+
+
+def test_setup_covers_new_and_existing_repos_on_github_and_bitbucket() -> None:
+    text = (SKILLS / "setup" / "SKILL.md").read_text(encoding="utf-8")
+
+    assert "~/.claude/skills" not in text
+    assert "## New repository" in text
+    assert "## Existing repository" in text
+    assert "**GitHub:**" in text
+    assert "**Bitbucket:**" in text
+    assert "--integration-mode mcp" in text
+    assert "pytest-xdist" in text

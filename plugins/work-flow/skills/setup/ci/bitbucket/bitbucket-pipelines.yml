@@ -1,0 +1,69 @@
+# CI mirrors `make check`: one command per Makefile target (ADR 0006).
+#
+# Every push runs the checks and the integration tests. Pull requests also run:
+# - diff-cover: changed lines and branches must be covered by the tests;
+# - a PR size warning (never a failure) above PR_SIZE_WARN_LINES changed lines;
+# - the decision check: a change to dependencies or import-linter contracts must add or cite
+#   an ADR (scripts/decision_check.py, using the work-flow runtime in .claude/work-flow/lib).
+# Mutation testing is not here: the work-flow mutants skill runs it in batches instead.
+# Repository variables (optional): PR_SIZE_WARN_LINES (default 400),
+# DIFF_COVER_FAIL_UNDER (default 100).
+
+image: ghcr.io/astral-sh/uv:python__PYTHON__-bookworm
+
+clone:
+  depth: full # the merge base with the destination branch must be in the clone
+
+definitions:
+  caches:
+    uv: ~/.cache/uv
+  steps:
+    - step: &checks
+        name: Checks
+        caches: [uv]
+        script:
+          - export HYPOTHESIS_PROFILE=ci UV_LOCKED=1
+          - uv sync
+          - make format-check
+          - make lint
+          - make types
+          - make arch
+          - make deadcode
+          - make semgrep
+          - make deps
+          - make complexity
+          - make backlog-lint
+          - make test-unit
+    - step: &integration
+        name: Integration tests
+        caches: [uv]
+        script:
+          - UV_LOCKED=1 uv sync
+          - make test-integration
+    - step: &pull-request-checks
+        name: Pull request checks
+        caches: [uv]
+        script:
+          - export BASE="origin/${BITBUCKET_PR_DESTINATION_BRANCH}"
+          - git fetch origin "${BITBUCKET_PR_DESTINATION_BRANCH}"
+          - UV_LOCKED=1 uv sync
+          - uv run pytest --cov --cov-branch --cov-report=xml
+          - uv run diff-cover coverage.xml --compare-branch="$BASE" --fail-under="${DIFF_COVER_FAIL_UNDER:-100}"
+          - >-
+            changed=$(git diff --numstat "$BASE...HEAD" | awk '{s += $1 + $2} END {print s + 0}');
+            if [ "$changed" -gt "${PR_SIZE_WARN_LINES:-400}" ]; then
+            echo "warning: this pull request changes $changed lines (over ${PR_SIZE_WARN_LINES:-400}); consider splitting it";
+            fi
+          - uv run python scripts/decision_check.py --base "$BASE"
+
+pipelines:
+  default:
+    - parallel:
+        - step: *checks
+        - step: *integration
+  pull-requests:
+    "**":
+      - parallel:
+          - step: *checks
+          - step: *integration
+          - step: *pull-request-checks

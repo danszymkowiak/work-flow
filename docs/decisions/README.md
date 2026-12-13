@@ -32,3 +32,4 @@ To add one, copy the section headings from any existing ADR, take the next numbe
 | [0012](0012-runtime-packaging-and-hook-launcher.md) | The plugin runs a vendored copy of the package, launched from hooks | Accepted |
 | [0013](0013-work-flow-name-everywhere.md) | One name: work-flow | Accepted |
 | [0014](0014-test-guard-git-diff-at-stop-and-push.md) | The test guard reads git diffs at stop and push, not edits | Accepted |
+| [0015](0015-setup-skill-single-template-source.md) | The setup skill is the single template source | Accepted |

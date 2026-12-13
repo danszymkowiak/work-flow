@@ -11,7 +11,9 @@ import yaml
 
 pytestmark = pytest.mark.integration
 
-TEMPLATES = Path(__file__).resolve().parents[2] / "templates"
+ROOT = Path(__file__).resolve().parents[2]
+SETUP = ROOT / "plugins" / "work-flow" / "skills" / "setup"
+TEMPLATES = SETUP / "templates"
 
 
 def yaml_frontmatter(path: Path) -> dict[str, object]:
@@ -24,7 +26,7 @@ def yaml_frontmatter(path: Path) -> dict[str, object]:
 
 @pytest.mark.parametrize("name", ["pipelines.md", "tests.md"])
 def test_rules_have_a_paths_list(name: str) -> None:
-    paths = yaml_frontmatter(TEMPLATES / "rules" / name)["paths"]
+    paths = yaml_frontmatter(TEMPLATES / ".claude" / "rules" / name)["paths"]
 
     assert isinstance(paths, list)
     assert paths
@@ -32,21 +34,15 @@ def test_rules_have_a_paths_list(name: str) -> None:
 
 
 def test_settings_template_parses_and_keeps_auto_memory_on_for_debrief() -> None:
-    settings = json.loads((TEMPLATES / "settings.json").read_text())
+    settings = json.loads((TEMPLATES / ".claude" / "settings.json").read_text())
 
     assert settings["autoMemoryEnabled"] is True
     assert "work-flow@work-flow" in settings["enabledPlugins"]
 
 
-@pytest.mark.parametrize("path", sorted(TEMPLATES.rglob("*.yml")), ids=str)
+@pytest.mark.parametrize("path", sorted(SETUP.rglob("*.yml")), ids=str)
 def test_yaml_templates_parse(path: Path) -> None:
     assert yaml.safe_load(path.read_text()) is not None
-
-
-def test_backlog_snippet_lists_definition_of_done_items() -> None:
-    snippet = yaml.safe_load((TEMPLATES / "backlog-config-snippet.yml").read_text())
-
-    assert all(isinstance(item, str) for item in snippet["definition_of_done"])
 
 
 def test_check_script_passes_shellcheck() -> None:
@@ -63,11 +59,20 @@ def test_check_script_passes_shellcheck() -> None:
     assert result.returncode == 0, result.stdout
 
 
-def test_importlinter_template_parses_with_contracts() -> None:
-    document = tomllib.loads((TEMPLATES / "importlinter.toml").read_text())
+def test_pyproject_template_has_the_import_contracts_and_test_rules() -> None:
+    text = (TEMPLATES / "pyproject.toml.tmpl").read_text()
+    document = tomllib.loads(text)
 
     contracts = document["tool"]["importlinter"]["contracts"]
-    assert {contract["type"] for contract in contracts} == {"layers", "forbidden"}
+    assert {c["type"] for c in contracts} == {"layers", "forbidden", "independence"}
+    assert document["tool"]["pytest"]["ini_options"]["addopts"][-2:] == ["-n", "8"]
+
+
+def test_one_template_source() -> None:
+    old = {p.relative_to(ROOT / "templates") for p in (ROOT / "templates").rglob("*")}
+
+    assert old == {Path("README.md")}
+    assert "skills/setup" in (ROOT / "templates" / "README.md").read_text()
 
 
 SAMPLE = Path(__file__).resolve().parents[2] / "examples" / "sample_repo"
@@ -128,9 +133,11 @@ def test_backlog_lint_without_work_flow_exits_2(sample: Path) -> None:
 
 
 def bitbucket_script() -> list[str]:
-    document = yaml.safe_load((TEMPLATES / "bitbucket-pipelines-snippet.yml").read_text())
-    [step] = document["pipelines"]["pull-requests"]["**"]
-    script: list[str] = step["step"]["script"]
+    document = yaml.safe_load((SETUP / "ci" / "bitbucket" / "bitbucket-pipelines.yml").read_text())
+    [group] = document["pipelines"]["pull-requests"]["**"]
+    steps = [s["step"] for s in group["parallel"]]
+    [pull_request] = [s for s in steps if s["name"] == "Pull request checks"]
+    script: list[str] = pull_request["script"]
     return script
 
 
@@ -195,3 +202,25 @@ def test_decision_check_template_flags_a_new_dependency(tmp_path: Path) -> None:
 
     assert result.returncode == 1
     assert "pyproject.toml (dependencies or import contracts) changed" in result.stderr
+
+
+def test_bitbucket_checks_step_runs_every_make_check_target() -> None:
+    document = yaml.safe_load((SETUP / "ci" / "bitbucket" / "bitbucket-pipelines.yml").read_text())
+    [checks, _integration] = [s["step"] for s in document["pipelines"]["default"][0]["parallel"]]
+    makefile = (TEMPLATES / "Makefile").read_text()
+    [check_line] = [line for line in makefile.splitlines() if line.startswith("check:")]
+
+    assert [f"make {t}" for t in check_line.split()[1:]] == [
+        line for line in checks["script"] if line.startswith("make ")
+    ]
+
+
+def test_github_ci_runs_every_make_check_target() -> None:
+    workflow = yaml.safe_load((SETUP / "ci/github/.github/workflows/ci.yml").read_text())
+    runs = [step.get("run") for step in workflow["jobs"]["checks"]["steps"]]
+    makefile = (TEMPLATES / "Makefile").read_text()
+    [check_line] = [line for line in makefile.splitlines() if line.startswith("check:")]
+
+    assert [f"make {t}" for t in check_line.split()[1:]] == [
+        r for r in runs if r and r.startswith("make ")
+    ]

@@ -1,0 +1,124 @@
+"""Tests for scaffold.py: run with python -m unittest (make skills)."""
+
+import io
+import json
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+import scaffold
+
+
+class ScaffoldTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.dest = Path(tempfile.mkdtemp()) / "repo"
+
+    def run_files(self, *extra: str) -> str:
+        out = io.StringIO()
+        args = ["files", str(self.dest), "--project", "my-tool", "--description", "Does x."]
+        args += ["--author", "A", "--email", "a@example.invalid", *extra]
+        with redirect_stdout(out):
+            assert scaffold.main(args) == 0
+        return out.getvalue()
+
+    def text(self, path: str) -> str:
+        return (self.dest / path).read_text(encoding="utf-8")
+
+    def test_fills_every_placeholder(self) -> None:
+        self.run_files()
+
+        for path in self.dest.rglob("*"):
+            if path.is_file() and ".claude/work-flow/lib" not in path.as_posix():
+                assert "__" + "PROJECT__" not in path.read_text(encoding="utf-8"), path
+                assert "__PYTHON__" not in path.read_text(encoding="utf-8"), path
+        assert (self.dest / "src" / "my_tool" / "bootstrap.py").is_file()
+        assert 'description = "Does x"' in self.text("pyproject.toml")
+        assert (self.dest / ".gitignore").is_file()
+
+    def test_python_version_defaults_to_3_14_and_can_be_chosen(self) -> None:
+        self.run_files("--python", "3.13")
+
+        assert self.text(".python-version").strip() == "3.13"
+        assert 'requires-python = ">=3.13"' in self.text("pyproject.toml")
+        assert 'python_version = "3.13"' in self.text("pyproject.toml")
+
+    def test_github_ci_by_default(self) -> None:
+        self.run_files()
+
+        assert (self.dest / ".github" / "workflows" / "ci.yml").is_file()
+        assert not (self.dest / "bitbucket-pipelines.yml").exists()
+        assert "GitHub Actions" in self.text("docs/decisions/0006-continuous-integration.md")
+
+    def test_bitbucket_ci(self) -> None:
+        self.run_files("--ci", "bitbucket", "--python", "3.13")
+
+        assert not (self.dest / ".github").exists()
+        assert "python3.13-bookworm" in self.text("bitbucket-pipelines.yml")
+        assert "Bitbucket" in self.text("docs/decisions/0006-continuous-integration.md")
+
+    def test_license_is_optional(self) -> None:
+        self.run_files("--no-license")
+
+        assert not (self.dest / "LICENSE").exists()
+        assert "license" not in self.text("pyproject.toml").lower()
+
+    def test_license_by_default(self) -> None:
+        self.run_files()
+
+        assert (self.dest / "LICENSE").is_file()
+        assert 'license = "Apache-2.0"\n' in self.text("pyproject.toml")
+
+    def test_marketplace_url_or_no_marketplace_entry(self) -> None:
+        self.run_files()
+        settings = json.loads(self.text(".claude/settings.json"))
+        assert "extraKnownMarketplaces" not in settings
+        assert settings["enabledPlugins"] == {"work-flow@work-flow": True}
+
+        self.dest = self.dest.parent / "other"
+        self.run_files("--marketplace", "https://git.example/me/work-flow.git")
+        source = json.loads(self.text(".claude/settings.json"))["extraKnownMarketplaces"]
+        assert source["work-flow"]["source"]["url"] == "https://git.example/me/work-flow.git"
+
+    def test_copies_the_work_flow_runtime_and_keeps_the_check_script_executable(self) -> None:
+        self.run_files()
+
+        assert (self.dest / ".claude/work-flow/lib/work_flow/bootstrap.py").is_file()
+        assert (self.dest / "scripts" / "check.sh").stat().st_mode & 0o100
+        assert "\r\n" not in self.text("Makefile")
+
+    def test_xdist_and_unit_test_limit(self) -> None:
+        self.run_files()
+
+        assert '"-n", "8"' in self.text("pyproject.toml")
+        assert "tests.timing" in self.text("tests/conftest.py")
+        assert (self.dest / "tests" / "timing.py").is_file()
+
+    def test_never_overwrites_and_lists_what_it_skipped(self) -> None:
+        self.dest.mkdir(parents=True)
+        (self.dest / "Makefile").write_text("mine\n", encoding="utf-8")
+
+        out = self.run_files()
+
+        assert self.text("Makefile") == "mine\n"
+        assert "skipped (exists): Makefile" in out
+
+    def test_backlog_dod_is_added_once(self) -> None:
+        config = self.dest / "backlog" / "config.yml"
+        config.parent.mkdir(parents=True)
+        config.write_text('project_name: "x"\n', encoding="utf-8")
+
+        assert scaffold.main(["backlog-dod", str(self.dest)]) == 0
+        assert scaffold.main(["backlog-dod", str(self.dest)]) == 0
+
+        text = config.read_text(encoding="utf-8")
+        assert text.count("definition_of_done:") == 1
+        assert '"make check passes"' in text
+
+    def test_backlog_dod_without_backlog_fails(self) -> None:
+        with redirect_stdout(io.StringIO()):
+            assert scaffold.main(["backlog-dod", str(self.dest)]) == 1
+
+
+if __name__ == "__main__":
+    unittest.main()
