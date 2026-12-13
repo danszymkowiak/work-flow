@@ -1,10 +1,10 @@
 ---
 id: TASK-19
 title: Trial the skills on the sample repo
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-12 10:34'
-updated_date: '2026-12-13 06:29'
+updated_date: '2026-12-13 06:36'
 labels: []
 milestone: m-3
 dependencies:
@@ -46,3 +46,9 @@ Run each Phase 4 skill once on a fresh copy of examples/sample_repo and record a
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-13 (endlesstask): not started; waits on TASK-39 (whether to run nested headless Claude sessions, which cost usage, and which skills the user runs by hand). Ready to go: examples/fresh_sample.sh makes the copy; the sample's TASK-3 is planted for the backlog lint, and AC 3 still needs a planted untested branch in the sample's src for mutants.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Dropped at the user's request (2026-12-13, inbox TASK-39): no separate trial run; the user installs the plugin and edits the skills as they use them. Acceptance criteria left unchecked on purpose.
+<!-- SECTION:FINAL_SUMMARY:END -->

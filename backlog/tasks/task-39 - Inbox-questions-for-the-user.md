@@ -1,10 +1,10 @@
 ---
 id: TASK-39
 title: 'Inbox: questions for the user'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-13 06:24'
-updated_date: '2026-12-13 06:29'
+updated_date: '2026-12-13 06:36'
 labels:
   - inbox
 dependencies: []
@@ -36,5 +36,10 @@ TASK-30: merging the scaffold skill's templates with templates/ gives two check 
 created: 2026-12-13 06:29
 ---
 TASK-19: trialling the skills means running each one in a real Claude Code session with the plugin loaded, on a fresh copy of examples/sample_repo. From this run that means nested headless sessions (claude -p --plugin-dir plugins/work-flow), which spend paid usage, and endlesstask alone works through several tasks. Options: (a) I run mutants and endlesstask headless in a scratch copy, with a turn and budget cap you set, and you run write-task, brainteam, debrief and simplify yourself, since they ask the user questions, then paste a line each; (b) I run all six headless, with the interactive skills told to state assumptions instead of asking; (c) you run all six. I recommend (a): mutants and endlesstask are built to run unattended, and the other four only show their real behaviour with a person answering. Also: debrief writes to the sample copy's auto memory under ~/.claude/projects; is that fine for a throwaway copy?
+---
+
+created: 2026-12-13 06:36
+---
+Answer (user, 2026-12-13): TASK-30: both recommendations are fine (Makefile is the single check entry with check.sh as a thin wrapper; Bitbucket repos get a whole bitbucket-pipelines.yml). TASK-19: not needed; the user will install the plugin and edit the skills as they use them.
 ---
 <!-- COMMENTS:END -->
