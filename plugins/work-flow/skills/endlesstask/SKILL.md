@@ -47,24 +47,53 @@ The run leans on what the work-flow plugin provides instead of prose rules:
    waits until later, follow **Answer: later** below and go to 1.
 3. `backlog task edit <id> -s "In Progress"`. If the notes hold no `Base:` line yet, record
    where the task starts, so it survives summarization and a resume after a block:
-   `backlog task edit <id> --append-notes "Base: $(git rev-parse HEAD)"`.
-4. Do the work under the project's own rules (CLAUDE.md, its checks) and the test-first rules
-   of `work-flow:test-driven-development`.
-5. Verify: run the tests and checks the task and the project name. Then give the diff and the
-   acceptance criteria to the `work-flow:reviewer` agent and fix what it finds that holds up.
-   The reviewer cannot run git. Diff from the task's `Base:` note, not `HEAD` (a resumed task
-   may already have a partial commit): paste the output of `git diff <base>` and
-   `git status --short` (it lists untracked files) into the prompt, or save it to a scratch
-   file and pass its absolute path. When the reviewer says it needs history, pass the output
-   of `git show <rev>:<path>` or `git log -p -- <path>` and have it review again.
-   Check off each criterion that is met (`--check-ac <n>`).
-6. Done: `--final-summary`, `-s Done`. If the task settled a significant decision, write the
-   ADR now (never earlier). Then a local commit in the project's commit style. If the
-   `stop-check` hook blocks, the work is not done: fix it, or block the task. Go to 1.
+   `backlog task edit <id> --append-notes "Base: $(git rev-parse HEAD)"`. If the notes name a
+   stash (`wip TASK-<n>`), find it in `git stash list` and `git stash pop stash@{<k>}` before
+   handing the task over.
+4. Hand the task to a subagent (the Agent tool), so this context holds reports, not the work.
+   Run them one at a time: tasks share the working tree. Brief it with a standing brief file
+   in the scratchpad, written once per run; note its path in the run's first task's notes,
+   and rewrite it if it is lost. Add a few lines per task: what recent commits changed in the
+   same files, known gotchas. The brief holds:
+   - the task id, to read with `backlog task view <id> --plain`, then CLAUDE.md and the
+     decisions it points to;
+   - do the work test first, under the project's rules and `work-flow:test-driven-development`
+     (the path of its SKILL.md), and run the checks the task and the project name;
+   - do not commit, push, change the status, check off criteria, write the final summary or
+     ADRs, or edit other tasks; do not weaken tests, and explain any test change;
+   - never AskUserQuestion: a question comes back as a blocked report;
+   - list work outside the task instead of doing it;
+   - the conditions of **When a task is blocked**, not its numbered steps: if one holds, stop,
+     leave the working tree as it is and return the question in the inbox form.
 
-Work found along the way that is outside the task becomes a new task through
-`work-flow:write-task`, after reviewing the open tasks: close, or check off the criteria of,
-open tasks the work already covers. The current task stays in its scope.
+   The subagent returns: `STATUS: done | blocked` (the same failure after 3 different
+   approaches is blocked too, with a question); the files changed and why; each criterion
+   with the command that shows it; the check results; tests changed, with reasons; if
+   blocked, the inbox question and what was tried; work found outside the task. On a blocked
+   report, this session follows **When a task is blocked** from its step 1. Subagents cannot
+   start agents, so the reviewer, `work-flow:brainteam` and `work-flow:write-task` stay with
+   this session. Without an agent tool, do the work inline under the same rules.
+5. Verify: rerun the checks yourself. The `stop-check` hook does not gate a subagent and its
+   report can be stale, so this rerun is the gate. Then give the diff and the acceptance
+   criteria to the `work-flow:reviewer` agent. The reviewer cannot run git. Diff from the
+   task's `Base:` note, not `HEAD` (a resumed task may already have a partial commit): paste
+   the output of `git diff <base>` and `git status --short` (it lists untracked files) into
+   the prompt, or save it to a scratch file and pass its absolute path. When the reviewer
+   says it needs history, pass the output of `git show <rev>:<path>` or
+   `git log -p -- <path>` and have it review again. Send the findings that hold up back to
+   the same subagent (`SendMessage` resumes it with its context); without `SendMessage`,
+   start a new subagent with the findings and the diff. Fix only trivial ones yourself. A
+   blocked reply goes to **When a task is blocked**. After the fixes, rerun the checks and
+   review again, once. Check off each criterion that is met (`--check-ac <n>`).
+6. This session, not the subagent: `--final-summary`, `-s Done`. If the task settled a
+   significant decision, write the ADR now (never earlier). Then a local commit in the
+   project's commit style. If the `stop-check` hook blocks, the work is not done: fix it, or
+   block the task. Go to 1.
+
+Work found along the way that is outside the task (yours, or listed in a subagent's report)
+becomes a new task through `work-flow:write-task`, after reviewing the open tasks: close, or
+check off the criteria of, open tasks the work already covers. The current task stays in
+its scope.
 
 ## When a task is blocked
 A task is blocked when any of these hold:
@@ -84,7 +113,8 @@ Then, in this order:
    Options: <a>, <b>. I recommend <a> because <reason>."`. On a backlog version without
    `--comment` (not in `backlog task edit --help`), use `--append-notes` with the same text.
 3. Save the unfinished work. Green and complete in itself: commit it. Otherwise
-   `git stash push -m "wip TASK-<n>"`.
+   `git stash push -u -m "wip TASK-<n>"` (`-u`: untracked files must not leak into the next
+   task).
 4. Note on the task what is done, what was tried and where the work is (`--append-notes`).
 5. Make the task wait on the inbox. `--dep` *replaces* the dependencies, so read the
    existing ones first (`backlog task view <id> --json`, `.task.dependencies`) and pass them

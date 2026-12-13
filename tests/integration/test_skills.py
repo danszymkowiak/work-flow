@@ -394,3 +394,97 @@ def test_tdd_one_second_rule_names_free_text_generation_and_its_remedy() -> None
     assert "pregenerated table" in rule
     for tricky in ("dots", "spaces", "non-ASCII", "placeholders"):
         assert tricky in rule, tricky
+
+
+def forbids(text: str, action: str) -> bool:
+    """Some clause of the text puts the action under "do not" or "never"."""
+    return re.search(rf"\b(?:do not|never)\b[^.;:]*\b{re.escape(action)}\b", text) is not None
+
+
+def endlesstask_brief() -> tuple[str, str, str]:
+    work = skill_step("endlesstask", "The loop", 4)
+    brief = work.split("The brief holds:", 1)[1].split("The subagent returns:", 1)[0]
+    back = work.split("The subagent returns:", 1)[1]
+    return work, brief, back
+
+
+def test_endlesstask_hands_each_task_to_a_subagent_with_a_brief() -> None:
+    work, brief, back = endlesstask_brief()
+
+    assert re.search(r"\bHand the task to a subagent\b", work)
+    assert "one at a time: tasks share the working tree" in work
+    assert "standing brief file in the scratchpad" in work
+    assert re.search(
+        r"note its path in the run's first task's notes, and rewrite it if it is lost", work
+    )
+    assert "recent commits changed in the same files" in work
+    for item in ("the task id", "CLAUDE.md", "`work-flow:test-driven-development`"):
+        assert item in brief, item
+    for action in (
+        "commit",
+        "push",
+        "change the status",
+        "check off criteria",
+        "write the final summary",
+        "edit other tasks",
+        "weaken tests",
+        "AskUserQuestion",
+    ):
+        assert forbids(brief, action), action
+    assert "explain any test change" in brief
+    assert "a question comes back as a blocked report" in brief
+    assert re.search(r"conditions of \*\*When a task is blocked\*\*, not its numbered steps", brief)
+    assert "leave the working tree as it is" in brief
+    assert "inbox form" in brief
+    for handed_back in ("reviewer", "--comment", "stash", "brainteam"):
+        assert handed_back not in brief, handed_back
+    assert "`STATUS: done | blocked`" in back
+    assert "failed" not in back
+    assert re.search(r"3 different approaches is blocked too, with a question", back)
+    for item in (
+        "the files changed and why",
+        "each criterion with the command that shows it",
+        "the check results",
+        "tests changed, with reasons",
+        "if blocked, the inbox question and what was tried",
+        "work found outside the task",
+    ):
+        assert item in back, item
+
+
+def test_endlesstask_keeps_review_check_off_done_and_commit_with_the_main_session() -> None:
+    work, _, back = endlesstask_brief()
+    verify = skill_step("endlesstask", "The loop", 5)
+    done = skill_step("endlesstask", "The loop", 6)
+
+    assert "Subagents cannot start agents" in work
+    assert re.search(r"\breviewer[^.]*stay with this session", work)
+    assert re.search(
+        r"On a blocked report, this session follows \*\*When a task is blocked\*\* from its step 1",
+        back,
+    )
+    assert re.search(r"Without an agent tool[^.]*\binline\b", work)
+    assert "rerun the checks yourself" in verify
+    assert re.search(
+        r"`stop-check` hook does not gate a subagent[^.]*this rerun is the gate", verify
+    )
+    assert re.search(r"back to the same subagent \(`SendMessage`", verify)
+    assert re.search(
+        r"without `SendMessage`, start a new subagent with the findings and the diff", verify
+    )
+    assert "blocked reply goes to **When a task is blocked**" in verify
+    assert re.search(r"After the fixes, rerun the checks and review again, once", verify)
+    assert "`--check-ac <n>`" in verify
+    assert done.startswith("This session, not the subagent:")
+    assert "`-s Done`" in done
+    assert "local commit" in done
+
+
+def test_endlesstask_stashes_untracked_files_and_pops_the_stash_on_resume() -> None:
+    save = skill_step("endlesstask", "When a task is blocked", 3)
+    start = skill_step("endlesstask", "The loop", 3)
+
+    assert '`git stash push -u -m "wip TASK-<n>"`' in save
+    assert re.search(
+        r"If the notes name a stash[^.]*`git stash pop[^.]*before handing the task over", start
+    )
