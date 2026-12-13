@@ -54,7 +54,8 @@ Get these from the user if they have not given them:
    the sandbox off, delete each listed path if it is an empty file (the sandbox can leave one
    behind) and rerun the same command, which writes only what is missing.
 4. **Dev dependencies,** with uv so versions are current and `uv.lock` is written:
-   `uv add --dev hypothesis import-linter mypy pre-commit pytest pytest-cov pytest-xdist ruff vulture semgrep deptry xenon`,
+   `uv add --dev hypothesis import-linter mypy pre-commit pytest pytest-cov pytest-xdist ruff vulture semgrep deptry xenon cosmic-ray`
+   (cosmic-ray is for `/work-flow:mutants`),
    plus `diff-cover` for Bitbucket.
 5. **Backlog with its MCP server:** `backlog init NAME --defaults --integration-mode mcp`
    (the MCP mode cannot be combined with `--agent-instructions`). The scaffolded `.mcp.json`

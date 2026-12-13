@@ -1,9 +1,10 @@
 ---
 id: TASK-46
 title: Scaffold fixes from the personal-finances trial
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-13 09:11'
+updated_date: '2026-12-13 10:08'
 labels: []
 milestone: m-6
 dependencies: []
@@ -18,7 +19,7 @@ The personal-finances test bed found five scaffold defects that leave a generate
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every subtask of this task is Done (backlog task list -p <this id> --plain)
+- [x] #1 Every subtask of this task is Done (backlog task list -p <this id> --plain)
 <!-- AC:END -->
 
 ## Definition of Done
@@ -27,3 +28,9 @@ The personal-finances test bed found five scaffold defects that leave a generate
 - [ ] #2 claude plugin validate . passes (once the plugin manifests exist)
 - [ ] #3 No firm-specific content (boundary rules in docs/vision.md)
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+All five subtasks from the personal-finances trial done: 46.1 gitignore keeps the runtime, 46.2 .semgrepignore, 46.3 core-is-pure contract, 46.4 plugin follows its semgrep rules, 46.5 cosmic-ray as a dev dependency.
+<!-- SECTION:FINAL_SUMMARY:END -->

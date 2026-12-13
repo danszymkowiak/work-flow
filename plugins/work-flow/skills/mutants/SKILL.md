@@ -51,7 +51,8 @@ Edit it only through `survivors.py`, so the keys stay right.
    `git diff --name-only --diff-filter=d <start>..HEAD -- '*.py'`, then drop paths under
    `tests/` and files named `test_*.py`, `*_test.py` or `conftest.py`. If none are left, go
    to step 6.
-3. **Run cosmic-ray.** Add it if `uv run cosmic-ray --version` fails: `uv add --dev cosmic-ray`.
+3. **Run cosmic-ray.** Setup installs it as a dev dependency; only if `uv run cosmic-ray --version`
+   fails (a project not set up by work-flow), add it: `uv add --dev cosmic-ray`.
    The unit tests must pass first (`uv run pytest -m "not integration"`). Then, in a temporary
    folder outside the repository (`mktemp -d`), write `cosmic-ray.toml`:
 

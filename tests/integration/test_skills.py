@@ -153,10 +153,14 @@ def setup_section(text: str, heading: str) -> str:
     return text.split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]
 
 
-def setup_step(heading: str, number: int) -> str:
-    text = (SKILLS / "setup" / "SKILL.md").read_text(encoding="utf-8")
+def skill_step(skill: str, heading: str, number: int) -> str:
+    text = (SKILLS / skill / "SKILL.md").read_text(encoding="utf-8")
     steps = setup_section(text, heading)
     return " ".join(steps.split(f"\n{number}. ", 1)[1].split(f"\n{number + 1}. ", 1)[0].split())
+
+
+def setup_step(heading: str, number: int) -> str:
+    return skill_step("setup", heading, number)
 
 
 def says_sandbox_off(step: str, *commands: str) -> bool:
@@ -215,3 +219,24 @@ def test_setup_existing_repository_covers_readme_and_gitignore() -> None:
     assert gitignore.startswith("**`.gitignore`:**")
     assert "keep the repository's" in gitignore
     assert "`<skill dir>/templates/gitignore` it lacks" in gitignore
+
+
+def test_setup_installs_cosmic_ray_with_the_dev_dependencies() -> None:
+    dev = setup_step("New repository", 4)
+
+    assert dev.startswith("**Dev dependencies,**")
+    adds = re.findall(r"`uv add --dev ([^`]*)`", dev)
+    assert len(adds) == 1, adds
+    assert "cosmic-ray" in adds[0].split()
+
+
+def test_mutants_adds_cosmic_ray_only_as_a_fallback() -> None:
+    run = skill_step("mutants", "Steps", 3)
+
+    assert run.startswith("**Run cosmic-ray.**")
+    first = re.split(r"\.\s", run.removeprefix("**Run cosmic-ray.**"), maxsplit=1)[0]
+    assert first.lstrip().startswith("Setup installs it as a dev dependency")
+    assert "`uv run cosmic-ray --version` fails" in first
+    assert "`uv add --dev cosmic-ray`" in first
+    assert first.index("fails") < first.index("`uv add --dev cosmic-ray`")
+    assert run.count("uv add") == 1
