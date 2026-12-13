@@ -11,7 +11,16 @@ pytestmark = pytest.mark.integration
 
 SKILLS = Path(__file__).resolve().parents[2] / "plugins/work-flow/skills"
 VENDORED = ["brainstorming", "writing-plans", "test-driven-development", "executing-plans"]
-MANUAL_ONLY = ["hello", "simplify", "mutants", "endlesstask", "inbox", "setup", *VENDORED]
+MANUAL_ONLY = [
+    "hello",
+    "simplify",
+    "mutants",
+    "endlesstask",
+    "inbox",
+    "setup",
+    "tidyup",
+    *VENDORED,
+]
 MODEL_INVOCABLE = ["write-task", "brainteam", "debrief"]
 
 
@@ -692,3 +701,155 @@ def test_inbox_checks_the_waiting_tasks_before_it_marks_the_inbox_done() -> None
     assert states(close, "every question has an answer")
     assert states(close, "every task waiting on it becomes ready for the next endlesstask run")
     assert forbids(close, "mark it Done")
+
+
+def tidyup_step(number: int) -> str:
+    return skill_step("tidyup", "Steps", number)
+
+
+def test_tidyup_covers_each_area_in_order_and_ends_with_mutants() -> None:
+    steps = setup_section((SKILLS / "tidyup" / "SKILL.md").read_text(encoding="utf-8"), "Steps")
+    leads = re.findall(r"^\d+\. (\*\*[^*]+\*\*)", steps, re.MULTILINE)
+
+    assert leads == [
+        "**Main branch.**",
+        "**Stray files.**",
+        "**Merged branches.**",
+        "**Stale worktrees.**",
+        "**Confirm.**",
+        "**Remove.**",
+        "**Backlog.**",
+        "**Mutants.**",
+    ]
+    assert "`git ls-files --others --exclude-standard`" in tidyup_step(2)
+    assert "`git branch --merged <main>`" in tidyup_step(3)
+    assert "`git worktree list --porcelain`" in tidyup_step(4)
+    mutants = tidyup_step(8)
+    assert "work-flow:mutants" in mutants
+    assert "`skills/mutants/`" in mutants
+    assert states(mutants, "read its SKILL.md")
+    assert "cannot invoke it" in mutants
+
+
+def test_tidyup_leaves_nested_worktrees_and_repositories_out_of_the_stray_files() -> None:
+    stray = tidyup_step(2)
+
+    assert re.search(r"every path at or under a worktree path from `git worktree list", stray)
+    assert re.search(r"every path at or under a folder holding its own `\.git`", stray)
+    assert "`rm -r <path>` only for a directory the user said yes to by itself" in tidyup_step(6)
+
+
+def test_tidyup_defaults_stray_files_to_leave_and_never_deletes_secrets() -> None:
+    stray = tidyup_step(2)
+    confirm = tidyup_step(5)
+
+    assert "delete, ignore or leave" in stray
+    assert states(stray, "**leave** is the default")
+    assert "Deleting cannot be undone" in stray
+    assert "size and age" in stray
+    secret = next(s for s in sentences(stray) if "`.env*`" in s)
+    for pattern in ("`*.pem`", "`*.key`", "`*credential*`", "`*secret*`"):
+        assert pattern in secret, pattern
+    assert forbids(secret, "delete")
+    assert "deleting cannot be undone" in confirm
+    assert "each question in its own call" in confirm
+    assert "the stray files: which to delete" in confirm
+
+
+def test_tidyup_ignores_local_files_in_the_clone_and_tool_output_in_gitignore() -> None:
+    remove = tidyup_step(6)
+
+    assert re.search(r"`\.git/info/exclude` when only this clone has it", remove)
+    assert re.search(r"`\.gitignore` only when it is tool output every clone produces", remove)
+
+
+def test_tidyup_counts_ignored_files_other_than_caches_as_worktree_changes() -> None:
+    worktrees = tidyup_step(4)
+
+    assert "`git -C <path> status --porcelain --ignored`" in worktrees
+    lost = next(s for s in sentences(worktrees) if "Any other ignored file" in s)
+    assert "would be lost" in lost
+    assert "counts as one with changes" in lost
+
+
+def test_tidyup_prunes_only_after_a_dry_run_lists_only_the_approved_paths() -> None:
+    remove = tidyup_step(6)
+    worktrees = tidyup_step(4)
+
+    assert remove.index("`git worktree prune --dry-run`") < remove.index("`git worktree prune`")
+    assert "lists the approved paths and nothing else" in remove
+    assert "for each approved path only" in remove
+    assert states(worktrees, "A detached worktree is kept, and so is a locked one, even when")
+    assert "kept even when its folder is gone" in remove
+
+
+def test_tidyup_brings_the_backlog_up_to_date_from_the_open_tasks_only() -> None:
+    backlog = tidyup_step(7)
+
+    assert "`backlog task list --exclude-status Done --plain`" in backlog
+    assert forbids(backlog, "archived")
+    assert "overlapping" in backlog
+    assert "A commit subject alone is not evidence." in backlog
+    yes = backlog.index("wait for the user's yes before any of them")
+    check = backlog.index(
+        '`backlog task edit <id> --check-ac <n> --append-notes "AC #<n>: <evidence>"`'
+    )
+    close = re.search(r"`backlog task edit <id> --final-summary [^`]*-s Done`", backlog)
+    assert close is not None
+    assert yes < check
+    assert yes < close.start()
+    assert states(backlog, "List the check-offs, each with its evidence")
+
+
+def test_tidyup_never_removes_a_worktree_a_mutants_run_is_using() -> None:
+    worktrees = tidyup_step(4)
+    mutants = skill_step("mutants", "Steps", 3)
+
+    assert "`git worktree add --detach <tmp>/wt HEAD`" in mutants
+    assert "`<tmp>/wt`" in worktrees
+    assert forbids(worktrees, "propose a detached worktree")
+
+
+def test_tidyup_lists_every_removal_and_waits_for_the_yes() -> None:
+    confirm = tidyup_step(5)
+    remove = tidyup_step(6)
+
+    assert states(confirm, "every removal")
+    assert asks_or_waits(confirm)
+    assert forbids(remove, "remove anything the user did not say yes to")
+    assert asks_or_waits(tidyup_step(2)) == []
+    assert asks_or_waits(tidyup_step(3)) == []
+    assert asks_or_waits(tidyup_step(4)) == []
+
+
+def test_tidyup_asks_about_each_unmerged_branch_and_changed_worktree_on_its_own() -> None:
+    branches = tidyup_step(3)
+    confirm = tidyup_step(5)
+
+    assert "AskUserQuestion, each question in its own call" in confirm
+    assert "each unmerged branch, one call per branch" in confirm
+    assert "each worktree with changes, one call per worktree" in confirm
+    gone = next(s for s in sentences(branches) if "`[gone]`" in s)
+    assert "list it apart, as unmerged" in gone
+    assert "Leave out `<main>`, the current branch and every branch an open task mentions" in (
+        branches
+    )
+
+
+def test_tidyup_keeps_unmerged_work_without_an_explicit_yes() -> None:
+    branches = tidyup_step(3)
+    worktrees = tidyup_step(4)
+    remove = tidyup_step(6)
+
+    assert forbids(branches, "unmerged branch")
+    assert forbids(worktrees, "worktree with changes")
+    assert "`git branch -d <branch>`" in remove
+    for forced in ("`git branch -D <branch>`", "`git worktree remove --force <path>`"):
+        found = [s for s in sentences(remove) if forced in s]
+        assert found, forced
+        assert all(re.search(r"\bonly\b", s) and not NEGATION.search(s) for s in found), found
+        assert any("explicit yes" in s for s in found), forced
+    refuses = next(s for s in sentences(remove) if "If `-d` refuses" in s)
+    assert "keep the branch" in refuses
+    assert forbids(refuses, "fall back")
+    assert says_sandbox_off(remove, "`git worktree remove <path>`", "`git worktree prune`")
