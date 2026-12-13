@@ -4,7 +4,7 @@ title: 'Inbox: questions for the user'
 status: To Do
 assignee: []
 created_date: '2026-12-13 09:48'
-updated_date: '2026-12-13 12:02'
+updated_date: '2026-12-13 12:13'
 labels:
   - inbox
 dependencies: []
@@ -40,5 +40,10 @@ TASK-46.3 (done, FYI plus a question): the scaffold's core-is-pure contract now 
 created: 2026-12-13 12:02
 ---
 TASK-56: criterion #3 asks for a trial of /work-flow:endlesstask on examples/sample_repo with two ready tasks (one subagent per task, each diff reviewed from the main session, one commit per task). Options: (a) count the run of 2026-12-13 on this repo, which did exactly that over 20+ tasks (commits b3b21f8 to bdc8b5d), (b) run a separate sample_repo trial. I recommend (a) because it exercised every part #3 checks on real tasks, at greater length than two sample tasks; the written-up procedure in SKILL.md came from it.
+---
+
+created: 2026-12-13 12:13
+---
+TASK-50: criterion #4 is a trial of /work-flow:inbox with AskUserQuestion (two separate questions, answers recorded, inbox Done), which needs you. Options: (a) run /work-flow:inbox on this inbox (TASK-58) as the trial, (b) a sample_repo copy with two planted questions. I recommend (a) because these questions need answers anyway; it then answers this very question last (say the trial counts if it worked).
 ---
 <!-- COMMENTS:END -->

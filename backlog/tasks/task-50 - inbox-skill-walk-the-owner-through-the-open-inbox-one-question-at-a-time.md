@@ -1,7 +1,7 @@
 ---
 id: TASK-50
 title: 'inbox skill: walk the owner through the open inbox one question at a time'
-status: In Progress
+status: To Do
 assignee: []
 created_date: '2026-12-13 09:11'
 updated_date: '2026-12-13 12:13'
@@ -9,6 +9,7 @@ labels: []
 milestone: m-6
 dependencies:
   - TASK-49
+  - TASK-58
 ordinal: 55000
 ---
 
