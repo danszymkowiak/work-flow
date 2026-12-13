@@ -1,4 +1,4 @@
-"""Test guard: find what the unpushed changes did to existing tests (ADRs 0014 to 0020).
+"""Test guard: find what the unpushed changes did to existing tests (ADRs 0014 to 0021).
 
 Reads ``git log -p`` of the unpushed commits and ``git diff`` of the working tree. Removing a
 test line, adding a skip or deleting a test file is a finding; adding tests never is, even with a
@@ -15,6 +15,12 @@ A ``test_*.py`` or ``*_test.py`` file outside a ``tests/`` folder that holds no 
 this module) is not a test file, unless the changes add or remove a test in it. A test is a
 ``def test*``, a ``class Test*`` or an assigned ``Test*`` name; tests collected under other
 names (custom ``python_functions`` or ``python_classes``) are not detected.
+
+A finding with a reason in ``REASONS_PATH`` (``<finding key> <reason>`` per line) does not block
+the stop; the push still asks the user, showing the reason under the finding. Only entries new
+since the guard's base count, so a reason given on an earlier branch never clears a later change.
+A key is path, kind and text: identical removed lines in one file share one key, and one reason
+covers them all.
 """
 
 import ast
@@ -22,12 +28,15 @@ import codecs
 import hashlib
 import re
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import PurePosixPath
 
 _CONFIG_NAMES = ("pyproject.toml", "pytest.ini", "setup.cfg", "tox.ini")
 CHECK_SCRIPT = "scripts/check.sh"
+# Reasons for justified changes to tests, one ``<finding key> <reason>`` line each; committed.
+REASONS_PATH = ".work-flow/test-reasons"
 # ``top``: relative to the repository root, wherever git runs from.
 PATHSPECS = (
     *(f":(top,glob)**/{p}" for p in ("tests/**", "test_*.py", "*_test.py", "conftest.py")),
@@ -53,6 +62,7 @@ _HEADER = re.compile(r"(?:async\s+)?(?:def|class)\s.*:$")
 _DOC_LINE = re.compile(r"""[rRuU]?("{3}|'{3})(?:(?!\1).)*\1$""")
 _DOC_OPEN = re.compile(r"""[rRuU]?("{3}|'{3})(?:(?!\1).)*$""")
 _QUOTES = ('"""', "'''")
+_KEY = re.compile(r"[0-9a-f]{64}")
 _CONFIG = re.compile(r"addopts|deselect|(?:^|[\s'\"])-k\b|fail_under|collect_ignore|skip")
 
 
@@ -467,51 +477,105 @@ def review(log: str, worktree: str, without_tests: frozenset[str] = frozenset())
     return Review(tuple(f for f, n in pending.items() if n > 0), tuple(flags))
 
 
-def _listing(findings: tuple[Finding, ...]) -> str:
-    """One line per finding; a deleted file is one line, not one per removed line."""
+def _entries(text: str) -> dict[str, str]:
+    """Read ``<finding key> <reason>`` lines; any other line (a ``#`` comment) is skipped."""
+    entries: dict[str, str] = {}
+    for line in text.splitlines():
+        key, _, reason = line.strip().partition(" ")
+        if _KEY.fullmatch(key):
+            entries[key] = reason.strip()
+    return entries
+
+
+def parse_reasons(text: str, *, base: str = "") -> dict[str, str]:
+    """Return the reasons in ``text`` whose key is not in ``base``, the file at the guard's base.
+
+    A line without a reason, or whose first word is not a finding key, gives none.
+    """
+    old = _entries(base)
+    return {key: reason for key, reason in _entries(text).items() if reason and key not in old}
+
+
+def _reasons(findings: tuple[Finding, ...], reasons: Mapping[str, str]) -> dict[Finding, str]:
+    """Match each finding to its reason; a deleted file's reason covers its removed lines."""
+    matched: dict[Finding, str] = {}
+    for f in findings:
+        reason = reasons.get(f.key)
+        if reason is None and f.kind is Kind.REMOVED:
+            deleted = Finding(f.path, Kind.DELETED, "")
+            reason = reasons.get(deleted.key) if deleted in findings else None
+        if reason is not None:
+            matched[f] = reason
+    return matched
+
+
+def _shown(findings: tuple[Finding, ...]) -> list[Finding]:
+    """Pick the findings to list: a deleted file is one line, not one per removed line."""
     deleted = {f.path for f in findings if f.kind is Kind.DELETED}
-    shown = (f for f in findings if f.kind is not Kind.REMOVED or f.path not in deleted)
-    return "\n".join(f"  {f}" for f in shown)
+    return [f for f in findings if f.kind is not Kind.REMOVED or f.path not in deleted]
 
 
-def _notice_key(shown: tuple[Finding, ...]) -> str:
-    """Return the identity of one listing, so the same notice is shown only once.
+def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] | None = None) -> str:
+    """One line per finding, each followed by its reason when it has one."""
+    reasons = reasons or {}
+    return "\n".join(
+        f"  {f}" + (f"\n    reason: {reasons[f]}" if f in reasons else "") for f in _shown(findings)
+    )
+
+
+def _notice_key(shown: tuple[Finding, ...], reasons: Mapping[Finding, str]) -> str:
+    """Return the identity of one listing with its reasons, so a notice is shown only once.
 
     Like finding keys, notice keys never expire: the reported file only grows, and a set
     shown once on a branch stays silent even if it comes back later. Accepted, as it is small.
     """
-    keys = "\0".join(sorted(f.key for f in shown))
+    keys = "\0".join(sorted(f.key + (f"\1{reasons[f]}" if f in reasons else "") for f in shown))
     return hashlib.sha256(f"notice\0{keys}".encode()).hexdigest()
 
 
-def on_stop(found: Review, *, reported: frozenset[str]) -> tuple[Verdict, frozenset[str]]:
+def on_stop(
+    found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] | None = None
+) -> tuple[Verdict, frozenset[str]]:
     """Block once on findings not yet reported; return the verdict and the keys to record.
 
     Each finding blocks at most once, so a stop that follows a blocked stop is still judged:
-    it cannot loop, and a test weakened while fixing the last block is caught. The user's
-    notice is shown once per set of findings and flags, again only when that set changes.
+    it cannot loop, and a test weakened while fixing the last block is caught. A finding with
+    a reason (see ``parse_reasons``) does not block and is not recorded: if its reason goes
+    before it ever blocked, it blocks then. One that blocked once never blocks again, with or
+    without a reason. The user's notice is shown once per set of findings, flags and reasons,
+    again only when that set changes.
     """
-    new = tuple(f for f in found.findings if f.key not in reported)
+    explained = _reasons(found.findings, reasons or {})
+    new = tuple(f for f in found.findings if f.key not in reported and f not in explained)
     if new:
+        entries = "\n".join(f"  {f.key} <why this change is right>" for f in _shown(new))
         message = (
             "test guard: these changes weaken existing tests:\n"
             f"{_listing(new)}\n"
-            "Please restore these lines, or stop and tell the user which test you changed and why."
+            "Please restore these lines. If a change is right (test data, or a rewrite the task "
+            f"asks for), add its line to {REASONS_PATH} with your reason and commit it with the "
+            f"change; the user still approves the push:\n{entries}\n"
+            "Otherwise stop and tell the user which test you changed and why."
         )
         return Verdict(allow=False, message=message), frozenset(f.key for f in new)
     shown = found.findings + found.flags
-    if not shown or _notice_key(shown) in reported:
+    notice_key = _notice_key(shown, explained)
+    if not shown or notice_key in reported:
         return Verdict(allow=True), frozenset()
-    notice = f"test guard: changes to tests on this branch:\n{_listing(shown)}"
-    return Verdict(allow=True, notice=notice), frozenset({_notice_key(shown)})
+    notice = f"test guard: changes to tests on this branch:\n{_listing(shown, explained)}"
+    return Verdict(allow=True, notice=notice), frozenset({notice_key})
 
 
-def on_push(found: Review) -> str | None:
-    """Return why the user should approve this push, or ``None`` when nothing was found."""
+def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:
+    """Return why the user should approve this push, or ``None`` when nothing was found.
+
+    Findings with a reason still ask; the reason is listed under its finding.
+    """
     shown = found.findings + found.flags
     if not shown:
         return None
     return (
         "test guard: this push changes existing tests or their configuration:\n"
-        f"{_listing(shown)}\nApprove only if these changes are intended."
+        f"{_listing(shown, _reasons(found.findings, reasons or {}))}\n"
+        "Approve only if these changes are intended."
     )

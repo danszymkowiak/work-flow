@@ -4,7 +4,7 @@ title: Release and rollout (human steps)
 status: To Do
 assignee: []
 created_date: '2026-12-12 10:34'
-updated_date: '2026-12-13 17:01'
+updated_date: '2026-12-13 17:53'
 labels:
   - human
 milestone: m-6
@@ -25,6 +25,7 @@ dependencies:
   - TASK-64
   - TASK-65
   - TASK-66
+  - TASK-67
 type: chore
 ordinal: 27000
 ---

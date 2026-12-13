@@ -4,6 +4,7 @@ from hypothesis import strategies as st
 
 from work_flow.domain.test_guard import (
     _TEST_DEFINITION,
+    REASONS_PATH,
     Finding,
     Kind,
     Review,
@@ -11,6 +12,7 @@ from work_flow.domain.test_guard import (
     is_test_path,
     on_push,
     on_stop,
+    parse_reasons,
     review,
 )
 
@@ -227,6 +229,124 @@ def test_push_lists_a_removed_line_in_a_file_that_also_has_a_config_flag() -> No
 
 def test_push_with_nothing_found_does_not_ask() -> None:
     assert on_push(Review((), ())) is None
+
+
+def test_stop_with_a_reason_for_the_finding_shows_a_notice_instead_of_blocking() -> None:
+    reasons = parse_reasons(f"{FINDING.key} the task asked for f() to return 2\n")
+
+    verdict, record = on_stop(Review((FINDING,), ()), reported=frozenset(), reasons=reasons)
+    unexplained, _ = on_stop(Review((FINDING,), ()), reported=frozenset())
+
+    assert verdict.allow
+    assert "assert f() == 1" in (verdict.notice or "")
+    assert "the task asked for f() to return 2" in (verdict.notice or "")
+    assert FINDING.key not in record  # removing the reason later blocks again
+    assert not unexplained.allow
+
+
+def test_a_reason_clears_only_its_own_finding() -> None:
+    other = Finding("tests/test_a.py", Kind.REMOVED, "assert f() == 2")
+    elsewhere = Finding("tests/test_b.py", Kind.REMOVED, "assert f() == 1")
+    reasons = parse_reasons(f"{FINDING.key} test data, not a test\n")
+
+    for finding in (other, elsewhere):
+        verdict, _ = on_stop(Review((finding,), ()), reported=frozenset(), reasons=reasons)
+        assert not verdict.allow
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "{key}\n",
+        "{key}   \n",
+        "# {key} commented out\n",
+        "tests/test_a.py: removed: assert f() == 1 because\n",
+        "{key}x because\n",
+    ],
+)
+def test_an_empty_or_malformed_reason_does_not_clear_the_finding(text: str) -> None:
+    reasons = parse_reasons(text.format(key=FINDING.key))
+
+    verdict, _ = on_stop(Review((FINDING,), ()), reported=frozenset(), reasons=reasons)
+
+    assert not verdict.allow
+
+
+def test_the_block_message_prints_the_entry_to_add_for_each_finding() -> None:
+    verdict, _ = on_stop(Review((FINDING,), ()), reported=frozenset())
+
+    assert REASONS_PATH in (verdict.message or "")
+    assert f"{FINDING.key} " in (verdict.message or "")
+
+
+def test_a_reason_for_a_deleted_file_covers_its_removed_lines() -> None:
+    deleted = diff("tests/test_a.py", "-def test_a():", "-    assert 1", new="/dev/null")
+    found = review("", deleted)
+    key = Finding("tests/test_a.py", Kind.DELETED, "").key
+
+    verdict, _ = on_stop(found, reported=frozenset(), reasons=parse_reasons(f"{key} moved\n"))
+
+    assert verdict.allow
+
+
+def test_push_lists_each_reason_next_to_its_finding_and_still_asks() -> None:
+    other = Finding("tests/test_b.py", Kind.SKIP, "@pytest.mark.skip")
+    reasons = parse_reasons(f"{FINDING.key} the task changed f\n{other.key} flaky upstream\n")
+
+    reason = on_push(Review((FINDING, other), (FLAG,)), reasons=reasons)
+
+    assert reason is not None
+    lines = reason.splitlines()
+    first = next(i for i, line in enumerate(lines) if "assert f() == 1" in line)
+    second = next(i for i, line in enumerate(lines) if "@pytest.mark.skip" in line)
+    assert "the task changed f" in lines[first + 1]
+    assert "flaky upstream" in lines[second + 1]
+    assert "Approve only if" in reason
+
+
+def test_a_reason_already_at_the_base_does_not_clear_a_new_removal_of_the_same_line() -> None:
+    entry = f"{FINDING.key} removed on an earlier branch\n"
+
+    old, _ = on_stop(
+        Review((FINDING,), ()), reported=frozenset(), reasons=parse_reasons(entry, base=entry)
+    )
+    new, _ = on_stop(
+        Review((FINDING,), ()),
+        reported=frozenset(),
+        reasons=parse_reasons(entry, base="# no reasons yet\n"),
+    )
+
+    assert not old.allow
+    assert new.allow
+
+
+def test_a_reason_given_after_the_notice_shows_one_new_notice() -> None:
+    found = Review((FINDING,), ())
+    reasons = parse_reasons(f"{FINDING.key} the task changed f\n")
+    _, first = on_stop(found, reported=frozenset())
+    _, second = on_stop(found, reported=first)
+
+    explained, third = on_stop(found, reported=first | second, reasons=reasons)
+    later, _ = on_stop(found, reported=first | second | third, reasons=reasons)
+
+    assert explained.allow
+    assert "the task changed f" in (explained.notice or "")
+    assert later.notice is None
+
+
+def test_a_finding_that_blocked_once_does_not_block_again_when_its_reason_goes() -> None:
+    reasons = parse_reasons(f"{FINDING.key} the task changed f\n")
+    _, first = on_stop(Review((FINDING,), ()), reported=frozenset())
+    middle, record = on_stop(Review((FINDING,), ()), reported=first, reasons=reasons)
+
+    verdict, _ = on_stop(Review((FINDING,), ()), reported=first | record)
+
+    assert middle.allow
+    assert verdict.allow
+
+
+def test_reasons_file_is_not_a_test_file() -> None:
+    assert not is_test_path(REASONS_PATH)
 
 
 def test_finding_keys_differ_by_text() -> None:

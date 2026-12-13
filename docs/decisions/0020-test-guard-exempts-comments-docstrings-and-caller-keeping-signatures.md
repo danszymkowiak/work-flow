@@ -1,6 +1,6 @@
 # 0020. The test guard reads one line of context and exempts comments, docstrings and caller-keeping signatures
 
-- **Status:** Accepted
+- **Status:** Superseded by [0021](0021-test-guard-reasons-file.md)
 - **Date:** 2026-12-13
 - **Source:** TASK-62; feedback from an endlesstask trial in another project, 2026-12-13
 

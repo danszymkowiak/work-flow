@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from tests.unit.domain.test_test_guard import TEST_DEFINITION_LINES
-from work_flow.domain.test_guard import TEST_DEFINITION, Kind, review
+from work_flow.domain.test_guard import REASONS_PATH, TEST_DEFINITION, Finding, Kind, review
 from work_flow.io.git import GitBranch, GitHistory
 from work_flow.io.process import find_git
 from work_flow.workflows.guard_tests import guard_push, guard_stop
@@ -104,6 +104,100 @@ def test_stop_blocks_once_and_remembers_it_in_the_git_folder(repo: Path) -> None
     assert not guard_stop(str(repo), "main", history()).allow
     assert guard_stop(str(repo), "main", history()).allow
     assert (repo / ".git" / "work-flow" / "reported").is_file()
+
+
+def reasons(repo: Path) -> Path:
+    path = repo / REASONS_PATH
+    path.parent.mkdir(exist_ok=True)
+    return path
+
+
+def test_diffs_read_the_reasons_in_the_working_tree_at_head_and_at_the_base(repo: Path) -> None:
+    git(repo, "switch", "-q", "main")
+    reasons(repo).write_text("at base\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "base reasons")
+    git(repo, "switch", "-q", "-c", "next")
+    reasons(repo).write_text("at base\ncommitted\n")
+    git(repo, "commit", "-q", "-am", "reason")
+    reasons(repo).write_text("at base\ncommitted\nworking tree\n")
+
+    diffs = history().diffs(str(repo / "tests"), "main")
+
+    assert diffs is not None
+    assert diffs.reasons.base == "at base\n"
+    assert diffs.reasons.committed == "at base\ncommitted\n"
+    assert diffs.reasons.worktree == "at base\ncommitted\nworking tree\n"
+    assert diffs.reasons.warning is None
+
+
+def test_missing_reasons_file_is_empty_without_a_warning(repo: Path) -> None:
+    diffs = history().diffs(str(repo), "main")
+
+    assert diffs is not None
+    assert (diffs.reasons.worktree, diffs.reasons.committed, diffs.reasons.base) == ("", "", "")
+    assert diffs.reasons.warning is None
+
+
+def test_symlinked_reasons_file_is_ignored_with_a_warning(repo: Path, tmp_path: Path) -> None:
+    target = tmp_path / "elsewhere"
+    target.write_text("anything\n")
+    reasons(repo).symlink_to(target)
+
+    diffs = history().diffs(str(repo), "main")
+
+    assert diffs is not None
+    assert diffs.reasons.worktree == ""
+    assert "symlink" in (diffs.reasons.warning or "")
+
+
+def test_reasons_file_in_a_symlinked_folder_is_ignored_with_a_warning(
+    repo: Path, tmp_path: Path
+) -> None:
+    folder = tmp_path / "elsewhere"
+    folder.mkdir()
+    (folder / "test-reasons").write_text("anything\n")
+    (repo / ".work-flow").symlink_to(folder)
+
+    diffs = history().diffs(str(repo), "main")
+
+    assert diffs is not None
+    assert diffs.reasons.worktree == ""
+    assert "symlink" in (diffs.reasons.warning or "")
+
+
+def test_reasons_folder_entry_that_is_a_directory_is_ignored_with_a_warning(repo: Path) -> None:
+    reasons(repo).mkdir()
+
+    diffs = history().diffs(str(repo), "main")
+
+    assert diffs is not None
+    assert diffs.reasons.worktree == ""
+    assert REASONS_PATH in (diffs.reasons.warning or "")
+
+
+def test_push_does_not_show_a_reason_only_in_the_working_tree(repo: Path) -> None:
+    (repo / "tests" / "test_a.py").write_text(TEST.replace("1", "2"))
+    git(repo, "commit", "-q", "-am", "weaken")
+    finding = Finding("tests/test_a.py", Kind.REMOVED, "assert f() == 1")
+    reasons(repo).write_text(f"{finding.key} not committed yet\n")
+
+    reason, _ = guard_push(str(repo), "main", history())
+
+    assert reason is not None
+    assert "not committed yet" not in reason
+
+
+def test_reason_committed_at_the_base_does_not_clear_a_new_removal(repo: Path) -> None:
+    finding = Finding("tests/test_a.py", Kind.REMOVED, "assert f() == 1")
+    git(repo, "switch", "-q", "main")
+    reasons(repo).write_text(f"{finding.key} an old branch removed it\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "old reason")
+    git(repo, "switch", "-q", "-c", "again")
+    (repo / "tests" / "test_a.py").write_text(TEST.replace("1", "2"))
+
+    assert not guard_stop(str(repo), "main", history()).allow
 
 
 def test_no_repository_or_git_allows_with_a_warning(tmp_path: Path) -> None:

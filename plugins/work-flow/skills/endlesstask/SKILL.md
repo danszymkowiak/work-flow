@@ -177,5 +177,5 @@ When nothing is ready:
 | A task is blocked | Block it and move on. Never stop the run for one task. |
 | Context got summarized | Re-read the task with `backlog task view`. The backlog holds the state, not the memory. |
 | Checks fail on work you call done | It is not done. Fix it, or block the task. |
-| The test guard flags a test you changed | Restore it, or block the task with the reason as the question. |
+| The test guard flags a test you changed | Restore it. If the change is right (test data, or a rewrite a criterion asks for), add the `<key> <reason>` line its block message prints to `.work-flow/test-reasons` and commit it with the change: the stop passes and the user sees the reason at push. Otherwise block the task with the reason as the question. |
 | Push | Never during the run. Pushing is an inbox question. |

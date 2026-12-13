@@ -37,4 +37,5 @@ To add one, copy the section headings from any existing ADR, take the next numbe
 | [0017](0017-test-guard-review-fixes.md) | The test guard judges every stop, and reads diffs the same way everywhere | Superseded by 0018 |
 | [0018](0018-test-guard-notice-once-skips-on-new-tests.md) | The test guard shows each notice once, and skips on new tests are no findings | Superseded by 0019 |
 | [0019](0019-test-guard-judges-test-named-files-that-hold-tests.md) | The test guard judges a test-named file only when it holds tests, and flags `collect_ignore` only in test config | Superseded by 0020 |
-| [0020](0020-test-guard-exempts-comments-docstrings-and-caller-keeping-signatures.md) | The test guard reads one line of context and exempts comments, docstrings and caller-keeping signatures | Accepted |
+| [0020](0020-test-guard-exempts-comments-docstrings-and-caller-keeping-signatures.md) | The test guard reads one line of context and exempts comments, docstrings and caller-keeping signatures | Superseded by 0021 |
+| [0021](0021-test-guard-reasons-file.md) | A reason in `.work-flow/test-reasons` lets a justified test change pass the stop check | Accepted |

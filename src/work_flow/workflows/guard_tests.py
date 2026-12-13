@@ -3,7 +3,28 @@
 from dataclasses import dataclass, replace
 from typing import Protocol
 
-from work_flow.domain.test_guard import Review, Verdict, on_push, on_stop, review
+from work_flow.domain.test_guard import (
+    Review,
+    Verdict,
+    on_push,
+    on_stop,
+    parse_reasons,
+    review,
+)
+
+
+@dataclass(frozen=True)
+class Reasons:
+    """The reasons file (``REASONS_PATH``) in the working tree, at HEAD and at the guard's base.
+
+    Each is ``""`` when the file is missing there. ``warning``: why the working tree's file was
+    not read (a symlink, a folder, unreadable); it then reads as ``""``.
+    """
+
+    worktree: str = ""
+    committed: str = ""
+    base: str = ""
+    warning: str | None = None
 
 
 @dataclass(frozen=True)
@@ -11,11 +32,13 @@ class Diffs:
     """The unpushed commits' patches (``None`` without upstream or base) and the working tree's.
 
     ``without_tests``: the files named like tests that hold no test in the working tree.
+    ``reasons``: the reasons file's versions.
     """
 
     log: str | None
     worktree: str
     without_tests: frozenset[str] = frozenset()
+    reasons: Reasons = Reasons()
 
 
 class History(Protocol):
@@ -34,22 +57,35 @@ class History(Protocol):
         ...
 
 
-def _review(project_dir: str, base: str, history: History) -> tuple[Review | None, str | None]:
+def _review(
+    project_dir: str, base: str, history: History, *, push: bool
+) -> tuple[Review | None, dict[str, str], str | None]:
+    """Review the changes; return the reasons new since the base, and any warnings.
+
+    At push the committed reasons count, at stop the working tree's (committed with the change).
+    """
     diffs = history.diffs(project_dir, base)
     if diffs is None:
-        return None, "test guard: no git repository or no commit; tests not checked"
-    warning = None
+        return None, {}, "test guard: no git repository or no commit; tests not checked"
+    # Push reads the committed file, so the working tree's warning is for the stop only.
+    warnings = [None if push else diffs.reasons.warning]
     if diffs.log is None:
-        warning = f"test guard: no upstream and no {base}; uncommitted changes only were checked"
-    return review(diffs.log or "", diffs.worktree, diffs.without_tests), warning
+        warnings.insert(
+            0, f"test guard: no upstream and no {base}; uncommitted changes only were checked"
+        )
+    files = diffs.reasons
+    reasons = parse_reasons(files.committed if push else files.worktree, base=files.base)
+    found = review(diffs.log or "", diffs.worktree, diffs.without_tests)
+    return found, reasons, "\n".join(w for w in warnings if w) or None
 
 
 def guard_stop(project_dir: str, base: str, history: History) -> Verdict:
-    """Block the first stop after a new finding; afterwards only show the findings."""
-    found, warning = _review(project_dir, base, history)
+    """Block the first stop after a new finding without a reason; otherwise show the findings."""
+    found, reasons, warning = _review(project_dir, base, history, push=False)
     if found is None:
         return Verdict(allow=True, message=warning)
-    verdict, record = on_stop(found, reported=history.reported(project_dir))
+    reported = history.reported(project_dir)
+    verdict, record = on_stop(found, reported=reported, reasons=reasons)
     if record:
         history.record(project_dir, record)
     if warning:
@@ -59,5 +95,5 @@ def guard_stop(project_dir: str, base: str, history: History) -> Verdict:
 
 def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str | None]:
     """Return why the user should approve this push (``None``: nothing found), and a warning."""
-    found, warning = _review(project_dir, base, history)
-    return (None if found is None else on_push(found)), warning
+    found, reasons, warning = _review(project_dir, base, history, push=True)
+    return (None if found is None else on_push(found, reasons=reasons)), warning

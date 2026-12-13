@@ -4,8 +4,8 @@ import subprocess
 from pathlib import Path
 
 from work_flow.domain.decision_check import PYPROJECT, Branch
-from work_flow.domain.test_guard import PATHSPECS, TEST_DEFINITION, TEST_NAMED
-from work_flow.workflows.guard_tests import Diffs
+from work_flow.domain.test_guard import PATHSPECS, REASONS_PATH, TEST_DEFINITION, TEST_NAMED
+from work_flow.workflows.guard_tests import Diffs, Reasons
 
 # Fixed prefixes and root-relative paths, whatever the user's diff config says.
 _DIFF = (
@@ -89,7 +89,39 @@ class GitHistory(_Git):
             *TEST_NAMED, ok=(0, 1),
         )  # fmt: skip
         without_tests = frozenset(p for p in (listed or "").split("\0") if p)
-        return Diffs(log, worktree, without_tests)
+        return Diffs(log, worktree, without_tests, self._reasons(project_dir, start or "HEAD"))
+
+    def _reasons(self, project_dir: str, base: str) -> Reasons:
+        """Read the reasons file in the working tree, at HEAD and at ``base``.
+
+        A version missing from a commit reads as ``""``. Without upstream or base, ``base`` is
+        HEAD, as only the working tree is checked.
+        """
+        worktree, warning = self._worktree_reasons(project_dir)
+        return Reasons(
+            worktree=worktree,
+            committed=self._run(project_dir, "show", f"HEAD:{REASONS_PATH}") or "",
+            base=self._run(project_dir, "show", f"{base}:{REASONS_PATH}") or "",
+            warning=warning,
+        )
+
+    def _worktree_reasons(self, project_dir: str) -> tuple[str, str | None]:
+        """Read the working tree's reasons file, not following a symlink; ``""`` if missing.
+
+        A symlink, a folder or an unreadable file reads as ``""`` with a warning.
+        """
+        top = self._run(project_dir, "rev-parse", "--show-toplevel")
+        if top is None:
+            return "", None
+        path = Path(top.strip()) / REASONS_PATH
+        if path.is_symlink() or path.parent.is_symlink():
+            return "", f"test guard: {REASONS_PATH} is a symlink; its reasons are ignored"
+        try:
+            return path.read_text(encoding="utf-8"), None
+        except FileNotFoundError:
+            return "", None
+        except (OSError, UnicodeDecodeError) as error:
+            return "", f"test guard: cannot read {REASONS_PATH} ({error}); its reasons are ignored"
 
     def _store(self, project_dir: str) -> Path | None:
         git_dir = self._run(project_dir, "rev-parse", "--absolute-git-dir")

@@ -9,6 +9,8 @@ from typing import Any
 
 import pytest
 
+from work_flow.domain.test_guard import REASONS_PATH, Finding, Kind
+
 pytestmark = pytest.mark.integration
 
 PLUGIN = Path(__file__).resolve().parents[2] / "plugins" / "work-flow"
@@ -115,6 +117,29 @@ def test_stop_check_allows_when_the_check_script_passes(repo: Path) -> None:
     (repo / "scripts" / "check.sh").write_text("exit 0\n")
 
     assert run_hook(only_hook("Stop"), {"hook_event_name": "Stop"}, repo).returncode == 0
+
+
+def test_stop_check_allows_a_weakened_test_with_a_reason_and_blocks_without_it(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    (repo / "scripts").mkdir()
+    (repo / "scripts" / "check.sh").write_text("exit 0\n")
+    (repo / "tests" / "test_a.py").write_text("def test_a():\n    assert True\n")
+    key = Finding("tests/test_a.py", Kind.REMOVED, "assert 1 == 1").key
+    reasons = repo / REASONS_PATH
+    reasons.parent.mkdir()
+    reasons.write_text(f"{key} the task replaced this check\n")
+    stop: dict[str, object] = {"hook_event_name": "Stop"}
+
+    explained = run_hook(only_hook("Stop"), stop, repo)
+    reasons.write_text("")
+    unexplained = run_hook(only_hook("Stop"), stop, repo)
+
+    assert explained.returncode == 0
+    assert "the task replaced this check" in explained.stdout
+    assert unexplained.returncode == 2
+    assert f"{key} " in unexplained.stderr
 
 
 def test_stop_hook_waits_longer_than_the_check_timeout() -> None:

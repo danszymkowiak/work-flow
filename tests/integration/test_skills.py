@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from tests.integration.frontmatter import frontmatter
+from work_flow.domain.test_guard import REASONS_PATH
 
 pytestmark = pytest.mark.integration
 
@@ -1000,3 +1001,11 @@ def test_tidyup_keeps_unmerged_work_without_an_explicit_yes() -> None:
     assert "keep the branch" in refuses
     assert forbids(refuses, "fall back")
     assert says_sandbox_off(remove, "`git worktree remove <path>`", "`git worktree prune`")
+
+
+def test_endlesstask_says_how_to_give_the_test_guard_a_reason() -> None:
+    rules = endlesstask_section("Rules for the whole run")
+    row = rules.split("| The test guard flags", 1)[1].split("| Push |", 1)[0]
+
+    assert f"`{REASONS_PATH}`" in row
+    assert "`<key> <reason>`" in row

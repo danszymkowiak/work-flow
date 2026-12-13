@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 
-from work_flow.workflows.guard_tests import Diffs, guard_push, guard_stop
+from work_flow.domain.test_guard import Finding, Kind
+from work_flow.workflows.guard_tests import Diffs, Reasons, guard_push, guard_stop
 
 WEAKENED = (
     "diff --git a/tests/test_a.py b/tests/test_a.py\n--- a/tests/test_a.py\n"
@@ -90,3 +91,59 @@ def test_test_named_files_without_tests_are_not_judged() -> None:
     history = FakeHistory(Diffs("", changed, without_tests=frozenset({"src/test_guard.py"})))
 
     assert guard_stop("/p", "main", history).allow
+
+
+def weakened_key() -> str:
+    return Finding("tests/test_a.py", Kind.REMOVED, "assert f() == 1").key
+
+
+def test_stop_with_a_reason_for_the_finding_does_not_block() -> None:
+    reasons = Reasons(worktree=f"{weakened_key()} the task changed f\n")
+    history = FakeHistory(Diffs(log="", worktree=WEAKENED, reasons=reasons))
+
+    verdict = guard_stop("/p", "main", history)
+
+    assert verdict.allow
+    assert "the task changed f" in (verdict.notice or "")
+
+
+def test_push_shows_the_reasons_and_still_asks() -> None:
+    reasons = Reasons(committed=f"{weakened_key()} the task changed f\n")
+    history = FakeHistory(Diffs(log=WEAKENED, worktree="", reasons=reasons))
+
+    reason, _ = guard_push("/p", "main", history)
+
+    assert "the task changed f" in (reason or "")
+
+
+def test_push_shows_only_committed_reasons_new_since_the_base() -> None:
+    entry = f"{weakened_key()} the task changed f\n"
+    uncommitted = Reasons(worktree=entry)
+    at_base = Reasons(committed=entry, base=entry)
+
+    for reasons in (uncommitted, at_base):
+        history = FakeHistory(Diffs(log=WEAKENED, worktree="", reasons=reasons))
+        reason, _ = guard_push("/p", "main", history)
+        assert reason is not None
+        assert "the task changed f" not in reason
+
+
+def test_stop_ignores_a_reason_already_at_the_base() -> None:
+    entry = f"{weakened_key()} the task changed f\n"
+    reasons = Reasons(worktree=entry, committed=entry, base=entry)
+
+    verdict = guard_stop("/p", "main", FakeHistory(Diffs("", WEAKENED, reasons=reasons)))
+
+    assert not verdict.allow
+
+
+def test_an_unreadable_reasons_file_is_a_warning_at_stop_only() -> None:
+    reasons = Reasons(warning="test guard: .work-flow/test-reasons is a symlink; reasons ignored")
+    history = FakeHistory(Diffs(log="", worktree="", reasons=reasons))
+
+    verdict = guard_stop("/p", "main", history)
+    _, warning = guard_push("/p", "main", history)
+
+    assert verdict.allow
+    assert "is a symlink" in (verdict.message or "")
+    assert warning is None  # push reads the committed file
