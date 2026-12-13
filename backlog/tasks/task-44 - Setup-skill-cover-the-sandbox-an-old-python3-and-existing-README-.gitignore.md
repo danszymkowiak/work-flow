@@ -1,7 +1,7 @@
 ---
 id: TASK-44
 title: 'Setup skill: cover the sandbox, an old python3 and existing README/.gitignore'
-status: In Progress
+status: To Do
 assignee: []
 created_date: '2026-12-13 07:19'
 updated_date: '2026-12-13 09:48'
@@ -10,6 +10,7 @@ milestone: m-6
 dependencies:
   - TASK-42
   - TASK-43
+  - TASK-58
 ordinal: 44000
 ---
 
