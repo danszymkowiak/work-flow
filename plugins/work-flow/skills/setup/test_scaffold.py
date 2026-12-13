@@ -3,6 +3,8 @@
 import io
 import json
 import os
+import shutil
+import subprocess
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -87,6 +89,25 @@ class ScaffoldTest(unittest.TestCase):
         assert (self.dest / ".claude/work-flow/lib/work_flow/wiring.py").is_file()
         assert (self.dest / "scripts" / "check.sh").stat().st_mode & 0o100
         assert "\r\n" not in self.text("Makefile")
+
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_gitignore_keeps_the_runtime_and_still_ignores_a_top_level_lib(self) -> None:
+        self.run_files()
+        # The developer's own git config (global excludes) must not decide this.
+        env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+        subprocess.run(["git", "init", "-q", str(self.dest)], check=True, env=env)  # noqa: S603, S607
+
+        def ignored(path: str) -> bool:
+            result = subprocess.run(  # noqa: S603 - fixed command in a test
+                ["git", "-C", str(self.dest), "check-ignore", "-q", path],  # noqa: S607
+                check=False,
+                env=env,
+            )
+            assert result.returncode in (0, 1), result
+            return result.returncode == 0
+
+        assert not ignored(".claude/work-flow/lib/work_flow/wiring.py")
+        assert ignored("lib/x.py")
 
     def test_xdist_and_unit_test_limit(self) -> None:
         self.run_files()

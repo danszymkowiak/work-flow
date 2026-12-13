@@ -133,6 +133,47 @@ def test_backlog_lint_without_work_flow_exits_2(sample: Path) -> None:
     assert "WORK_FLOW_LIB" in result.stderr
 
 
+@pytest.mark.skipif(
+    not (shutil.which("git") and shutil.which("make") and os.name == "posix"),
+    reason="needs git, make and a POSIX shell",
+)
+def test_a_fresh_clone_of_a_scaffolded_project_passes_backlog_lint(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The developer's own git config (signing, hooks, global excludes) must not decide this.
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    project, clone, bin_dir = tmp_path / "project", tmp_path / "clone", tmp_path / "bin"
+    args = ["--project", "p", "--description", "P.", "--author", "A", "--email", "a@x.invalid"]
+    subprocess.run(  # noqa: S603 - fixed command in a test
+        [sys.executable, str(SETUP / "scaffold.py"), "files", str(project), *args],
+        check=True,
+        capture_output=True,
+    )
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(project)]
+    subprocess.run([*git, "init", "-q"], check=True)  # noqa: S603
+    subprocess.run([*git, "add", "-A"], check=True)  # noqa: S603
+    subprocess.run([*git, "commit", "-q", "-m", "scaffold"], check=True)  # noqa: S603
+    subprocess.run(["git", "clone", "-q", str(project), str(clone)], check=True)  # noqa: S603, S607
+    # Stands in for uv, so the test needs no network: `uv run python X` runs X with this Python.
+    bin_dir.mkdir()
+    uv = bin_dir / "uv"
+    uv.write_text(f'#!/bin/sh\nshift 2\nexec "{sys.executable}" -I -S "$@"\n')
+    uv.chmod(0o755)
+    env = {k: v for k, v in os.environ.items() if k != "WORK_FLOW_LIB"}
+    env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
+
+    result = subprocess.run(  # noqa: S603
+        ["make", "-C", str(clone), "backlog-lint"],  # noqa: S607
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+
+
 def bitbucket_script() -> list[str]:
     document = yaml.safe_load((SETUP / "ci" / "bitbucket" / "bitbucket-pipelines.yml").read_text())
     [group] = document["pipelines"]["pull-requests"]["**"]

@@ -107,7 +107,9 @@ Get these from the user if they have not given them:
    template's instead and fill it in; otherwise keep it and merge in the template's sections
    it lacks (layout, development, licensing).
 5. **`.gitignore`:** keep the repository's, and add the lines of `<skill dir>/templates/gitignore`
-   it lacks.
+   it lacks. Put `!.claude/work-flow/lib/` after any `lib/` rule, and do not ignore `.claude/`
+   or `.claude/work-flow/` as a whole: git cannot re-include a file whose folder is ignored, and
+   a clone would lack the runtime.
 6. Continue from step 4 of the new repository. ADRs a repository already has keep their
    numbers; the starter ADRs that do not apply are left out.
 

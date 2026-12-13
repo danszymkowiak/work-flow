@@ -16,6 +16,8 @@ eggs/
 .eggs/
 lib/
 lib64/
+# work-flow: lib/ above also matches the vendored runtime; keep it in version control.
+!.claude/work-flow/lib/
 parts/
 sdist/
 var/
