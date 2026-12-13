@@ -31,6 +31,7 @@ To add one, copy the section headings from any existing ADR, take the next numbe
 | [0011](0011-continuous-integration-runtime-job.md) | Continuous integration with a runtime job | Accepted |
 | [0012](0012-runtime-packaging-and-hook-launcher.md) | The plugin runs a vendored copy of the package, launched from hooks | Accepted |
 | [0013](0013-work-flow-name-everywhere.md) | One name: work-flow | Accepted |
-| [0014](0014-test-guard-git-diff-at-stop-and-push.md) | The test guard reads git diffs at stop and push, not edits | Accepted |
+| [0014](0014-test-guard-git-diff-at-stop-and-push.md) | The test guard reads git diffs at stop and push, not edits | Superseded by 0017 |
 | [0015](0015-setup-skill-single-template-source.md) | The setup skill is the single template source | Accepted |
 | [0016](0016-layer-names-workflows-io-wiring.md) | Layer names: domain, workflows, io, entrypoints, wiring | Accepted |
+| [0017](0017-test-guard-review-fixes.md) | The test guard judges every stop, and reads diffs the same way everywhere | Accepted |

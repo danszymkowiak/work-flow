@@ -64,7 +64,7 @@ def test_added_skip_and_deleted_file_are_found(repo: Path) -> None:
     (repo / "tests" / "test_a.py").write_text("import pytest\n@pytest.mark.skip\n" + TEST)
     (repo / "tests" / "test_c.py").unlink()
 
-    assert sorted(kinds(repo)) == sorted([Kind.SKIP, Kind.DELETED])
+    assert {Kind.SKIP, Kind.DELETED} <= set(kinds(repo))
 
 
 def test_new_test_function_and_source_changes_are_no_finding(repo: Path) -> None:
@@ -99,8 +99,8 @@ def test_no_base_or_upstream_checks_the_working_tree_only(repo: Path) -> None:
 def test_stop_blocks_once_and_remembers_it_in_the_git_folder(repo: Path) -> None:
     (repo / "tests" / "test_a.py").write_text(TEST.replace("1", "2"))
 
-    assert not guard_stop(str(repo), "main", history(), active=False).allow
-    assert guard_stop(str(repo), "main", history(), active=False).allow
+    assert not guard_stop(str(repo), "main", history()).allow
+    assert guard_stop(str(repo), "main", history()).allow
     assert (repo / ".git" / "work-flow" / "reported").is_file()
 
 
@@ -131,3 +131,16 @@ def test_branch_reads_paths_pyproject_and_messages_since_the_merge_base(repo: Pa
 
 def test_branch_without_the_base_is_none(repo: Path) -> None:
     assert GitBranch(find_git()).branch(str(repo), "origin/nope") is None
+
+
+def test_works_from_a_subfolder_and_with_noprefix_diff_config(repo: Path) -> None:
+    (repo / "tests" / "test_a.py").write_text(TEST.replace("1", "2"))
+    git(repo, "commit", "-q", "-am", "weaken")
+    git(repo, "config", "diff.noprefix", "true")
+    git(repo, "config", "diff.relative", "true")
+
+    diffs = history().diffs(str(repo / "tests"), "main")
+
+    assert diffs is not None
+    found = review(diffs.log or "", diffs.worktree).findings
+    assert [(f.path, f.kind) for f in found] == [("tests/test_a.py", Kind.REMOVED)]

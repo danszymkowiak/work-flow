@@ -93,7 +93,10 @@ def test_added_skips_and_xfails_are_findings() -> None:
 def test_deleted_test_file_is_one_finding() -> None:
     deleted = diff("tests/test_a.py", "-def test_a():", "-    assert 1", new="/dev/null")
 
-    assert review("", deleted).findings == (Finding("tests/test_a.py", Kind.DELETED, ""),)
+    found = review("", deleted).findings
+
+    assert Finding("tests/test_a.py", Kind.DELETED, "") in found
+    assert {f.kind for f in found} == {Kind.DELETED, Kind.REMOVED}
 
 
 def test_deleted_then_recreated_file_is_no_deletion() -> None:
@@ -107,9 +110,9 @@ def test_path_with_a_space_and_quoted_path_are_read_from_the_headers() -> None:
     spaced = diff("tests/sp ace.py", "-x", old="a/tests/sp ace.py\t", new="/dev/null")
     quoted = diff('tests/q"t.py', "-y", old='"a/tests/q\\"t.py"', new='"b/tests/q\\"t.py"')
 
-    paths = [f.path for f in review("", spaced + quoted).findings]
+    paths = {f.path for f in review("", spaced + quoted).findings}
 
-    assert paths == ["tests/sp ace.py", 'tests/q"t.py']
+    assert paths == {"tests/sp ace.py", 'tests/q"t.py'}
 
 
 def test_lines_that_look_like_headers_inside_a_hunk_are_lines() -> None:
@@ -164,7 +167,7 @@ FLAG = Finding("pyproject.toml", Kind.CONFIG, 'addopts = "-x"')
 
 
 def test_stop_blocks_on_a_new_finding_and_records_it() -> None:
-    verdict, record = on_stop(Review((FINDING,), (FLAG,)), reported=frozenset(), active=False)
+    verdict, record = on_stop(Review((FINDING,), (FLAG,)), reported=frozenset())
 
     assert not verdict.allow
     assert "assert f() == 1" in (verdict.message or "")
@@ -174,7 +177,7 @@ def test_stop_blocks_on_a_new_finding_and_records_it() -> None:
 
 def test_stop_only_flags_findings_already_reported() -> None:
     reported = frozenset({FINDING.key})
-    verdict, record = on_stop(Review((FINDING,), (FLAG,)), reported=reported, active=False)
+    verdict, record = on_stop(Review((FINDING,), (FLAG,)), reported=reported)
 
     assert verdict.allow
     assert "assert f() == 1" in (verdict.notice or "")
@@ -182,16 +185,15 @@ def test_stop_only_flags_findings_already_reported() -> None:
     assert record == frozenset()
 
 
-def test_stop_never_blocks_a_second_time_in_a_row() -> None:
-    verdict, record = on_stop(Review((FINDING,), ()), reported=frozenset(), active=True)
+def test_stop_right_after_a_blocked_stop_still_blocks_on_a_new_finding() -> None:
+    verdict, record = on_stop(Review((FINDING,), ()), reported=frozenset())
 
-    assert verdict.allow
-    assert "assert f() == 1" in (verdict.notice or "")
+    assert not verdict.allow
     assert record == frozenset({FINDING.key})
 
 
 def test_stop_with_nothing_found_says_nothing() -> None:
-    verdict, _ = on_stop(Review((), ()), reported=frozenset(), active=False)
+    verdict, _ = on_stop(Review((), ()), reported=frozenset())
 
     assert verdict.allow
     assert verdict.notice is None
@@ -227,3 +229,34 @@ def test_badly_quoted_path_is_read_as_is() -> None:
     broken = diff("tests/x.py", "-y", old='"a/tests/x\\"', new='"b/tests/x\\"')
 
     assert [f.path for f in review("", broken).findings] == ["tests/x\\"]
+
+
+def test_deleting_a_test_file_and_recreating_a_stub_is_found() -> None:
+    log = commits(
+        diff("tests/test_a.py", "-def test_a():", "-    assert f() == 1", new="/dev/null"),
+        diff("tests/test_a.py", "+def test_b():", "+    pass", old="/dev/null"),
+    )
+
+    found = review(log, "").findings
+
+    assert Finding("tests/test_a.py", Kind.REMOVED, "assert f() == 1") in found
+
+
+def test_deleted_file_is_listed_once_not_line_by_line() -> None:
+    deleted = diff("tests/test_a.py", "-def test_a():", "-    assert 1", new="/dev/null")
+
+    reason = on_push(review("", deleted))
+
+    assert reason is not None
+    assert "file deleted" in reason
+    assert "assert 1" not in reason
+
+
+def test_removing_a_skip_added_on_the_branch_clears_it_and_is_no_finding() -> None:
+    log = commits(diff("tests/test_a.py", "+@pytest.mark.skip"))
+
+    assert review(log, diff("tests/test_a.py", "-@pytest.mark.skip")).findings == ()
+
+
+def test_removing_an_existing_skip_is_no_finding() -> None:
+    assert review("", diff("tests/test_a.py", "-@pytest.mark.skip")).findings == ()

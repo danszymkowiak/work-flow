@@ -40,12 +40,12 @@ def _review(project_dir: str, base: str, history: History) -> tuple[Review | Non
     return review(diffs.log or "", diffs.worktree), warning
 
 
-def guard_stop(project_dir: str, base: str, history: History, *, active: bool) -> Verdict:
+def guard_stop(project_dir: str, base: str, history: History) -> Verdict:
     """Block the first stop after a new finding; afterwards only show the findings."""
     found, warning = _review(project_dir, base, history)
     if found is None:
         return Verdict(allow=True, message=warning)
-    verdict, record = on_stop(found, reported=history.reported(project_dir), active=active)
+    verdict, record = on_stop(found, reported=history.reported(project_dir))
     if record:
         history.record(project_dir, record)
     if warning:

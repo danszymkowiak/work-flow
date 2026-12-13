@@ -103,6 +103,14 @@ class ScaffoldTest(unittest.TestCase):
         assert self.text("Makefile") == "mine\n"
         assert "skipped (exists): Makefile" in out
 
+    def test_quotes_in_values_are_refused_before_writing_anything(self) -> None:
+        args = ["files", str(self.dest), "--project", "x", "--description", 'A "fast" tool']
+        with redirect_stdout(io.StringIO()) as out:
+            assert scaffold.main([*args, "--author", "A", "--email", "e"]) == 2
+
+        assert "--description" in out.getvalue()
+        assert not self.dest.exists()
+
     def test_backlog_dod_is_added_once(self) -> None:
         config = self.dest / "backlog" / "config.yml"
         config.parent.mkdir(parents=True)

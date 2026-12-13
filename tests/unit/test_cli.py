@@ -196,13 +196,15 @@ def test_stop_blocks_once_on_a_weakened_test_then_tells_the_user(
     assert "assert f() == 1" in json.loads(capsys.readouterr().out)["systemMessage"]
 
 
-def test_stop_after_a_blocked_stop_does_not_block(capsys: pytest.CaptureFixture[str]) -> None:
+def test_stop_right_after_a_blocked_stop_blocks_on_a_new_finding(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     history = FakeHistory(Diffs(log="", worktree=WEAKENED))
     stdin = '{"stop_hook_active": true}'
     context = make_context({}, env={"CLAUDE_PROJECT_DIR": "/p"}, stdin=stdin, history=history)
 
-    assert cli.run(["hook", "stop-check"], "1", context) == 0
-    assert "assert f() == 1" in capsys.readouterr().out
+    assert cli.run(["hook", "stop-check"], "1", context) == 2
+    assert "assert f() == 1" in capsys.readouterr().err
 
 
 def test_stop_check_without_project_dir_is_skipped(capsys: pytest.CaptureFixture[str]) -> None:

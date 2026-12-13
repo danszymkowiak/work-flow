@@ -28,8 +28,8 @@ class FakeHistory:
 def test_stop_blocks_once_then_shows_the_finding() -> None:
     history = FakeHistory(Diffs(log="", worktree=WEAKENED))
 
-    first = guard_stop("/p", "main", history, active=False)
-    second = guard_stop("/p", "main", history, active=False)
+    first = guard_stop("/p", "main", history)
+    second = guard_stop("/p", "main", history)
 
     assert not first.allow
     assert second.allow
@@ -38,7 +38,7 @@ def test_stop_blocks_once_then_shows_the_finding() -> None:
 
 
 def test_stop_without_git_allows_with_a_warning() -> None:
-    verdict = guard_stop("/p", "main", FakeHistory(), active=False)
+    verdict = guard_stop("/p", "main", FakeHistory())
 
     assert verdict.allow
     assert "not checked" in (verdict.message or "")
@@ -47,14 +47,14 @@ def test_stop_without_git_allows_with_a_warning() -> None:
 def test_stop_without_upstream_or_base_checks_the_working_tree_with_a_warning() -> None:
     history = FakeHistory(Diffs(log=None, worktree=WEAKENED))
 
-    verdict = guard_stop("/p", "origin/main", history, active=False)
+    verdict = guard_stop("/p", "origin/main", history)
 
     assert not verdict.allow
     assert "uncommitted changes only" in (verdict.message or "")
 
 
 def test_stop_warning_stays_on_an_allowed_stop() -> None:
-    verdict = guard_stop("/p", "main", FakeHistory(Diffs(log=None, worktree="")), active=False)
+    verdict = guard_stop("/p", "main", FakeHistory(Diffs(log=None, worktree="")))
 
     assert verdict.allow
     assert "uncommitted changes only" in (verdict.message or "")

@@ -1,6 +1,6 @@
 # 0014. The test guard reads git diffs at stop and push, not edits
 
-- **Status:** Accepted
+- **Status:** Superseded by [0017](0017-test-guard-review-fixes.md)
 - **Date:** 2026-12-13
 - **Source:** TASK-38 (brainteam result, 2026-12-12)
 

@@ -162,7 +162,6 @@ def _push_guard(context: Context) -> int:
 
 
 def _stop_check(context: Context) -> int:
-    event = _event(context, "check on stop")
     project_dir = context.env.get(PROJECT_DIR_ENV)
     if not project_dir:
         print(f"check on stop: {PROJECT_DIR_ENV} is not set; not checked", file=sys.stderr)
@@ -175,8 +174,7 @@ def _stop_check(context: Context) -> int:
         if verdict.message:
             print(verdict.message, file=sys.stderr)
         base = context.env.get(BASE_BRANCH_ENV) or BASE_BRANCH_DEFAULT
-        active = event.get("stop_hook_active") is True
-        verdict = guard_stop(project_dir, base, context.history, active=active)
+        verdict = guard_stop(project_dir, base, context.history)
     if verdict.message:
         print(verdict.message, file=sys.stderr)
     if verdict.notice:

@@ -74,6 +74,10 @@ def _settings(text: str, marketplace: str | None) -> str:
 
 
 def _files(args: argparse.Namespace) -> int:
+    for name in ("project", "description", "author", "email"):
+        if any(c in getattr(args, name) for c in '"\\\n'):
+            print(f"error: --{name} may not contain double quotes, backslashes or newlines")
+            return 2
     package = args.package or args.project.replace("-", "_")
     if not package.isidentifier():
         print(f"error: package name {package!r} is not a Python identifier")

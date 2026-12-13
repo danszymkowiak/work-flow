@@ -1,4 +1,4 @@
-"""Test guard: find what the unpushed changes did to existing tests (ADR 0014).
+"""Test guard: find what the unpushed changes did to existing tests (ADRs 0014, 0017).
 
 Reads ``git log -p`` of the unpushed commits and ``git diff`` of the working tree. Removing a
 test line, adding a skip or deleting a test file is a finding; adding tests never is. Config
@@ -15,10 +15,11 @@ from pathlib import PurePosixPath
 
 _CONFIG_NAMES = ("pyproject.toml", "pytest.ini", "setup.cfg", "tox.ini")
 CHECK_SCRIPT = "scripts/check.sh"
+# ``top``: relative to the repository root, wherever git runs from.
 PATHSPECS = (
-    *(f":(glob)**/{p}" for p in ("tests/**", "test_*.py", "*_test.py", "conftest.py")),
-    *(f":(glob)**/{name}" for name in _CONFIG_NAMES),
-    CHECK_SCRIPT,
+    *(f":(top,glob)**/{p}" for p in ("tests/**", "test_*.py", "*_test.py", "conftest.py")),
+    *(f":(top,glob)**/{name}" for name in _CONFIG_NAMES),
+    f":(top){CHECK_SCRIPT}",
 )
 _TEST_NAME = re.compile(r"^test_.*\.py$|^.*_test\.py$|^conftest\.py$")
 _IGNORED = re.compile(r"^\s*(?:$|import\s|from\s\S+\s+import\s)")
@@ -117,6 +118,21 @@ def _files(diff: str) -> list[tuple[str | None, str | None, list[str]]]:
     return files
 
 
+def _judge(
+    path: str, sign: str, text: str, removed: Counter[Finding], added: list[Finding]
+) -> None:
+    """Sort one changed test line: a removal or an added skip weakens; the rest may restore."""
+    skip = bool(_SKIP.search(text))
+    if sign == "-" and skip:
+        added.append(Finding(path, Kind.SKIP, text))  # removing a skip clears an added one
+    elif sign == "-":
+        removed[Finding(path, Kind.REMOVED, text)] += 1
+    elif skip:
+        removed[Finding(path, Kind.SKIP, text)] += 1
+    else:
+        added.append(Finding(path, Kind.REMOVED, text))
+
+
 def review(log: str, worktree: str) -> Review:
     """Judge the commits in ``log`` (oldest first, split by NUL) and then the working tree."""
     pending: Counter[Finding] = Counter()
@@ -130,14 +146,8 @@ def review(log: str, worktree: str) -> Review:
                 sign, text = line[0], line[1:].strip()
                 if (_is_config(path) and _CONFIG.search(text)) or "collect_ignore" in text:
                     flags[Finding(path, Kind.CONFIG, f"{sign}{text}")] = None
-                if not is_test_path(path) or _IGNORED.match(text):
-                    continue
-                if sign == "-" and new is not None:
-                    removed[Finding(path, Kind.REMOVED, text)] += 1
-                elif sign == "+" and _SKIP.search(text):
-                    removed[Finding(path, Kind.SKIP, text)] += 1
-                elif sign == "+":
-                    added.append(Finding(path, Kind.REMOVED, text))
+                if is_test_path(path) and not _IGNORED.match(text):
+                    _judge(path, sign, text, removed, added)
             if new is None and old is not None and is_test_path(old):
                 removed[Finding(old, Kind.DELETED, "")] += 1
             if old is None and new is not None:
@@ -150,16 +160,21 @@ def review(log: str, worktree: str) -> Review:
 
 
 def _listing(findings: tuple[Finding, ...]) -> str:
-    return "\n".join(f"  {f}" for f in findings)
+    """One line per finding; a deleted file is one line, not one per removed line."""
+    deleted = {f.path for f in findings if f.kind is Kind.DELETED}
+    shown = (f for f in findings if f.kind is not Kind.REMOVED or f.path not in deleted)
+    return "\n".join(f"  {f}" for f in shown)
 
 
-def on_stop(
-    found: Review, *, reported: frozenset[str], active: bool
-) -> tuple[Verdict, frozenset[str]]:
-    """Block once on findings not yet reported; return the verdict and the keys to record."""
+def on_stop(found: Review, *, reported: frozenset[str]) -> tuple[Verdict, frozenset[str]]:
+    """Block once on findings not yet reported; return the verdict and the keys to record.
+
+    Each finding blocks at most once, so a stop that follows a blocked stop is still judged:
+    it cannot loop, and a test weakened while fixing the last block is caught.
+    """
     new = tuple(f for f in found.findings if f.key not in reported)
     record = frozenset(f.key for f in new)
-    if new and not active:
+    if new:
         message = (
             "test guard: these changes weaken existing tests:\n"
             f"{_listing(new)}\n"
