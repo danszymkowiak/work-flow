@@ -10,7 +10,7 @@ pytestmark = pytest.mark.integration
 
 SKILLS = Path(__file__).resolve().parents[2] / "plugins/work-flow/skills"
 VENDORED = ["brainstorming", "writing-plans", "test-driven-development", "executing-plans"]
-MANUAL_ONLY = ["hello", "simplify", *VENDORED]
+MANUAL_ONLY = ["hello", "simplify", "mutants", *VENDORED]
 MODEL_INVOCABLE = ["write-task", "brainteam", "debrief"]
 
 
@@ -99,3 +99,14 @@ def test_executing_plans_task_start_runs_from_the_plugin(tmp_path: Path) -> None
     assert result.returncode == 0, result.stderr
     assert "brief: " in result.stdout
     assert "base: " in result.stdout
+
+
+def test_mutants_documents_its_state_file_and_triage_outcomes() -> None:
+    text = (SKILLS / "mutants" / "SKILL.md").read_text(encoding="utf-8")
+
+    assert '"last_checked"' in text
+    assert '"accepted"' in text
+    assert '"reason"' in text
+    assert "survivors.py accept" in text
+    assert "backlog task create" in text
+    assert "~/.claude/skills" not in text

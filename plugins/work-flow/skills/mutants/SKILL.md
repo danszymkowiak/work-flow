@@ -1,0 +1,100 @@
+---
+name: mutants
+description: Batch mutation testing with cosmic-ray on the Python modules changed since the last run, then triage of every surviving mutant into a new test, a backlog task or an accepted survivor with a reason. Run by hand or on a schedule, not on every pull request.
+disable-model-invocation: true
+---
+
+# mutants
+
+Mutation testing changes the code in small ways (a `+` becomes a `-`, a `<` becomes `<=`)
+and runs the tests. A mutant the tests still pass on is a **survivor**: either the tests miss
+a behaviour, or the change makes no difference. Running it on every pull request is slow, so
+this skill runs it in batches: on the modules changed since the last run, which covers
+every pull request merged in between.
+
+`<skill dir>` below is the folder holding this SKILL.md. Run `survivors.py` with the
+project's Python 3.13 or newer (`python`, `py -3` on Windows, or `uv run python`).
+
+## The state file
+
+`.mutants.json` in the repository root, committed with the code:
+
+```json
+{
+  "last_checked": "<commit the last run covered>",
+  "accepted": {
+    "<key>": {
+      "module": "src/pkg/domain/prices.py",
+      "operator": "core/ReplaceComparisonOperator_Lt_LtE",
+      "change": "- if qty < limit:\n+ if qty <= limit:",
+      "reason": "equivalent: qty is never equal to limit here (validated upstream)"
+    }
+  }
+}
+```
+
+- `last_checked`: the commit the last run reached. The next run covers what changed after it.
+- `accepted`: survivors judged equivalent or not worth a test, each with a one-line reason.
+  The key comes from the module, the operator and the changed lines (not the line number),
+  so moving code around does not bring an accepted survivor back. Accepted survivors are
+  never reported again.
+
+Edit it only through `survivors.py`, so the keys stay right.
+
+## Steps
+
+1. **Start point.** `python <skill dir>/survivors.py last` prints `last_checked`. If it
+   prints nothing (no state file yet), start from the merge base with the main branch:
+   `git merge-base HEAD origin/main` (or `origin/master`). If there is no main branch either,
+   ask the user for a starting commit.
+2. **Changed modules.** List the Python modules changed since then, leaving out tests:
+   `git diff --name-only --diff-filter=d <start>..HEAD -- '*.py'`, then drop paths under
+   `tests/` and files named `test_*.py`, `*_test.py` or `conftest.py`. If none are left, go
+   to step 6.
+3. **Run cosmic-ray.** Add it if `uv run cosmic-ray --version` fails: `uv add --dev cosmic-ray`.
+   The unit tests must pass first (`uv run pytest -m "not integration"`). Then, in a temporary
+   folder outside the repository (`mktemp -d`), write `cosmic-ray.toml`:
+
+   ```toml
+   [cosmic-ray]
+   module-path = ["src/pkg/a.py", "src/pkg/b.py"]  # the modules from step 2
+   timeout = 30.0
+   excluded-modules = []
+   test-command = "uv run pytest -x -q -m 'not integration'"
+
+   [cosmic-ray.distributor]
+   name = "local"
+   ```
+
+   and run, from the repository root:
+   `uv run cosmic-ray init <tmp>/cosmic-ray.toml <tmp>/session.sqlite`,
+   `uv run cosmic-ray exec <tmp>/cosmic-ray.toml <tmp>/session.sqlite`,
+   `uv run cosmic-ray dump <tmp>/session.sqlite > <tmp>/dump.jsonl`.
+   cosmic-ray restores each file after its mutant; check `git status` is clean afterwards.
+4. **Report.** `python <skill dir>/survivors.py report <tmp>/dump.jsonl` lists each survivor
+   not yet accepted, with its key, place, operator and change. With many survivors, hand
+   groups of them (by module) to subagents, each with these triage rules.
+5. **Triage every survivor.** Decide which of these it is:
+   - **A real gap:** some input would behave differently and no test notices. Write the test
+     that kills it, test first as in the `work-flow:test-driven-development` skill: apply the
+     survivor's change to the code by hand, write the test, watch it fail, revert the
+     change, watch it pass. Name the survivor's key in the test's commit message.
+   - **A real gap too big for now:** create a backlog task naming the module, the change and
+     the missing behaviour (`backlog task create`, after reviewing the open tasks).
+   - **Equivalent or irrelevant:** the change cannot alter behaviour (for example `<` and
+     `<=` where equality cannot happen), or it is in code where a test would only pin an
+     implementation detail. Record it:
+     `python <skill dir>/survivors.py accept <key> --reason "<one line>" --dump <tmp>/dump.jsonl`.
+   Never accept a survivor just to empty the list. When unsure, it is a gap.
+6. **Move the marker.** `python <skill dir>/survivors.py mark <commit>` with the commit from
+   which step 2 listed modules (`git rev-parse HEAD` before your new tests). Commit
+   `.mutants.json` together with the new tests, in the same change.
+7. **Summary.** End with: the modules checked, the number of mutants and survivors, then each
+   survivor by key and what became of it (the new test, the backlog task, or accepted with
+   its reason).
+
+## On a schedule
+
+The run itself needs no one, but triage needs judgement, so schedule the whole skill (for
+example a weekly scheduled task that runs `/work-flow:mutants`) rather than cosmic-ray
+alone. It works the same on GitHub and Bitbucket repositories: only git and uv are used.

@@ -44,6 +44,7 @@ vendor-check:
 # Scripts that ship inside skills keep their own unittest suites next to them.
 skills:
 	uv run python -m unittest discover -q -s plugins/work-flow/skills/brainteam -p 'test_*.py'
+	uv run python -m unittest discover -q -s plugins/work-flow/skills/mutants -p 'test_*.py'
 
 # Templates copied into code repositories: semgrep rules against their fixtures.
 templates:
