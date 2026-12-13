@@ -366,23 +366,74 @@ class ScaffoldTest(unittest.TestCase):
             "work_flow",
         ]
 
-    def test_a_stale_old_copy_that_cannot_be_deleted_leaves_the_copy_and_says_so(self) -> None:
+    def committed_copy_with_a_stale_old_copy(self) -> tuple[Path, dict[str, bytes], str]:
+        """A committed copy (STAMP matches it) beside a stale ``.work_flow.old`` holding ``locked.py``."""
         self.run_files()
         lib = self.dest / LIB
-        before = tree(lib), self.text(f"{LIB}/STAMP")
         shutil.copytree(lib / "work_flow", lib / ".work_flow.old")
+        (lib / ".work_flow.old" / "locked.py").write_text("")
+        (lib / "work_flow" / "stale.py").write_text("")  # so the update has something to replace
+        (lib / "STAMP").write_text(runtime_stamp(tree(lib)) + "\n")  # the copy was committed
+        return lib, tree(lib), self.text(f"{LIB}/STAMP")
+
+    def locked(self) -> mock._patch:
+        """``rmtree`` fails on the stale copy under whatever name it is moved to."""
         rmtree = shutil.rmtree
 
         def in_use(path: str | Path, *args: object, **kwargs: object) -> None:
-            if Path(path).name == ".work_flow.old":
+            if (Path(path) / "locked.py").exists():
                 raise OSError("in use")
             rmtree(path, *args, **kwargs)  # type: ignore[arg-type]
 
-        with mock.patch.object(scaffold.shutil, "rmtree", in_use):
+        return mock.patch.object(scaffold.shutil, "rmtree", in_use)
+
+    def unrenamable_old_copy(self) -> mock._patch:
+        rename = Path.rename
+
+        def stuck(path: Path, target: Path) -> Path:
+            if path.name == ".work_flow.old":
+                raise OSError("stuck")
+            return rename(path, target)
+
+        return mock.patch.object(Path, "rename", stuck)
+
+    def test_a_stale_old_copy_that_cannot_be_deleted_does_not_stop_the_update(self) -> None:
+        lib, _, _ = self.committed_copy_with_a_stale_old_copy()
+
+        with self.locked():
+            code, out = self.run_runtime(self.dest)
+
+        assert code == 0, out
+        assert (lib / ".work_flow.failed" / "locked.py").exists()
+        assert "could not delete" in out
+        assert tree(lib) == tree(scaffold.RUNTIME.parent)
+        assert self.text(f"{LIB}/STAMP") == runtime_stamp(tree(scaffold.RUNTIME.parent)) + "\n"
+
+        code, out = self.run_runtime(self.dest)
+
+        assert code == 0, out
+        assert sorted(p.name for p in lib.iterdir()) == ["STAMP", "work_flow"]
+
+    def test_a_stale_old_copy_that_cannot_be_renamed_is_deleted_instead(self) -> None:
+        lib, _, _ = self.committed_copy_with_a_stale_old_copy()
+
+        with self.unrenamable_old_copy():
+            code, out = self.run_runtime(self.dest)
+
+        assert code == 0, out
+        assert tree(lib) == tree(scaffold.RUNTIME.parent)
+        assert sorted(p.name for p in lib.iterdir()) == ["STAMP", "work_flow"]
+
+    def test_a_stale_old_copy_that_can_be_neither_renamed_nor_deleted_leaves_the_copy_and_says_so(self) -> None:
+        lib, before, stamp = self.committed_copy_with_a_stale_old_copy()
+
+        with self.locked(), self.unrenamable_old_copy():
             code, out = self.run_runtime(self.dest)
 
         assert code == 1
-        assert (tree(lib), self.text(f"{LIB}/STAMP")) == before
+        assert (tree(lib), self.text(f"{LIB}/STAMP")) == (before, stamp)
+        assert f"could not delete {lib / '.work_flow.old'}" in out
+        assert "delete it by hand" in out
         assert "left as they were" in out
         assert "could not be put back" not in out
 

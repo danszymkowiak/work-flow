@@ -197,8 +197,11 @@ def _clear_leftovers(lib: Path, stamp: Path, stamp_of: Callable[[Path], str]) ->
     _remove(lib / ".work_flow.new")
     if old.exists():
         committed = target.exists() and stamp.is_file() and stamp.read_text().strip() == stamp_of(lib)
-        if committed:
-            _remove(old)
+        if committed:  # the old copy is no longer needed: set it aside for the sweep below to delete
+            try:
+                _set_aside(lib, old.name)  # a rename, so a copy that cannot be deleted no longer blocks the swap
+            except OSError:
+                _remove(old)  # if this fails too, the swap's first rename fails and leaves everything as it was
         else:
             try:
                 _put_back(lib)
@@ -253,13 +256,13 @@ def _put_back(lib: Path) -> Path | None:
     return failed
 
 
-def _set_aside(lib: Path) -> Path | None:
-    """Rename ``work_flow`` (if any) to a ``.work_flow.failed*`` name not yet taken; return it.
+def _set_aside(lib: Path, name: str = "work_flow") -> Path | None:
+    """Rename ``lib/name`` (if any) to a ``.work_flow.failed*`` name not yet taken; return it.
 
     Earlier ``.work_flow.failed*`` folders that could not be deleted stay where they are: a rename
     onto an existing folder fails on Windows (and on POSIX when it is not empty).
     """
-    target = lib / "work_flow"
+    target = lib / name
     if not target.exists():
         return None
     failed, n = lib / ".work_flow.failed", 0
