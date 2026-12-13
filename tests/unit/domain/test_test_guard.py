@@ -1,7 +1,9 @@
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
 from work_flow.domain.test_guard import (
+    _TEST_DEFINITION,
     Finding,
     Kind,
     Review,
@@ -482,3 +484,73 @@ def test_context_lines_split_hunks() -> None:
     changed = diff("tests/test_a.py", "+@pytest.mark.skip", " def test_a():", "+def test_b():")
 
     assert [f.kind for f in review("", changed).findings] == [Kind.SKIP]
+
+
+GUARD = "src/work_flow/domain/test_guard.py"
+
+
+def test_change_to_a_test_named_source_file_without_tests_is_no_finding() -> None:
+    changed = diff(GUARD, "-    return 1", "+    return 2", "+collect_ignore = 'word'")
+
+    assert review("", changed, without_tests=frozenset({GUARD})) == Review((), ())
+
+
+def test_test_named_file_without_tests_still_counts_in_a_tests_folder() -> None:
+    changed = diff("tests/test_a.py", "-    assert f() == 1")
+
+    assert review("", changed, without_tests=frozenset({"tests/test_a.py"})).findings == (
+        Finding("tests/test_a.py", Kind.REMOVED, "assert f() == 1"),
+    )
+
+
+def test_test_named_file_emptied_of_its_tests_is_still_a_test_file() -> None:
+    emptied = diff("pkg/test_a.py", "-def test_a():", "-    assert f() == 1")
+
+    found = review(commits(emptied), "", without_tests=frozenset({"pkg/test_a.py"})).findings
+
+    assert [f.text for f in found] == ["def test_a():", "assert f() == 1"]
+
+
+def test_test_named_file_with_tests_outside_a_tests_folder_is_a_test_file() -> None:
+    changed = diff("pkg/test_a.py", "-    assert f() == 1")
+
+    assert review("", changed).findings == (
+        Finding("pkg/test_a.py", Kind.REMOVED, "assert f() == 1"),
+    )
+
+
+def test_collect_ignore_is_a_flag_only_in_conftest() -> None:
+    worktree = diff("pkg/conftest.py", "+collect_ignore = ['a.py']") + diff(
+        "src/app.py", "+COLLECT = 'collect_ignore'"
+    )
+
+    assert [f.path for f in review("", worktree).flags] == ["pkg/conftest.py"]
+
+
+def test_test_named_file_whose_assigned_test_class_is_removed_is_a_test_file() -> None:
+    removed = diff("pkg/test_a.py", "-TestMachine = Machine.TestCase")
+
+    found = review("", removed, without_tests=frozenset({"pkg/test_a.py"})).findings
+
+    assert [f.text for f in found] == ["TestMachine = Machine.TestCase"]
+
+
+# Shared with the integration test that runs git grep on the same lines.
+TEST_DEFINITION_LINES = (
+    ("def test_a():", True),
+    ("    async def test_a(self):", True),
+    ("class TestA:", True),
+    ("TestMachine = Machine.TestCase", True),
+    ("\tTestA=make()", True),
+    ("def helper():", False),
+    ("x = 'def test_a():'", False),
+    ("# class TestA", False),
+    ("test_value = 1", False),
+    ("TestA == b", False),
+    ("contest_a = 1", False),
+)
+
+
+@pytest.mark.parametrize(("line", "defines"), TEST_DEFINITION_LINES)
+def test_test_definition_lines(line: str, defines: bool) -> None:
+    assert bool(_TEST_DEFINITION.match(line)) is defines

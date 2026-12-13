@@ -83,3 +83,10 @@ def test_stop_shows_the_same_findings_only_once() -> None:
 
     assert third.allow
     assert third.notice is None
+
+
+def test_test_named_files_without_tests_are_not_judged() -> None:
+    changed = WEAKENED.replace("tests/test_a.py", "src/test_guard.py")
+    history = FakeHistory(Diffs("", changed, without_tests=frozenset({"src/test_guard.py"})))
+
+    assert guard_stop("/p", "main", history).allow

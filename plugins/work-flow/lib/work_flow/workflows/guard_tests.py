@@ -8,10 +8,14 @@ from work_flow.domain.test_guard import Review, Verdict, on_push, on_stop, revie
 
 @dataclass(frozen=True)
 class Diffs:
-    """The unpushed commits' patches (``None`` without upstream or base) and the working tree's."""
+    """The unpushed commits' patches (``None`` without upstream or base) and the working tree's.
+
+    ``without_tests``: the files named like tests that hold no test in the working tree.
+    """
 
     log: str | None
     worktree: str
+    without_tests: frozenset[str] = frozenset()
 
 
 class History(Protocol):
@@ -37,7 +41,7 @@ def _review(project_dir: str, base: str, history: History) -> tuple[Review | Non
     warning = None
     if diffs.log is None:
         warning = f"test guard: no upstream and no {base}; uncommitted changes only were checked"
-    return review(diffs.log or "", diffs.worktree), warning
+    return review(diffs.log or "", diffs.worktree, diffs.without_tests), warning
 
 
 def guard_stop(project_dir: str, base: str, history: History) -> Verdict:

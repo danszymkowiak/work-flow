@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from work_flow.domain.test_guard import Kind, review
+from tests.unit.domain.test_test_guard import TEST_DEFINITION_LINES
+from work_flow.domain.test_guard import TEST_DEFINITION, Kind, review
 from work_flow.io.git import GitBranch, GitHistory
 from work_flow.io.process import find_git
 from work_flow.workflows.guard_tests import guard_push, guard_stop
@@ -197,3 +198,56 @@ def test_records_add_up(repo: Path) -> None:
     history().record(str(repo), frozenset({"b"}))
 
     assert history().reported(str(repo)) == frozenset({"a", "b"})
+
+
+def test_test_named_files_without_tests_are_listed(repo: Path) -> None:
+    (repo / "pkg").mkdir()
+    (repo / "pkg" / "test_guard.py").write_text("def guard():\n    return 1\n")
+    (repo / "pkg" / "test_b.py").write_text("class TestB:\n    def test_b(self):\n        pass\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "pkg")
+    (repo / "pkg" / "test_guard.py").write_text("def guard():\n    return 2\n")
+
+    diffs = history().diffs(str(repo / "pkg"), "main")
+
+    assert diffs is not None
+    assert diffs.without_tests == frozenset({"pkg/test_guard.py"})
+    assert review(diffs.log or "", diffs.worktree, without_tests=diffs.without_tests).findings == ()
+
+
+def test_without_tests_is_empty_when_every_test_named_file_holds_tests(repo: Path) -> None:
+    diffs = history().diffs(str(repo), "main")
+
+    assert diffs is not None
+    assert diffs.without_tests == frozenset()
+
+
+def test_git_grep_reads_test_definitions_like_the_guard(tmp_path: Path) -> None:
+    for i, (line, _) in enumerate(TEST_DEFINITION_LINES):
+        (tmp_path / f"{i}.py").write_text(f"{line}\n")
+
+    listed = subprocess.run(  # noqa: S603
+        ["git", "grep", "--no-index", "-l", "-E", TEST_DEFINITION, "--", "."],  # noqa: S607
+        cwd=tmp_path, capture_output=True, encoding="utf-8", check=False,
+    ).stdout.split()  # fmt: skip
+
+    assert sorted(listed) == sorted(
+        f"{i}.py" for i, (_, defines) in enumerate(TEST_DEFINITION_LINES) if defines
+    )
+
+
+@posix_only
+@pytest.mark.parametrize(
+    ("status", "listed"), [(0, {"a/test_b.py"}), (1, {"a/test_b.py"}), (2, set())]
+)
+def test_grep_listing_is_read_on_exit_0_or_1_only(
+    repo: Path, tmp_path: Path, status: int, listed: set[str]
+) -> None:
+    git_path = fake_git(
+        tmp_path, f'case "$*" in *" grep "*) printf "a/test_b.py\\0"; exit {status} ;; esac; exit 0'
+    )
+
+    diffs = GitHistory(git_path).diffs(str(repo), "main")
+
+    assert diffs is not None
+    assert diffs.without_tests == frozenset(listed)

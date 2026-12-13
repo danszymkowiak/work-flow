@@ -35,4 +35,5 @@ To add one, copy the section headings from any existing ADR, take the next numbe
 | [0015](0015-setup-skill-single-template-source.md) | The setup skill is the single template source | Accepted |
 | [0016](0016-layer-names-workflows-io-wiring.md) | Layer names: domain, workflows, io, entrypoints, wiring | Accepted |
 | [0017](0017-test-guard-review-fixes.md) | The test guard judges every stop, and reads diffs the same way everywhere | Superseded by 0018 |
-| [0018](0018-test-guard-notice-once-skips-on-new-tests.md) | The test guard shows each notice once, and skips on new tests are no findings | Accepted |
+| [0018](0018-test-guard-notice-once-skips-on-new-tests.md) | The test guard shows each notice once, and skips on new tests are no findings | Superseded by 0019 |
+| [0019](0019-test-guard-judges-test-named-files-that-hold-tests.md) | The test guard judges a test-named file only when it holds tests, and flags `collect_ignore` only in test config | Accepted |

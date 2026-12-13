@@ -4,7 +4,7 @@ import subprocess
 from pathlib import Path
 
 from work_flow.domain.decision_check import PYPROJECT, Branch
-from work_flow.domain.test_guard import PATHSPECS
+from work_flow.domain.test_guard import PATHSPECS, TEST_DEFINITION, TEST_NAMED
 from work_flow.workflows.guard_tests import Diffs
 
 # Fixed prefixes and root-relative paths, whatever the user's diff config says.
@@ -20,7 +20,8 @@ class _Git:
         """Run ``git`` (a full path, or ``None`` when git was not found)."""
         self._git = git
 
-    def _run(self, cwd: str, *args: str) -> str | None:
+    def _run(self, cwd: str, *args: str, ok: tuple[int, ...] = (0,)) -> str | None:
+        """Return git's output, or ``None`` when it fails or exits with a status not in ``ok``."""
         if self._git is None:
             return None
         try:
@@ -33,7 +34,7 @@ class _Git:
             )
         except OSError:
             return None
-        return result.stdout if result.returncode == 0 else None
+        return result.stdout if result.returncode in ok else None
 
 
 class GitBranch(_Git):
@@ -79,7 +80,16 @@ class GitHistory(_Git):
                 f"{start}..HEAD", "--", *PATHSPECS,
             )  # fmt: skip
         worktree = self._run(project_dir, "diff", *_DIFF, "HEAD", "--", *PATHSPECS)
-        return None if worktree is None else Diffs(log, worktree)
+        if worktree is None:
+            return None
+        # Exit 1 means "no file listed" on some git versions and not others, so stdout decides;
+        # a failure reads as none listed, and every test-named file is judged.
+        listed = self._run(
+            project_dir, "grep", "-L", "-z", "--full-name", "-E", TEST_DEFINITION, "--",
+            *TEST_NAMED, ok=(0, 1),
+        )  # fmt: skip
+        without_tests = frozenset(p for p in (listed or "").split("\0") if p)
+        return Diffs(log, worktree, without_tests)
 
     def _store(self, project_dir: str) -> Path | None:
         git_dir = self._run(project_dir, "rev-parse", "--absolute-git-dir")

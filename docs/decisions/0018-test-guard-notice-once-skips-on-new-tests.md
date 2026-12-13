@@ -1,6 +1,6 @@
 # 0018. The test guard shows each notice once, and skips on new tests are no findings
 
-- **Status:** Accepted
+- **Status:** Superseded by [0019](0019-test-guard-judges-test-named-files-that-hold-tests.md)
 - **Date:** 2026-12-13
 - **Source:** TASK-51; personal-finances test-bed feedback and this repo's own stop checks, 2026-12-13
 

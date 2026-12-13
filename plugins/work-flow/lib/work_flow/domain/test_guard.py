@@ -3,6 +3,11 @@
 Reads ``git log -p`` of the unpushed commits and ``git diff`` of the working tree. Removing a
 test line, adding a skip or deleting a test file is a finding; adding tests never is, even with a
 skip on them. Config changes that deselect tests are flags: reported, never blocking.
+
+A ``test_*.py`` or ``*_test.py`` file outside a ``tests/`` folder that holds no test (such as
+this module) is not a test file, unless the changes add or remove a test in it. A test is a
+``def test*``, a ``class Test*`` or an assigned ``Test*`` name; tests collected under other
+names (custom ``python_functions`` or ``python_classes``) are not detected.
 """
 
 import codecs
@@ -21,6 +26,15 @@ PATHSPECS = (
     *(f":(top,glob)**/{name}" for name in _CONFIG_NAMES),
     f":(top){CHECK_SCRIPT}",
 )
+# Files named like tests: the ones that may hold no test (listed with ``git grep -L``).
+TEST_NAMED = tuple(f":(top,glob)**/{p}" for p in ("test_*.py", "*_test.py"))
+# A line that defines a test, for ``git grep -E`` (POSIX) and here.
+# An assigned ``Test*`` name counts too: a test class made by a factory (Hypothesis's TestCase).
+TEST_DEFINITION = (
+    r"^[[:space:]]*((async[[:space:]]+)?def[[:space:]]+test|class[[:space:]]+Test"
+    r"|Test[[:alnum:]_]*[[:space:]]*=([^=]|$))"
+)
+_TEST_DEFINITION = re.compile(r"\s*(?:(?:async\s+)?def\s+test|class\s+Test|Test\w*\s*=(?:[^=]|$))")
 _TEST_NAME = re.compile(r"^test_.*\.py$|^.*_test\.py$|^conftest\.py$")
 _IGNORED = re.compile(r"^\s*(?:$|import\s|from\s\S+\s+import\s)")
 _SKIP = re.compile(r"pytest\.mark\.(?:skip|skipif|xfail)\b|pytest\.(?:skip|xfail)\(|unittest\.skip")
@@ -188,8 +202,21 @@ def _judge(
         added.append(Finding(path, Kind.REMOVED, text))
 
 
+def _holds_tests(path: str, without_tests: frozenset[str], defining: set[str]) -> bool:
+    """Tell whether to judge a path as a test file.
+
+    A test-named file outside a ``tests/`` folder that holds no test now is not one, unless the
+    changes add or remove a test in it (emptying a test file of its tests stays a finding).
+    """
+    if not is_test_path(path):
+        return False
+    if path not in without_tests or path in defining:
+        return True
+    return "tests" in PurePosixPath(path).parts[:-1]
+
+
 def _read_lines(
-    path: str, lines: list[str]
+    path: str, lines: list[str], *, judge: bool
 ) -> tuple[list[tuple[str, str]], list[tuple[Finding, list[str]]], list[Finding]]:
     """Sort one file's changed lines: (sign, text) to judge, skips on new tests, config flags.
 
@@ -204,9 +231,10 @@ def _read_lines(
         sign, text = line[0], line[1:].strip()
         if sign == "@":
             continue
-        if (_is_config(path) and _CONFIG.search(text)) or "collect_ignore" in text:
+        conftest = PurePosixPath(path).name == "conftest.py"
+        if (_is_config(path) and _CONFIG.search(text)) or (conftest and "collect_ignore" in text):
             flags.append(Finding(path, Kind.CONFIG, f"{sign}{text}"))
-        if not is_test_path(path) or _IGNORED.match(text):
+        if not judge or _IGNORED.match(text):
             continue
         if i in inside and inside[i].test and sign == "+" and _SKIP.search(text):
             new_skips.append((Finding(path, Kind.SKIP, text), inside[i].names))
@@ -215,22 +243,34 @@ def _read_lines(
     return judged, new_skips, flags
 
 
-def review(log: str, worktree: str) -> Review:
-    """Judge the commits in ``log`` (oldest first, split by NUL) and then the working tree."""
+def review(log: str, worktree: str, without_tests: frozenset[str] = frozenset()) -> Review:
+    """Judge the commits in ``log`` (oldest first, split by NUL) and then the working tree.
+
+    ``without_tests``: test-named files that hold no test now (see ``_holds_tests``).
+    """
+    diffs = [*log.split("\x00"), worktree]
+    defining = {
+        path
+        for diff in diffs
+        for old, new, lines in _files(diff)
+        for path in (old, new)
+        if path and any(line[0] in "+-" and _TEST_DEFINITION.match(line[1:]) for line in lines)
+    }
     pending: Counter[Finding] = Counter()
     flags: dict[Finding, None] = {}
-    for diff in [*log.split("\x00"), worktree]:
+    for diff in diffs:
         removed: Counter[Finding] = Counter()
         added: list[Finding] = []
         new_skips: list[tuple[Finding, list[str]]] = []
         for old, new, lines in _files(diff):
             path = new or old or ""
-            judged, skips, config = _read_lines(path, lines)
+            judge = _holds_tests(path, without_tests, defining)
+            judged, skips, config = _read_lines(path, lines, judge=judge)
             for sign, text in judged:
                 _judge(path, sign, text, removed, added)
             new_skips += skips
             flags.update(dict.fromkeys(config))
-            if new is None and old is not None and is_test_path(old):
+            if new is None and old is not None and _holds_tests(old, without_tests, defining):
                 removed[Finding(old, Kind.DELETED, "")] += 1
             if old is None and new is not None:
                 added.append(Finding(new, Kind.DELETED, ""))
