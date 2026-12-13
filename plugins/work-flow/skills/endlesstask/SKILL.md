@@ -17,6 +17,7 @@ The run leans on what the work-flow plugin provides instead of prose rules:
 | Piece | Kind | Where the loop uses it |
 |---|---|---|
 | `stop-check` | hook (Stop) | Ending a turn runs `scripts/check.sh --fast` and the test guard; a red check or a weakened test blocks the stop |
+| `session-start` | hook (SessionStart) | Before step 1: a warning that the project's `.claude/work-flow/lib` differs from the plugin's runtime means the hooks run a stale copy. Do not refresh it in the run; the **Report** names it |
 | `push-guard` | hook (PreToolUse on Bash) | A `git push` with weakened tests asks the user; the run never pushes anyway |
 | `work-flow:test-driven-development` | skill (manual) | Step 4: its rules for writing code, test first. It cannot be invoked by the model: read its SKILL.md in the plugin's `skills/` folder |
 | `work-flow:reviewer` | agent | Step 5: reviews each task's diff against its criteria before the commit |
@@ -126,14 +127,28 @@ Then, in this order:
    answer covers them all.
 3. Save the unfinished work. Green and complete in itself: commit it. Otherwise stash it, so
    it does not leak into the next task. Name only the task's own paths: never every untracked
-   file, never the sandbox placeholder files.
-   - First run `git status --short`. `git stash create` takes every tracked change. If it
-     shows a tracked or staged change outside the task's paths, do not stash: name their
-     paths in the task notes (the **Report** lists them) and go on to step 4.
-   - Otherwise `git add -- <task paths>`, then, in one call (it also works on SHA-256 repos):
-     `h=$(git stash create "wip TASK-<n>") && test -n "$h" && git stash store -m "wip TASK-<n>" "$h" && git restore --staged --worktree -- <tracked task paths> && git rm -q -r -f -- <new task paths>`.
-     The chain cleans the tree only once the stash is stored. If it stops, nothing is lost:
-     check `git stash list` for `wip TASK-<n>` before you try again.
+   file, never the sandbox placeholder files. Other changes in the tree stay where they are.
+   - First run `git status --short`, and split the task's paths into tracked ones (changed or
+     deleted) and new ones. A new path is one the status shows as `??`. Name a new directory
+     only when everything untracked in it is the task's; otherwise, and inside a directory
+     that holds tracked files, name the new files one by one. `<task paths>` below is both
+     lists.
+   - Count the `wip TASK-<n>` entries in `git stash list`.
+   - Then save and clean up in one call. Plain `git stash` fails on SHA-256 repos or takes
+     every tracked change, so the save builds the stash from a temporary index that holds
+     `HEAD` plus the task's paths:
+     `i="$(git rev-parse --absolute-git-dir)/wip-index" && GIT_INDEX_FILE="$i" git read-tree HEAD && GIT_INDEX_FILE="$i" git add -- <task paths> && t=$(GIT_INDEX_FILE="$i" git write-tree) && test "$t" != "$(git rev-parse HEAD^{tree})" && h=$(git commit-tree -p HEAD -p "$(git commit-tree -p HEAD -m index "$t")" -m "wip TASK-<n>" "$t") && git stash store -m "wip TASK-<n>" "$h" && git restore --staged --worktree -- <tracked task paths> && git rm -q -r -f --cached --ignore-unmatch -- <new task paths> && git clean -q -f -d -- <new task paths>`.
+     Leave out each part whose path list is empty: the `git rm` and `git clean` with no new
+     paths, the `git restore` with no tracked ones. The `test` stops the call when there is
+     nothing to save.
+   - The cleanup (the `git restore`, `git rm` and `git clean` after `git stash store`) runs
+     only once the stash is stored. If the call stops, nothing is lost. Count the
+     `wip TASK-<n>` entries again: one more than before means the stash is stored, so rerun
+     only the cleanup, not the store. Otherwise rerun the whole call. An older
+     `wip TASK-<n>` (left by a resume whose pop stopped) is why you count, not just look.
+   - Then check with `git stash show --name-only stash@{0}` that the stash holds exactly the
+     task's paths. If it does not, `git stash pop stash@{0}`, fix the path lists and save
+     again.
 4. Note on the task what is done, what was tried and where the work is (`--append-notes`).
 5. Make the task wait on the inbox. `--dep` *replaces* the dependencies, so read the
    existing ones first (`backlog task view <id> --json`, `.task.dependencies`) and pass them
@@ -163,7 +178,7 @@ When nothing is ready:
    - the new tasks created;
    - the review findings left standing, each with its new task;
    - stashes left behind;
-   - the tracked changes left unstashed, each with the blocked task that found them;
+   - the runtime warning from session start, with its refresh command;
    - the debrief's report: the memory files it touched and the deletions it proposes;
    - if Python modules changed, a proposal to run `/work-flow:mutants`;
    - one line on answering: run `/work-flow:inbox`, or comment on the inbox task and mark it

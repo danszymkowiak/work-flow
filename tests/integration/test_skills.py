@@ -208,6 +208,17 @@ def test_endlesstask_names_only_plugin_pieces_that_exist() -> None:
     assert "~/.claude/skills" not in text
 
 
+def test_endlesstask_hook_table_names_the_runtime_warning_and_what_the_run_does_with_it() -> None:
+    text = (SKILLS / "endlesstask" / "SKILL.md").read_text(encoding="utf-8")
+    row = next(line for line in text.splitlines() if line.startswith("| `session-start` | hook (SessionStart) |"))
+    end = skill_step("endlesstask", "Report", 2)
+
+    assert "`.claude/work-flow/lib` differs from the plugin's runtime" in row
+    assert "stale copy" in row
+    assert forbids(row, "refresh it")
+    assert "the runtime warning from session start, with its refresh command;" in end
+
+
 def test_endlesstask_keeps_the_inbox_rules() -> None:
     text = (SKILLS / "endlesstask" / "SKILL.md").read_text(encoding="utf-8")
 
@@ -572,18 +583,25 @@ def test_endlesstask_keeps_review_check_off_done_and_commit_with_the_main_sessio
     assert "local commit" in done
 
 
-STASH_CHAIN = [
-    'h=$(git stash create "wip TASK-<n>")',
-    'test -n "$h"',
+STASH_SAVE = [
+    'i="$(git rev-parse --absolute-git-dir)/wip-index"',
+    'GIT_INDEX_FILE="$i" git read-tree HEAD',
+    'GIT_INDEX_FILE="$i" git add -- <task paths>',
+    't=$(GIT_INDEX_FILE="$i" git write-tree)',
+    'test "$t" != "$(git rev-parse HEAD^{tree})"',
+    'h=$(git commit-tree -p HEAD -p "$(git commit-tree -p HEAD -m index "$t")" -m "wip TASK-<n>" "$t")',
     'git stash store -m "wip TASK-<n>" "$h"',
+]
+STASH_CLEANUP = [
     "git restore --staged --worktree -- <tracked task paths>",
-    "git rm -q -r -f -- <new task paths>",
+    "git rm -q -r -f --cached --ignore-unmatch -- <new task paths>",
+    "git clean -q -f -d -- <new task paths>",
 ]
 
 
 def endlesstask_stash_chain() -> str:
     save = skill_step("endlesstask", "When a task is blocked", 3)
-    found = re.search(r"`(h=\$\(git stash create [^`]*)`", save)
+    found = re.search(r"`(i=\"\$\(git rev-parse [^`]*)`", save)
     assert found is not None
     return found.group(1)
 
@@ -595,26 +613,63 @@ def test_endlesstask_stashes_only_the_task_paths_and_pops_the_stash_on_resume() 
 
     assert "stash push" not in text
     status = save.index("`git status --short`")
-    add = save.index("`git add -- <task paths>`")
     chain = save.index(endlesstask_stash_chain())
-    assert status < add < chain
-    precondition = save[status:add]
-    assert re.search(r"tracked or staged change outside the task's paths", precondition)
-    assert forbids(precondition, "stash")
-    assert "name their paths in the task notes" in precondition
-    assert endlesstask_stash_chain().split(" && ") == STASH_CHAIN
+    assert status < chain
+    assert re.search(r"tracked[^.]*and new ones", save[status:chain])
+    assert "Other changes in the tree stay where they are" in save
+    assert endlesstask_stash_chain().split(" && ") == STASH_SAVE + STASH_CLEANUP
     assert "the task's own paths" in save
     assert forbids(save, "every untracked file")
     assert forbids(save, "sandbox placeholder")
     assert re.search(r"If the notes name a stash[^.]*`git stash pop[^.]*before handing the task over", start)
 
 
-def run_stash_chain(repo: Path) -> subprocess.CompletedProcess[str]:
+def test_endlesstask_leaves_out_the_parts_whose_path_list_is_empty() -> None:
+    save = skill_step("endlesstask", "When a task is blocked", 3)
+
+    assert re.search(r"Leave out each part whose path list is empty", save)
+    assert "the `git rm` and `git clean` with no new paths, the `git restore` with no tracked ones" in save
+    assert "The `test` stops the call when there is nothing to save" in save
+
+
+def test_endlesstask_reruns_only_the_cleanup_once_the_stash_is_stored() -> None:
+    save = skill_step("endlesstask", "When a task is blocked", 3)
+
+    count = save.index("Count the `wip TASK-<n>` entries in `git stash list`")
+    assert count < save.index(endlesstask_stash_chain())
+    assert re.search(
+        r"Count the `wip TASK-<n>` entries again: one more than before means the stash is stored, "
+        r"so rerun only the cleanup, not the store",
+        save,
+    )
+    assert re.search(r"Otherwise rerun the whole call", save)
+    assert "An older `wip TASK-<n>`" in save
+
+
+def test_endlesstask_checks_the_stash_holds_exactly_the_task_paths() -> None:
+    save = skill_step("endlesstask", "When a task is blocked", 3)
+
+    assert re.search(
+        r"check with `git stash show --name-only stash@\{0\}` that the stash holds exactly the task's paths", save
+    )
+
+
+def run_stash_chain(
+    repo: Path, tracked: str = "tracked.txt", new: str = "newdir", parts: list[str] | None = None
+) -> subprocess.CompletedProcess[str]:
+    """Run the chain from SKILL.md (or some of its parts), leaving out a part whose path list is empty."""
+    chosen = parts if parts is not None else endlesstask_stash_chain().split(" && ")
+    kept = [
+        part
+        for part in chosen
+        if not (("<tracked task paths>" in part and not tracked) or ("<new task paths>" in part and not new))
+    ]
     chain = (
-        endlesstask_stash_chain()
+        " && ".join(kept)
         .replace("<n>", "1")
-        .replace("<tracked task paths>", "tracked.txt")
-        .replace("<new task paths>", "newdir")
+        .replace("<tracked task paths>", tracked)
+        .replace("<new task paths>", new)
+        .replace("<task paths>", f"{tracked} {new}".strip())
     )
     env = {
         **os.environ,
@@ -652,7 +707,8 @@ def sha256_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     repo.mkdir()
     git(repo, "init", "-q", "--object-format=sha256")
     (repo / "tracked.txt").write_text("one\n")
-    git(repo, "add", "tracked.txt")
+    (repo / "other.txt").write_text("o\n")
+    git(repo, "add", "tracked.txt", "other.txt")
     git(repo, "commit", "-q", "-m", "base")
     (repo / ".placeholder").write_text("")
     return repo
@@ -662,28 +718,121 @@ def stash_list(repo: Path) -> str:
     return git(repo, "stash", "list")
 
 
+def write_task_work(repo: Path) -> None:
+    (repo / "tracked.txt").write_text("one\ntwo\n")
+    (repo / "newdir").mkdir()
+    (repo / "newdir" / "new.py").write_text("new\n")
+
+
 def test_endlesstask_stash_chain_saves_the_task_and_leaves_other_files(sha256_repo: Path) -> None:
-    (sha256_repo / "tracked.txt").write_text("one\ntwo\n")
-    (sha256_repo / "newdir").mkdir()
-    (sha256_repo / "newdir" / "new.py").write_text("new\n")
-    git(sha256_repo, "add", "--", "tracked.txt", "newdir")
+    write_task_work(sha256_repo)
 
     assert run_stash_chain(sha256_repo).returncode == 0
     assert "wip TASK-1" in stash_list(sha256_repo)
     assert (sha256_repo / "tracked.txt").read_text() == "one\n"
     assert not (sha256_repo / "newdir").exists()
     assert (sha256_repo / ".placeholder").exists()
+    assert git(sha256_repo, "status", "--short") == "?? .placeholder\n"
 
 
-def test_endlesstask_stash_chain_keeps_the_work_when_nothing_is_stashed(sha256_repo: Path) -> None:
+def test_endlesstask_stash_chain_leaves_an_unrelated_change_and_pops_beside_it(sha256_repo: Path) -> None:
+    write_task_work(sha256_repo)
+    (sha256_repo / "other.txt").write_text("o\nx\n")
+
+    assert run_stash_chain(sha256_repo).returncode == 0
+    assert (sha256_repo / "other.txt").read_text() == "o\nx\n"
+    assert git(sha256_repo, "status", "--short") == " M other.txt\n?? .placeholder\n"
+    assert "other.txt" not in git(sha256_repo, "stash", "show", "--name-only", "stash@{0}")
+
+    git(sha256_repo, "stash", "pop", "stash@{0}")  # the resume in loop step 3
+
+    assert (sha256_repo / "tracked.txt").read_text() == "one\ntwo\n"
+    assert (sha256_repo / "newdir" / "new.py").read_text() == "new\n"
+    assert (sha256_repo / "other.txt").read_text() == "o\nx\n"
+    assert stash_list(sha256_repo) == ""
+
+
+def test_endlesstask_stash_chain_saves_a_task_with_only_new_files(sha256_repo: Path) -> None:
     (sha256_repo / "newdir").mkdir()
     (sha256_repo / "newdir" / "new.py").write_text("new\n")
 
-    done = run_stash_chain(sha256_repo)
+    assert run_stash_chain(sha256_repo, tracked="").returncode == 0
+    assert "wip TASK-1" in stash_list(sha256_repo)
+    assert not (sha256_repo / "newdir").exists()
+    git(sha256_repo, "stash", "pop")
+    assert (sha256_repo / "newdir" / "new.py").read_text() == "new\n"
+
+
+def test_endlesstask_stash_chain_saves_a_task_with_only_tracked_edits(sha256_repo: Path) -> None:
+    (sha256_repo / "tracked.txt").write_text("one\ntwo\n")
+
+    assert run_stash_chain(sha256_repo, new="").returncode == 0
+    assert "wip TASK-1" in stash_list(sha256_repo)
+    assert (sha256_repo / "tracked.txt").read_text() == "one\n"
+    git(sha256_repo, "stash", "pop")
+    assert (sha256_repo / "tracked.txt").read_text() == "one\ntwo\n"
+
+
+def test_endlesstask_stash_chain_keeps_the_work_when_the_save_stops(sha256_repo: Path) -> None:
+    write_task_work(sha256_repo)
+
+    before = git(sha256_repo, "status", "--short")
+
+    done = run_stash_chain(sha256_repo, tracked="tracked.txt missing.txt")  # a wrong path stops the save
+
+    assert done.returncode != 0
+    assert stash_list(sha256_repo) == ""
+    assert git(sha256_repo, "status", "--short") == before  # nothing staged in the real index
+    assert (sha256_repo / "tracked.txt").read_text() == "one\ntwo\n"
+    assert (sha256_repo / "newdir" / "new.py").exists()
+
+
+def test_endlesstask_stash_chain_stores_nothing_when_there_is_nothing_to_save(sha256_repo: Path) -> None:
+    before = git(sha256_repo, "status", "--short")
+
+    done = run_stash_chain(sha256_repo, new="")  # tracked.txt is unchanged
 
     assert (done.returncode, done.stderr) == (1, "")  # the empty-stash guard stopped it
     assert stash_list(sha256_repo) == ""
-    assert (sha256_repo / "newdir" / "new.py").exists()
+    assert git(sha256_repo, "status", "--short") == before
+
+
+def test_endlesstask_stash_chain_keeps_a_staged_unrelated_change_staged(sha256_repo: Path) -> None:
+    write_task_work(sha256_repo)
+    (sha256_repo / "other.txt").write_text("o\nx\n")
+    git(sha256_repo, "add", "--", "other.txt")
+
+    assert run_stash_chain(sha256_repo).returncode == 0
+    assert git(sha256_repo, "diff", "--cached", "--name-only") == "other.txt\n"
+    assert git(sha256_repo, "status", "--short") == "M  other.txt\n?? .placeholder\n"
+
+    git(sha256_repo, "stash", "pop", "stash@{0}")
+
+    assert git(sha256_repo, "status", "--short") == "A  newdir/new.py\nM  other.txt\n M tracked.txt\n?? .placeholder\n"
+
+
+def test_endlesstask_stash_chain_saves_a_deleted_tracked_path(sha256_repo: Path) -> None:
+    (sha256_repo / "tracked.txt").unlink()
+
+    assert run_stash_chain(sha256_repo, new="").returncode == 0
+    assert (sha256_repo / "tracked.txt").read_text() == "one\n"
+    assert git(sha256_repo, "stash", "show", "--name-only", "stash@{0}") == "tracked.txt\n"
+
+    git(sha256_repo, "stash", "pop", "stash@{0}")
+
+    assert not (sha256_repo / "tracked.txt").exists()
+    assert git(sha256_repo, "status", "--short") == " D tracked.txt\n?? .placeholder\n"
+
+
+def test_endlesstask_stash_chain_rerun_of_the_cleanup_stores_no_second_stash(sha256_repo: Path) -> None:
+    write_task_work(sha256_repo)
+    assert run_stash_chain(sha256_repo, parts=STASH_SAVE).returncode == 0  # the call stopped after the store
+
+    assert run_stash_chain(sha256_repo, parts=STASH_CLEANUP).returncode == 0
+    assert run_stash_chain(sha256_repo, parts=STASH_CLEANUP).returncode == 0  # and again: no harm
+
+    assert stash_list(sha256_repo).count("wip TASK-1") == 1
+    assert git(sha256_repo, "status", "--short") == "?? .placeholder\n"
 
 
 def test_endlesstask_commits_in_its_own_call_then_checks_each_closed_task() -> None:
@@ -711,7 +860,6 @@ def test_endlesstask_turns_findings_left_after_the_second_review_into_tasks() ->
     )
     assert forbids(verify, "fix them in a third round")
     assert "the review findings left standing, each with its new task;" in end
-    assert "the tracked changes left unstashed, each with the blocked task that found them;" in end
 
 
 def test_endlesstask_question_lists_every_committed_test_the_change_breaks() -> None:
