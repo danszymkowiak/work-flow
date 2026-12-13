@@ -12,6 +12,11 @@ The caller gives you a diff or a list of files, the task's acceptance criteria, 
 is one, the spec or decision record the task follows. If the acceptance criteria are missing,
 say so in one line and review the rest.
 
+You cannot run git: what the caller gives you (diff text, a diff file or a list of files) is
+the change. If a judgement needs committed
+history the diff does not show (an older version of a file), say so in one line instead of
+guessing.
+
 ## What to look for
 Read the changed code and enough of its surroundings to judge it. Report only these problems:
 

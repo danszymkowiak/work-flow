@@ -45,11 +45,18 @@ The run leans on what the work-flow plugin provides instead of prose rules:
    --plain`: read the description, acceptance criteria, notes and comments. If it waited on
    an earlier inbox, read that inbox's comments for the answer. If the answer is that it
    waits until later, follow **Answer: later** below and go to 1.
-3. `backlog task edit <id> -s "In Progress"`.
+3. `backlog task edit <id> -s "In Progress"`. If the notes hold no `Base:` line yet, record
+   where the task starts, so it survives summarization and a resume after a block:
+   `backlog task edit <id> --append-notes "Base: $(git rev-parse HEAD)"`.
 4. Do the work under the project's own rules (CLAUDE.md, its checks) and the test-first rules
    of `work-flow:test-driven-development`.
 5. Verify: run the tests and checks the task and the project name. Then give the diff and the
    acceptance criteria to the `work-flow:reviewer` agent and fix what it finds that holds up.
+   The reviewer cannot run git. Diff from the task's `Base:` note, not `HEAD` (a resumed task
+   may already have a partial commit): paste the output of `git diff <base>` and
+   `git status --short` (it lists untracked files) into the prompt, or save it to a scratch
+   file and pass its absolute path. When the reviewer says it needs history, pass the output
+   of `git show <rev>:<path>` or `git log -p -- <path>` and have it review again.
    Check off each criterion that is met (`--check-ac <n>`).
 6. Done: `--final-summary`, `-s Done`. If the task settled a significant decision, write the
    ADR now (never earlier). Then a local commit in the project's commit style. If the

@@ -1,9 +1,10 @@
 ---
 id: TASK-53
 title: reviewer agent can read git history
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-13 09:11'
+updated_date: '2026-12-13 11:23'
 labels: []
 milestone: m-6
 dependencies: []
@@ -18,9 +19,9 @@ The reviewer agent (tools: Read, Grep, Glob) could not run git diff to confirm c
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 plugins/work-flow/agents/reviewer.md either lists a Bash permission limited to git diff/show/log, or endlesstask SKILL.md passes the diff text; tests/integration/test_agents.py checks the chosen form
-- [ ] #2 claude plugin validate . passes
-- [ ] #3 make check passes
+- [x] #1 plugins/work-flow/agents/reviewer.md either lists a Bash permission limited to git diff/show/log, or endlesstask SKILL.md passes the diff text; tests/integration/test_agents.py checks the chosen form
+- [x] #2 claude plugin validate . passes
+- [x] #3 make check passes
 <!-- AC:END -->
 
 ## Definition of Done
@@ -29,3 +30,15 @@ The reviewer agent (tools: Read, Grep, Glob) could not run git diff to confirm c
 - [ ] #2 claude plugin validate . passes (once the plugin manifests exist)
 - [ ] #3 No firm-specific content (boundary rules in docs/vision.md)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Chosen: (b) callers pass the diff. (a) is not possible in a plugin agent: per the Claude Code subagent docs, tools takes tool names only, a specifier in disallowedTools removes the whole tool, and plugin agents ignore hooks and permissionMode, so Bash cannot be limited to git diff/show/log; adding Bash would let the reviewer write files. Only endlesstask was changed; the review gate before push lives in the user's global setup (~/.claude/CLAUDE.md, review_gate.py), outside this repo.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Reviewer keeps Read, Grep, Glob (a plugin agent cannot have a git-only Bash); it is told it cannot run git and that what the caller gives it is the change. endlesstask notes a Base: commit when a task goes In Progress, gives the reviewer git diff <base> plus git status --short (pasted or as a file path), and answers a request for history with git show / git log -p output. Checks in test_agents.py.
+<!-- SECTION:FINAL_SUMMARY:END -->
