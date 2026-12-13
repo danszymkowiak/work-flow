@@ -22,7 +22,7 @@ The run leans on what the work-flow plugin provides instead of prose rules:
 | `work-flow:reviewer` | agent | Step 5: reviews each task's diff against its criteria before the commit |
 | `work-flow:write-task` | skill | New work found along the way becomes a task through it |
 | `work-flow:brainteam` | skill | A design choice the criteria leave open: its red-teamed recommendation goes into the inbox question |
-| `work-flow:debrief` | skill | The end of the run: lessons worth keeping |
+| `work-flow:debrief` | skill | The end of the run: records the lessons worth keeping |
 | `work-flow:mutants` | skill (manual) | The report proposes a run when modules changed |
 
 ## The inbox task
@@ -133,14 +133,15 @@ by step 1; marking it Done makes the waiting task ready again.
 
 ## Report
 When nothing is ready:
-1. Run `work-flow:debrief` on the run. Its question about which lessons to keep goes to the
-   inbox as a comment listing the candidates; record none until the user answers.
+1. Run `work-flow:debrief` on the run. It records the lessons that pass its filter itself.
+   A question about lessons never goes to the inbox.
 2. End with:
    - the tasks done, each with its commit;
    - the tasks waiting on the inbox, each with its question;
    - the open owner tasks, each with the task waiting on it;
    - the new tasks created;
    - stashes left behind;
+   - the debrief's report: the memory files it touched and the deletions it proposes;
    - if Python modules changed, a proposal to run `/work-flow:mutants`;
    - one line on answering: comment on the inbox task, then mark it Done.
 

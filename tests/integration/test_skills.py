@@ -63,6 +63,75 @@ def test_debrief_updates_before_it_adds_and_sets_the_bar() -> None:
     assert text.index("## 4. Check what memory already holds") < text.index("## 5. Write")
 
 
+ASKS_OR_WAITS = re.compile(
+    r"\b(?:ask|asks|asking)\s+(?:the\s+user|which|whether)|\b(?:wait|waits|waiting)\s+for\b",
+    re.IGNORECASE,
+)
+NEGATION = re.compile(r"\b(?:not|never|no)\b", re.IGNORECASE)
+
+
+def sentences(text: str) -> list[str]:
+    return re.split(r"(?<=[.!?])\s+", " ".join(text.split()))
+
+
+def asks_or_waits(text: str) -> list[str]:
+    """Sentences that tell the skill to ask the user or wait, with no negation in them."""
+    return [s for s in sentences(text) if ASKS_OR_WAITS.search(s) and not NEGATION.search(s)]
+
+
+def states(text: str, phrase: str) -> bool:
+    """Some sentence holds the phrase and no negation."""
+    return any(phrase in s and not NEGATION.search(s) for s in sentences(text))
+
+
+def debrief_section(heading: str) -> str:
+    text = (SKILLS / "debrief" / "SKILL.md").read_text(encoding="utf-8")
+    return " ".join(setup_section(text, heading).split())
+
+
+def test_asks_or_waits_flags_only_unnegated_sentences() -> None:
+    assert asks_or_waits("List them. Ask the user which to keep. Wait for the answer.") == [
+        "Ask the user which to keep.",
+        "Wait for the answer.",
+    ]
+    assert asks_or_waits("Do not ask the user which to keep, and never wait for a reply.") == []
+    assert asks_or_waits("Use when the user asks to debrief.") == []
+
+
+def test_debrief_records_its_lessons_without_asking() -> None:
+    description = frontmatter(SKILLS / "debrief" / "SKILL.md")["description"]
+    pick = debrief_section("3. Pick the lessons")
+
+    assert asks_or_waits(description) == []
+    assert asks_or_waits(pick) == []
+    assert forbids(description, "asking")
+    assert forbids(pick, "ask")
+    assert "5 minutes or more" in pick
+    assert "secrets of any kind" in pick
+
+
+def test_debrief_never_deletes_a_memory_and_proposes_the_deletion() -> None:
+    check = debrief_section("4. Check what memory already holds")
+
+    assert forbids(check, "deletes a memory file")
+    assert states(check, "proposed deletion")
+    assert states(check, "old text")
+
+
+def test_debrief_report_lists_every_touched_memory_with_its_undo() -> None:
+    report = debrief_section("Report")
+
+    for phrase in (
+        "every memory file it touched",
+        "one-line hook",
+        "delete the file and its line from `MEMORY.md`",
+        "old text and its new text",
+        "restore the old text",
+        "proposed deletion",
+    ):
+        assert states(report, phrase), phrase
+
+
 def test_executing_plans_task_start_runs_from_the_plugin(tmp_path: Path) -> None:
     git, bash = shutil.which("git"), shutil.which("bash")
     assert git is not None
@@ -378,6 +447,17 @@ def test_endlesstask_report_lists_open_owner_tasks() -> None:
     report = endlesstask_section("Report")
 
     assert "the open owner tasks, each with the task waiting on it;" in report
+
+
+def test_endlesstask_report_records_the_debrief_lessons_without_an_inbox_question() -> None:
+    debrief = skill_step("endlesstask", "Report", 1)
+    end = skill_step("endlesstask", "Report", 2)
+
+    assert "work-flow:debrief" in debrief
+    assert states(debrief, "It records the lessons that pass its filter itself")
+    assert forbids(debrief, "inbox")
+    assert "record none" not in debrief
+    assert "the debrief's report: the memory files it touched and the deletions it proposes;" in end
 
 
 def tdd_bullet(heading: str, lead: str) -> str:
