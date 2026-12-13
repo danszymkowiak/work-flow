@@ -151,9 +151,7 @@ def test_symlinked_reasons_file_is_ignored_with_a_warning(repo: Path, tmp_path: 
     assert "symlink" in (diffs.reasons.warning or "")
 
 
-def test_reasons_file_in_a_symlinked_folder_is_ignored_with_a_warning(
-    repo: Path, tmp_path: Path
-) -> None:
+def test_reasons_file_in_a_symlinked_folder_is_ignored_with_a_warning(repo: Path, tmp_path: Path) -> None:
     folder = tmp_path / "elsewhere"
     folder.mkdir()
     (folder / "test-reasons").write_text("anything\n")
@@ -262,9 +260,7 @@ def test_git_killed_by_a_signal_counts_as_failed(repo: Path, tmp_path: Path) -> 
 
 @posix_only
 def test_branch_is_none_when_reading_the_messages_fails(repo: Path, tmp_path: Path) -> None:
-    git_path = fake_git(
-        tmp_path, 'case "$*" in *" log "*) exit 1 ;; *merge-base*) echo abc ;; esac; exit 0'
-    )
+    git_path = fake_git(tmp_path, 'case "$*" in *" log "*) exit 1 ;; *merge-base*) echo abc ;; esac; exit 0')
 
     assert GitBranch(git_path).branch(str(repo), "main") is None
 
@@ -325,21 +321,13 @@ def test_git_grep_reads_test_definitions_like_the_guard(tmp_path: Path) -> None:
         cwd=tmp_path, capture_output=True, encoding="utf-8", check=False,
     ).stdout.split()  # fmt: skip
 
-    assert sorted(listed) == sorted(
-        f"{i}.py" for i, (_, defines) in enumerate(TEST_DEFINITION_LINES) if defines
-    )
+    assert sorted(listed) == sorted(f"{i}.py" for i, (_, defines) in enumerate(TEST_DEFINITION_LINES) if defines)
 
 
 @posix_only
-@pytest.mark.parametrize(
-    ("status", "listed"), [(0, {"a/test_b.py"}), (1, {"a/test_b.py"}), (2, set())]
-)
-def test_grep_listing_is_read_on_exit_0_or_1_only(
-    repo: Path, tmp_path: Path, status: int, listed: set[str]
-) -> None:
-    git_path = fake_git(
-        tmp_path, f'case "$*" in *" grep "*) printf "a/test_b.py\\0"; exit {status} ;; esac; exit 0'
-    )
+@pytest.mark.parametrize(("status", "listed"), [(0, {"a/test_b.py"}), (1, {"a/test_b.py"}), (2, set())])
+def test_grep_listing_is_read_on_exit_0_or_1_only(repo: Path, tmp_path: Path, status: int, listed: set[str]) -> None:
+    git_path = fake_git(tmp_path, f'case "$*" in *" grep "*) printf "a/test_b.py\\0"; exit {status} ;; esac; exit 0')
 
     diffs = GitHistory(git_path).diffs(str(repo), "main")
 

@@ -4,20 +4,14 @@ from work_flow.domain.backlog_lint import lint
 
 
 def task(status: str, criteria: str | None = "- [ ] #1 does a thing\n", task_id: str = "1") -> str:
-    ac = (
-        ""
-        if criteria is None
-        else f"## Acceptance Criteria\n<!-- AC:BEGIN -->\n{criteria}<!-- AC:END -->\n"
-    )
+    ac = "" if criteria is None else f"## Acceptance Criteria\n<!-- AC:BEGIN -->\n{criteria}<!-- AC:END -->\n"
     return f"---\nid: TASK-{task_id}\ntitle: x\nstatus: {status}\n---\n\n## Description\n\n{ac}"
 
 
 def test_in_progress_without_criteria_fails() -> None:
     [problem] = lint({"backlog/tasks/task-1 - x.md": task("In Progress", None)})
 
-    assert (
-        problem == "backlog/tasks/task-1 - x.md: TASK-1 is In Progress without acceptance criteria"
-    )
+    assert problem == "backlog/tasks/task-1 - x.md: TASK-1 is In Progress without acceptance criteria"
 
 
 @pytest.mark.parametrize("criteria", ["", "\n", "no checkbox here\n"])
@@ -41,10 +35,7 @@ def test_quoted_status_is_read(status: str) -> None:
 
 
 def test_criteria_of_the_definition_of_done_do_not_count() -> None:
-    text = (
-        task("In Progress", None)
-        + "## Definition of Done\n<!-- DOD:BEGIN -->\n- [ ] #1 x\n<!-- DOD:END -->\n"
-    )
+    text = task("In Progress", None) + "## Definition of Done\n<!-- DOD:BEGIN -->\n- [ ] #1 x\n<!-- DOD:END -->\n"
 
     assert lint({"t.md": text}) != ()
 

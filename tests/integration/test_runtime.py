@@ -47,9 +47,7 @@ def test_launcher_prints_the_version_without_site_packages(installed_plugin: Pat
     assert result.stdout.strip() == f"work-flow {work_flow.__version__}"
 
 
-def test_launcher_syncs_its_own_plugin_folder_by_default(
-    installed_plugin: Path, tmp_path: Path
-) -> None:
+def test_launcher_syncs_its_own_plugin_folder_by_default(installed_plugin: Path, tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
 
@@ -66,9 +64,7 @@ def test_checkout_defaults_to_the_repository_plugin_folder(tmp_path: Path) -> No
     repo = tmp_path / "repo"
     repo.mkdir()
 
-    result = run_plain(
-        PLUGIN / "scripts" / "work-flow.py", "sync", "--target", str(repo), "--dry-run"
-    )
+    result = run_plain(PLUGIN / "scripts" / "work-flow.py", "sync", "--target", str(repo), "--dry-run")
 
     assert result.returncode == 0, result.stderr
     assert "would create: .claude/skills/write-task/SKILL.md" in result.stdout

@@ -37,9 +37,7 @@ class Survivor:
 def _change(diff: str) -> str:
     lines = diff.splitlines()
     start = next((i for i, line in enumerate(lines) if line.startswith("@@")), len(lines))
-    return "\n".join(
-        f"{line[0]} {line[1:].strip()}" for line in lines[start + 1 :] if line[:1] in ("+", "-")
-    )
+    return "\n".join(f"{line[0]} {line[1:].strip()}" for line in lines[start + 1 :] if line[:1] in ("+", "-"))
 
 
 def survivors(dump: str) -> list[Survivor]:

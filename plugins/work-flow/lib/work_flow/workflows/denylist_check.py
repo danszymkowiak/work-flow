@@ -21,9 +21,7 @@ class DenylistReport:
         return bool(self.matches)
 
 
-def check_files(
-    paths: Sequence[str], denylist_text: str | None, read: TextReader
-) -> DenylistReport:
+def check_files(paths: Sequence[str], denylist_text: str | None, read: TextReader) -> DenylistReport:
     """Check each path's text against the denylist; ``None`` means no denylist exists."""
     if denylist_text is None:
         return DenylistReport([], ["no denylist found: nothing was checked"])

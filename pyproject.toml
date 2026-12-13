@@ -18,7 +18,7 @@ requires = ["uv_build>=0.12.23,<0.13.0"]
 build-backend = "uv_build"
 
 [tool.ruff]
-line-length = 100
+line-length = 120
 src = ["src", "tests"]
 # The sample repo is a separate project used as a trial target; the semgrep fixtures are
 # deliberately bad code; plugins/work-flow/lib is a generated copy of src (make vendor); brainteam's

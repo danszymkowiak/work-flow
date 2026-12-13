@@ -62,9 +62,9 @@ def test_brainteam_finds_its_files_without_a_personal_skills_path() -> None:
     for name in ("SKILL.md", "contract.md"):
         text = (folder / name).read_text(encoding="utf-8")
         assert "~/.claude/skills" not in text, name
-    assert "cp <skill dir>/contract.md <skill dir>/check.py <folder>/" in (
-        folder / "SKILL.md"
-    ).read_text(encoding="utf-8")
+    assert "cp <skill dir>/contract.md <skill dir>/check.py <folder>/" in (folder / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
 
 
 def test_debrief_updates_before_it_adds_and_sets_the_bar() -> None:
@@ -201,9 +201,7 @@ def test_endlesstask_names_only_plugin_pieces_that_exist() -> None:
 
     assert {"reviewer", "write-task", "brainteam", "debrief", "mutants"} <= named
     for name in named:
-        assert (SKILLS / name / "SKILL.md").is_file() or (
-            plugin / "agents" / f"{name}.md"
-        ).is_file()
+        assert (SKILLS / name / "SKILL.md").is_file() or (plugin / "agents" / f"{name}.md").is_file()
     for hook in re.findall(r"`([a-z-]+)` \| hook", text):
         assert f"hook {hook}" in hooks, hook
     assert "~/.claude/skills" not in text
@@ -285,9 +283,7 @@ def test_setup_writes_blocked_placeholders_outside_the_sandbox_and_stages_withou
 
 
 def test_setup_existing_repository_covers_readme_and_gitignore() -> None:
-    existing = setup_section(
-        (SKILLS / "setup" / "SKILL.md").read_text(encoding="utf-8"), "Existing repository"
-    )
+    existing = setup_section((SKILLS / "setup" / "SKILL.md").read_text(encoding="utf-8"), "Existing repository")
     readme = setup_step("Existing repository", 4)
     gitignore = setup_step("Existing repository", 5)
 
@@ -422,9 +418,7 @@ def test_endlesstask_skips_tasks_with_a_configurable_set_of_labels() -> None:
     assert "`backlog task list --ready --sort priority --json`" in first
     assert "`.tasks[]`" in first
     assert "`labels`" in first
-    assert re.search(
-        r"\bLeave out every task whose `labels` hold any label of the skip set\b", first
-    )
+    assert re.search(r"\bLeave out every task whose `labels` hold any label of the skip set\b", first)
     assert "`inbox` and `owner` are always skipped" in first
     assert "`WORK_FLOW_SKIP_LABELS` adds labels to them" in first
     assert "`work-flow-recommendation`" in first
@@ -449,9 +443,7 @@ def test_endlesstask_routes_a_later_answer_from_loop_step_2() -> None:
     take = skill_step("endlesstask", "The loop", 2)
 
     assert "Take the first remaining task, in the listed (priority) order." in take
-    assert re.search(
-        r"If the answer is that it waits until later, follow \*\*Answer: later\*\*", take
-    )
+    assert re.search(r"If the answer is that it waits until later, follow \*\*Answer: later\*\*", take)
 
 
 def test_endlesstask_report_lists_open_owner_tasks() -> None:
@@ -505,9 +497,7 @@ def test_endlesstask_hands_each_task_to_a_subagent_with_a_brief() -> None:
     assert re.search(r"\bHand the task to a subagent\b", work)
     assert "one at a time: tasks share the working tree" in work
     assert "standing brief file in the scratchpad" in work
-    assert re.search(
-        r"note its path in the run's first task's notes, and rewrite it if it is lost", work
-    )
+    assert re.search(r"note its path in the run's first task's notes, and rewrite it if it is lost", work)
     assert "recent commits changed in the same files" in work
     for item in ("the task id", "CLAUDE.md", "`work-flow:test-driven-development`"):
         assert item in brief, item
@@ -556,13 +546,9 @@ def test_endlesstask_keeps_review_check_off_done_and_commit_with_the_main_sessio
     )
     assert re.search(r"Without an agent tool[^.]*\binline\b", work)
     assert "rerun the checks yourself" in verify
-    assert re.search(
-        r"`stop-check` hook does not gate a subagent[^.]*this rerun is the gate", verify
-    )
+    assert re.search(r"`stop-check` hook does not gate a subagent[^.]*this rerun is the gate", verify)
     assert re.search(r"back to the same subagent \(`SendMessage`", verify)
-    assert re.search(
-        r"without `SendMessage`, start a new subagent with the findings and the diff", verify
-    )
+    assert re.search(r"without `SendMessage`, start a new subagent with the findings and the diff", verify)
     assert "blocked reply goes to **When a task is blocked**" in verify
     assert re.search(r"After the fixes, rerun the checks and review again, once", verify)
     assert "`--check-ac <n>`" in verify
@@ -605,9 +591,7 @@ def test_endlesstask_stashes_only_the_task_paths_and_pops_the_stash_on_resume() 
     assert "the task's own paths" in save
     assert forbids(save, "every untracked file")
     assert forbids(save, "sandbox placeholder")
-    assert re.search(
-        r"If the notes name a stash[^.]*`git stash pop[^.]*before handing the task over", start
-    )
+    assert re.search(r"If the notes name a stash[^.]*`git stash pop[^.]*before handing the task over", start)
 
 
 def run_stash_chain(repo: Path) -> subprocess.CompletedProcess[str]:
@@ -750,9 +734,7 @@ def test_inbox_reads_questions_in_the_endlesstask_form_and_answers_in_any_form()
 
     assert sort.startswith("**Sort the comments.**")
     assert f"`{endlesstask_question_form()}`" in sort
-    assert states(
-        sort, "Any later comment that names `TASK-<n>` and asks nothing itself counts as its answer"
-    )
+    assert states(sort, "Any later comment that names `TASK-<n>` and asks nothing itself counts as its answer")
     assert "`Answer to TASK-<n>: <answer>`" in sort
     assert "`Answer to TASK-<n> (<short question>): <answer>`" in sort
     assert "more than one question" in sort
@@ -939,9 +921,7 @@ def test_tidyup_brings_the_backlog_up_to_date_from_the_open_tasks_only() -> None
     assert "overlapping" in backlog
     assert "A commit subject alone is not evidence." in backlog
     yes = backlog.index("wait for the user's yes before any of them")
-    check = backlog.index(
-        '`backlog task edit <id> --check-ac <n> --append-notes "AC #<n>: <evidence>"`'
-    )
+    check = backlog.index('`backlog task edit <id> --check-ac <n> --append-notes "AC #<n>: <evidence>"`')
     close = re.search(r"`backlog task edit <id> --final-summary [^`]*-s Done`", backlog)
     assert close is not None
     assert yes < check
@@ -979,9 +959,7 @@ def test_tidyup_asks_about_each_unmerged_branch_and_changed_worktree_on_its_own(
     assert "each worktree with changes, one call per worktree" in confirm
     gone = next(s for s in sentences(branches) if "`[gone]`" in s)
     assert "list it apart, as unmerged" in gone
-    assert "Leave out `<main>`, the current branch and every branch an open task mentions" in (
-        branches
-    )
+    assert "Leave out `<main>`, the current branch and every branch an open task mentions" in (branches)
 
 
 def test_tidyup_keeps_unmerged_work_without_an_explicit_yes() -> None:

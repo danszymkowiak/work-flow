@@ -16,9 +16,5 @@ class TreeReader(Protocol):
 def lint_backlog(root: str, reader: TreeReader) -> tuple[str, ...]:
     """Return the problems in ``root``'s backlog tasks."""
     files = reader.read_tree(root, TASKS_DIR)
-    tasks = {
-        path: content.decode("utf-8", errors="replace")
-        for path, content in files.items()
-        if path.endswith(".md")
-    }
+    tasks = {path: content.decode("utf-8", errors="replace") for path, content in files.items() if path.endswith(".md")}
     return lint(tasks)

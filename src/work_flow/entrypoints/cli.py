@@ -49,9 +49,7 @@ def run(argv: list[str], version: str, context: Context) -> int:
     parser = argparse.ArgumentParser(prog="work-flow")
     parser.add_argument("--version", action="version", version=f"%(prog)s {version}")
     commands = parser.add_subparsers(dest="command")
-    denylist = commands.add_parser(
-        "denylist-check", help="fail if any file contains a term from the denylist"
-    )
+    denylist = commands.add_parser("denylist-check", help="fail if any file contains a term from the denylist")
     denylist.add_argument("files", nargs="*")
     sync = commands.add_parser("sync", help="install the plugin into a repo by plain copy")
     sync.add_argument("--target", required=True, type=Path, help="repository to install into")
@@ -61,9 +59,7 @@ def run(argv: list[str], version: str, context: Context) -> int:
         "backlog-lint", help="fail if a backlog task is In Progress without acceptance criteria"
     )
     backlog.add_argument("--root", default=".", help="repository holding backlog/tasks")
-    decisions = commands.add_parser(
-        "decision-check", help="fail if dependency or contract changes cite no decision"
-    )
+    decisions = commands.add_parser("decision-check", help="fail if dependency or contract changes cite no decision")
     decisions.add_argument("--base", required=True, help="branch the change will merge into")
     decisions.add_argument("--root", default=".", help="repository to check")
     hook = commands.add_parser("hook", help="run a Claude Code hook (reads hook JSON on stdin)")

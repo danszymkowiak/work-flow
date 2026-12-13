@@ -26,9 +26,7 @@ def test_skips_wsl_stub_folders_and_takes_the_next_bash(tmp_path: Path) -> None:
     assert find_on_path(path) == str(real)
 
 
-def test_ignores_relative_and_empty_entries(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_ignores_relative_and_empty_entries(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     make_bash(tmp_path / "repo")
     monkeypatch.chdir(tmp_path)
 

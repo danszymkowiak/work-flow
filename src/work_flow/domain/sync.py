@@ -63,9 +63,7 @@ def destination(plugin_path: str) -> str | None:
 def plan_sync(plugin: Mapping[str, bytes], target: Mapping[str, bytes]) -> tuple[Action, ...]:
     """Return the actions that install ``plugin`` into a repository holding ``target``."""
     manifest = _load_manifest(target.get(MANIFEST_PATH))
-    desired = {
-        dest: content for path, content in plugin.items() if (dest := destination(path)) is not None
-    }
+    desired = {dest: content for path, content in plugin.items() if (dest := destination(path)) is not None}
     file_actions, owned = _plan_files(desired, target, manifest.files)
     hooks = _plugin_hooks(plugin.get(HOOKS_SOURCE))
     settings = _plan_settings(target.get(SETTINGS_PATH), manifest.hooks, hooks)
@@ -101,11 +99,7 @@ def _plan_files(
                 actions.append(Action(Kind.UPDATE, path, content))
         elif current != content:
             actions.append(Action(Kind.CONFLICT, path, None))
-    actions.extend(
-        Action(Kind.DELETE, path, None)
-        for path in sorted(owned_before - desired.keys())
-        if path in target
-    )
+    actions.extend(Action(Kind.DELETE, path, None) for path in sorted(owned_before - desired.keys()) if path in target)
     return actions, owned
 
 

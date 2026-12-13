@@ -53,9 +53,7 @@ def test_the_limit_is_off_in_ci(pytester: pytest.Pytester, monkeypatch: pytest.M
     run(pytester, "0.1").assert_outcomes(passed=3)
 
 
-def test_an_empty_ci_variable_keeps_the_limit(
-    pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_an_empty_ci_variable_keeps_the_limit(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CI", "")
 
     run(pytester, "0.1").assert_outcomes(passed=2, failed=1)

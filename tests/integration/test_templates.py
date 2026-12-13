@@ -118,8 +118,7 @@ def test_backlog_lint_flags_the_planted_task_in_the_sample_repo(sample: Path) ->
 
     assert result.returncode == 1
     assert result.stderr.splitlines() == [
-        "backlog/tasks/task-3 - Load-items-from-a-CSV-file.md:"
-        " TASK-3 is In Progress without acceptance criteria"
+        "backlog/tasks/task-3 - Load-items-from-a-CSV-file.md: TASK-3 is In Progress without acceptance criteria"
     ]
 
 
@@ -185,9 +184,7 @@ def fake_uv(bin_dir: Path, *command: str) -> dict[str, str]:
     not (shutil.which("git") and shutil.which("make") and os.name == "posix"),
     reason="needs git, make and a POSIX shell",
 )
-def test_a_fresh_clone_of_a_scaffolded_project_passes_backlog_lint(
-    scaffolded: Path, tmp_path: Path
-) -> None:
+def test_a_fresh_clone_of_a_scaffolded_project_passes_backlog_lint(scaffolded: Path, tmp_path: Path) -> None:
     clone = tmp_path / "clone"
     git(scaffolded, "add", "-A")
     git(scaffolded, "commit", "-q", "-m", "scaffold")
@@ -227,9 +224,7 @@ def make_arch(project: Path, tmp_path: Path) -> subprocess.CompletedProcess[str]
     reason="needs import-linter (a dev dependency), make and a POSIX shell",
 )
 @pytest.mark.parametrize("module", ["os", "random"])
-def test_lint_imports_fails_when_the_scaffolded_domain_imports(
-    module: str, scaffolded: Path, tmp_path: Path
-) -> None:
+def test_lint_imports_fails_when_the_scaffolded_domain_imports(module: str, scaffolded: Path, tmp_path: Path) -> None:
     (scaffolded / "src" / "p" / "domain" / "impure.py").write_text(f"import {module}\n")
 
     result = make_arch(scaffolded, tmp_path)
@@ -242,9 +237,7 @@ def test_lint_imports_fails_when_the_scaffolded_domain_imports(
     not (shutil.which("lint-imports") and shutil.which("make") and os.name == "posix"),
     reason="needs import-linter (a dev dependency), make and a POSIX shell",
 )
-def test_lint_imports_passes_on_a_fresh_scaffolded_project(
-    scaffolded: Path, tmp_path: Path
-) -> None:
+def test_lint_imports_passes_on_a_fresh_scaffolded_project(scaffolded: Path, tmp_path: Path) -> None:
     result = make_arch(scaffolded, tmp_path)
 
     assert result.returncode == 0, result.stdout + result.stderr
@@ -339,9 +332,7 @@ def test_github_ci_runs_every_make_check_target() -> None:
     makefile = (TEMPLATES / "Makefile").read_text()
     [check_line] = [line for line in makefile.splitlines() if line.startswith("check:")]
 
-    assert [f"make {t}" for t in check_line.split()[1:]] == [
-        r for r in runs if r and r.startswith("make ")
-    ]
+    assert [f"make {t}" for t in check_line.split()[1:]] == [r for r in runs if r and r.startswith("make ")]
 
 
 SEMGREP_WRAPPER = TEMPLATES / "scripts" / "semgrep.sh"
@@ -466,9 +457,7 @@ def test_semgrepignore_replaces_the_defaults_without_skipping_tests() -> None:
     not (shutil.which("semgrep") and shutil.which("git") and shutil.which("bash")),
     reason="needs semgrep (a dev dependency), git and bash",
 )
-def test_semgrep_on_a_scaffolded_project_flags_a_violation_in_tests(
-    scaffolded: Path, tmp_path: Path
-) -> None:
+def test_semgrep_on_a_scaffolded_project_flags_a_violation_in_tests(scaffolded: Path, tmp_path: Path) -> None:
     (scaffolded / "tests" / "test_x.py").write_text(
         "from unittest import mock\n\nfrom p import wiring\n\n\n"
         "def test_x():\n"

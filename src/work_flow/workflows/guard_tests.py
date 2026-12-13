@@ -70,9 +70,7 @@ def _review(
     # Push reads the committed file, so the working tree's warning is for the stop only.
     warnings = [None if push else diffs.reasons.warning]
     if diffs.log is None:
-        warnings.insert(
-            0, f"test guard: no upstream and no {base}; uncommitted changes only were checked"
-        )
+        warnings.insert(0, f"test guard: no upstream and no {base}; uncommitted changes only were checked")
     files = diffs.reasons
     reasons = parse_reasons(files.committed if push else files.worktree, base=files.base)
     found = review(diffs.log or "", diffs.worktree, diffs.without_tests)

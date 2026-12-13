@@ -38,8 +38,7 @@ def parse_timeout(raw: str | None) -> tuple[int, str | None]:
     if raw.isdecimal() and int(raw) > 0:
         return int(raw), None
     return DEFAULT_TIMEOUT, (
-        f"check on stop: WORK_FLOW_STOP_TIMEOUT={raw!r} is not a positive number of seconds; "
-        f"using {DEFAULT_TIMEOUT}"
+        f"check on stop: WORK_FLOW_STOP_TIMEOUT={raw!r} is not a positive number of seconds; using {DEFAULT_TIMEOUT}"
     )
 
 
@@ -48,15 +47,12 @@ def stop_verdict(run: CheckRun | None, *, timeout: int) -> Verdict:
     if run is None:
         return Verdict(allow=True, message=f"check on stop: no {CHECK_SCRIPT}; not checked")
     if run.outcome is Outcome.TIMED_OUT:
-        return Verdict(
-            allow=True, message=f"check on stop: {CHECK_SCRIPT} --fast timed out after {timeout} s"
-        )
+        return Verdict(allow=True, message=f"check on stop: {CHECK_SCRIPT} --fast timed out after {timeout} s")
     if run.outcome is Outcome.PASSED:
         return Verdict(allow=True)
     return Verdict(
         allow=False,
         message=(
-            f"check on stop: {CHECK_SCRIPT} --fast failed. Fix the failures before finishing.\n"
-            f"{tail(run.output)}"
+            f"check on stop: {CHECK_SCRIPT} --fast failed. Fix the failures before finishing.\n{tail(run.output)}"
         ),
     )

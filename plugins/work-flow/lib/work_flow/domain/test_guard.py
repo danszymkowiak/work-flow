@@ -288,10 +288,7 @@ def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr | None]]]:
     defaults = [None] * (len(positional) - len(args.defaults)) + list(args.defaults)
     only = len(args.posonlyargs)
     return [
-        [
-            (f"{i < only}{_dump(a)}", d)
-            for i, (a, d) in enumerate(zip(positional, defaults, strict=True))
-        ],
+        [(f"{i < only}{_dump(a)}", d) for i, (a, d) in enumerate(zip(positional, defaults, strict=True))],
         [(_dump(a), d) for a, d in zip(args.kwonlyargs, args.kw_defaults, strict=True)],
     ]
 
@@ -327,8 +324,7 @@ def _keeps_callers(old: _Signature, new: _Signature) -> bool:
         return [(arg, _dump(default)) for arg, default in params]
 
     return _shape(old) == _shape(new) and all(
-        dumped(theirs[: len(ours)]) == dumped(ours)
-        and all(_literal(default) for _, default in theirs[len(ours) :])
+        dumped(theirs[: len(ours)]) == dumped(ours) and all(_literal(default) for _, default in theirs[len(ours) :])
         for ours, theirs in zip(_parameters(old.args), _parameters(new.args), strict=True)
     )
 
@@ -358,9 +354,7 @@ def _kept_signatures(lines: list[str], prose: set[int]) -> set[int]:
     return kept
 
 
-def _judge(
-    path: str, sign: str, text: str, removed: Counter[Finding], added: list[Finding]
-) -> None:
+def _judge(path: str, sign: str, text: str, removed: Counter[Finding], added: list[Finding]) -> None:
     """Sort one changed test line: a removal or an added skip weakens; the rest may restore."""
     skip = bool(_SKIP.search(text))
     if sign == "-" and skip:
@@ -518,9 +512,7 @@ def _shown(findings: tuple[Finding, ...]) -> list[Finding]:
 def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] | None = None) -> str:
     """One line per finding, each followed by its reason when it has one."""
     reasons = reasons or {}
-    return "\n".join(
-        f"  {f}" + (f"\n    reason: {reasons[f]}" if f in reasons else "") for f in _shown(findings)
-    )
+    return "\n".join(f"  {f}" + (f"\n    reason: {reasons[f]}" if f in reasons else "") for f in _shown(findings))
 
 
 def _notice_key(shown: tuple[Finding, ...], reasons: Mapping[Finding, str]) -> str:

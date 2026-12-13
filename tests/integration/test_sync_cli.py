@@ -8,11 +8,7 @@ from work_flow.entrypoints import cli
 
 pytestmark = pytest.mark.integration
 
-HOOKS = {
-    "hooks": {
-        "Stop": [{"hooks": [{"type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/scripts/s"}]}]
-    }
-}
+HOOKS = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/scripts/s"}]}]}}
 
 
 @pytest.fixture
@@ -69,9 +65,7 @@ def test_existing_settings_keys_are_preserved(plugin: Path, tmp_path: Path) -> N
     assert "Stop" in settings["hooks"]
 
 
-def test_second_run_changes_nothing(
-    plugin: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_second_run_changes_nothing(plugin: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
     sync(plugin, repo)

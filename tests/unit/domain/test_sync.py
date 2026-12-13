@@ -14,17 +14,7 @@ from work_flow.domain.sync import (
     plan_sync,
 )
 
-HOOKS = {
-    "hooks": {
-        "Stop": [
-            {
-                "hooks": [
-                    {"type": "command", "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/s.py"}
-                ]
-            }
-        ]
-    }
-}
+HOOKS = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/s.py"}]}]}}
 PLUGIN = {
     ".claude-plugin/plugin.json": b"{}",
     "skills/groom/SKILL.md": b"groom",
@@ -99,9 +89,7 @@ def test_changed_plugin_file_updates_the_owned_copy() -> None:
 
     actions = by_path(plan_sync({**PLUGIN, "agents/reviewer.md": b"v2"}, synced))
 
-    assert actions[".claude/agents/reviewer.md"] == Action(
-        Kind.UPDATE, ".claude/agents/reviewer.md", b"v2"
-    )
+    assert actions[".claude/agents/reviewer.md"] == Action(Kind.UPDATE, ".claude/agents/reviewer.md", b"v2")
 
 
 def test_changed_hooks_replace_the_ones_added_before() -> None:
@@ -119,9 +107,7 @@ def test_file_dropped_from_plugin_is_deleted_only_if_owned() -> None:
 
     actions = by_path(plan_sync(without_agent, synced))
 
-    assert actions[".claude/agents/reviewer.md"] == Action(
-        Kind.DELETE, ".claude/agents/reviewer.md", None
-    )
+    assert actions[".claude/agents/reviewer.md"] == Action(Kind.DELETE, ".claude/agents/reviewer.md", None)
 
 
 def test_existing_unowned_file_with_other_content_is_a_conflict() -> None:
@@ -129,9 +115,7 @@ def test_existing_unowned_file_with_other_content_is_a_conflict() -> None:
 
     actions = by_path(plan_sync(PLUGIN, target))
 
-    assert actions[".claude/agents/reviewer.md"] == Action(
-        Kind.CONFLICT, ".claude/agents/reviewer.md", None
-    )
+    assert actions[".claude/agents/reviewer.md"] == Action(Kind.CONFLICT, ".claude/agents/reviewer.md", None)
 
 
 def test_existing_unowned_identical_file_is_left_alone() -> None:
@@ -193,9 +177,7 @@ def test_planning_after_applying_plans_nothing_but_conflicts(
 
 
 @given(plugin_trees, target_trees)
-def test_never_touches_an_existing_file_it_does_not_own(
-    plugin: dict[str, bytes], target: dict[str, bytes]
-) -> None:
+def test_never_touches_an_existing_file_it_does_not_own(plugin: dict[str, bytes], target: dict[str, bytes]) -> None:
     for action in plan_sync(plugin, target):
         if action.path in target and action.path not in {SETTINGS_PATH, MANIFEST_PATH}:
             assert action.kind is Kind.CONFLICT
@@ -265,9 +247,7 @@ def test_owned_copy_is_updated_whichever_way_the_content_sorts() -> None:
 
     actions = by_path(plan_sync({**PLUGIN, "agents/reviewer.md": b"a"}, synced))
 
-    assert actions[".claude/agents/reviewer.md"] == Action(
-        Kind.UPDATE, ".claude/agents/reviewer.md", b"a"
-    )
+    assert actions[".claude/agents/reviewer.md"] == Action(Kind.UPDATE, ".claude/agents/reviewer.md", b"a")
 
 
 def test_equal_content_is_compared_by_value_not_identity() -> None:

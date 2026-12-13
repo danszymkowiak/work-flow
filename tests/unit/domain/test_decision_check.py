@@ -68,9 +68,7 @@ def test_unrelated_change_passes(change: Branch) -> None:
     assert check(change) == ()
 
 
-@pytest.mark.parametrize(
-    "path", ["requirements.txt", "requirements-dev.txt", "requirements/base.txt", ".importlinter"]
-)
+@pytest.mark.parametrize("path", ["requirements.txt", "requirements-dev.txt", "requirements/base.txt", ".importlinter"])
 def test_changed_requirements_or_contract_file_needs_a_reference(path: str) -> None:
     assert check(branch(paths=(path,))) != ()
 

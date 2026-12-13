@@ -49,9 +49,7 @@ def test_endlesstask_gives_the_reviewer_the_diff_from_the_base() -> None:
     assert "`git diff <base>`" in step
     assert "`git diff HEAD`" not in step
     assert "`git status --short`" in step
-    assert re.search(
-        r"into the prompt, or save it to a scratch file and pass its absolute path", step
-    )
+    assert re.search(r"into the prompt, or save it to a scratch file and pass its absolute path", step)
 
 
 def test_endlesstask_passes_history_when_the_reviewer_asks_for_it() -> None:

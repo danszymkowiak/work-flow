@@ -307,9 +307,7 @@ def test_push_lists_each_reason_next_to_its_finding_and_still_asks() -> None:
 def test_a_reason_already_at_the_base_does_not_clear_a_new_removal_of_the_same_line() -> None:
     entry = f"{FINDING.key} removed on an earlier branch\n"
 
-    old, _ = on_stop(
-        Review((FINDING,), ()), reported=frozenset(), reasons=parse_reasons(entry, base=entry)
-    )
+    old, _ = on_stop(Review((FINDING,), ()), reported=frozenset(), reasons=parse_reasons(entry, base=entry))
     new, _ = on_stop(
         Review((FINDING,), ()),
         reported=frozenset(),
@@ -413,9 +411,7 @@ def test_skip_words_outside_config_files_are_no_flag() -> None:
 def test_one_of_two_identical_removed_lines_restored_is_still_a_finding() -> None:
     worktree = diff("tests/test_a.py", "-    assert ok()", "-    assert ok()", "+    assert ok()")
 
-    assert review("", worktree).findings == (
-        Finding("tests/test_a.py", Kind.REMOVED, "assert ok()"),
-    )
+    assert review("", worktree).findings == (Finding("tests/test_a.py", Kind.REMOVED, "assert ok()"),)
 
 
 def test_header_lines_of_a_pure_rename_are_not_read_as_changed_lines() -> None:
@@ -506,9 +502,7 @@ def test_skip_added_above_an_existing_test_is_still_a_finding() -> None:
 
 
 def test_skip_call_added_to_an_existing_test_before_a_new_one_is_a_finding() -> None:
-    changed = diff(
-        "tests/test_a.py", '+    pytest.skip("later")', "+", "+def test_b():", "+    pass"
-    )
+    changed = diff("tests/test_a.py", '+    pytest.skip("later")', "+", "+def test_b():", "+    pass")
 
     assert [f.kind for f in review("", changed).findings] == [Kind.SKIP]
 
@@ -648,15 +642,11 @@ def test_test_named_file_emptied_of_its_tests_is_still_a_test_file() -> None:
 def test_test_named_file_with_tests_outside_a_tests_folder_is_a_test_file() -> None:
     changed = diff("pkg/test_a.py", "-    assert f() == 1")
 
-    assert review("", changed).findings == (
-        Finding("pkg/test_a.py", Kind.REMOVED, "assert f() == 1"),
-    )
+    assert review("", changed).findings == (Finding("pkg/test_a.py", Kind.REMOVED, "assert f() == 1"),)
 
 
 def test_collect_ignore_is_a_flag_only_in_conftest() -> None:
-    worktree = diff("pkg/conftest.py", "+collect_ignore = ['a.py']") + diff(
-        "src/app.py", "+COLLECT = 'collect_ignore'"
-    )
+    worktree = diff("pkg/conftest.py", "+collect_ignore = ['a.py']") + diff("src/app.py", "+COLLECT = 'collect_ignore'")
 
     assert [f.path for f in review("", worktree).flags] == ["pkg/conftest.py"]
 
@@ -699,9 +689,7 @@ def test_removing_or_rewording_a_comment_line_is_no_finding() -> None:
 def test_removing_a_line_with_code_and_a_trailing_comment_is_a_finding() -> None:
     removed = diff("tests/test_a.py", "-    assert f() == 1  # note")
 
-    assert review("", removed).findings == (
-        Finding("tests/test_a.py", Kind.REMOVED, "assert f() == 1  # note"),
-    )
+    assert review("", removed).findings == (Finding("tests/test_a.py", Kind.REMOVED, "assert f() == 1  # note"),)
 
 
 def test_comment_like_line_inside_a_string_opened_in_the_hunk_is_a_finding() -> None:
@@ -731,9 +719,7 @@ def test_comment_like_line_in_a_string_opened_out_of_sight_is_no_finding() -> No
         ("    async def f(self) -> int:", "        r'''Old.'''", "        r'''New.'''"),
     ],
 )
-def test_changing_a_docstring_opening_line_after_its_definition_is_no_finding(
-    header: str, old: str, new: str
-) -> None:
+def test_changing_a_docstring_opening_line_after_its_definition_is_no_finding(header: str, old: str, new: str) -> None:
     changed = diff("tests/test_a.py", f" {header}", f"-{old}", f"+{new}")
 
     assert review("", changed).findings == ()
@@ -802,9 +788,7 @@ def test_bare_opening_quotes_not_after_a_definition_are_findings() -> None:
 
 
 def test_doctest_in_a_docstring_is_still_judged() -> None:
-    changed = diff(
-        "tests/test_a.py", " def f():", '-    """Summary.', "-    >>> f()", "-    1", '-    """'
-    )
+    changed = diff("tests/test_a.py", " def f():", '-    """Summary.', "-    >>> f()", "-    1", '-    """')
 
     assert [f.text for f in review("", changed).findings] == ['"""Summary.', ">>> f()", "1", '"""']
 
@@ -852,9 +836,7 @@ def test_skip_words_in_an_added_comment_or_docstring_are_still_judged() -> None:
         ("def f(a):", "def f(a, b=-1.5, c=(), d='x', e=True):"),
     ],
 )
-def test_signature_that_keeps_its_parameters_and_adds_defaults_is_no_finding(
-    old: str, new: str
-) -> None:
+def test_signature_that_keeps_its_parameters_and_adds_defaults_is_no_finding(old: str, new: str) -> None:
     assert review("", diff("tests/test_a.py", f"-    {old}", f"+    {new}")).findings == ()
 
 
@@ -881,9 +863,7 @@ def test_signature_that_keeps_its_parameters_and_adds_defaults_is_no_finding(
 def test_signature_change_that_can_break_a_caller_is_a_finding(new: str) -> None:
     changed = diff("tests/test_a.py", "-    def __init__(self, a, b=1):", f"+    {new}")
 
-    assert review("", changed).findings == (
-        Finding("tests/test_a.py", Kind.REMOVED, "def __init__(self, a, b=1):"),
-    )
+    assert review("", changed).findings == (Finding("tests/test_a.py", Kind.REMOVED, "def __init__(self, a, b=1):"),)
 
 
 def test_skip_in_a_new_default_is_a_finding() -> None:
@@ -898,9 +878,7 @@ def test_skip_in_a_new_default_is_a_finding() -> None:
 
 def test_signatures_pair_across_hunks_of_one_file_only() -> None:
     same_file = hunks("tests/test_a.py", ("-    def f(self, a):",), ("+    def f(self, a, b=1):",))
-    two_files = diff("tests/test_a.py", "-    def f(self, a):") + diff(
-        "tests/test_b.py", "+    def f(self, a, b=1):"
-    )
+    two_files = diff("tests/test_a.py", "-    def f(self, a):") + diff("tests/test_b.py", "+    def f(self, a, b=1):")
 
     assert review("", same_file).findings == ()
     assert [f.text for f in review("", two_files).findings] == ["def f(self, a):"]
@@ -928,16 +906,12 @@ def test_assertion_removed_with_a_docstring_or_signature_change_is_a_finding() -
 
 
 def test_test_re_added_with_a_default_keeping_signature_and_a_skip_is_a_finding() -> None:
-    changed = diff(
-        "tests/test_a.py", "-def test_old():", "+@pytest.mark.skip", "+def test_old(x=None):"
-    )
+    changed = diff("tests/test_a.py", "-def test_old():", "+@pytest.mark.skip", "+def test_old(x=None):")
 
     assert [f.kind for f in review("", changed).findings] == [Kind.SKIP]
 
 
-def test_test_re_added_with_a_skip_after_a_signature_change_in_an_earlier_commit_is_a_finding() -> (
-    None
-):
+def test_test_re_added_with_a_skip_after_a_signature_change_in_an_earlier_commit_is_a_finding() -> None:
     log = commits(
         diff("tests/test_a.py", "-def test_old():", "+def test_old(x=None):"),
         diff("tests/test_a.py", "+@pytest.mark.skip", "+def test_old(x=None):", "+    pass"),
@@ -956,9 +930,7 @@ _PROSE_LINES = st.one_of(
 
 
 @given(st.sampled_from("+-"), _PROSE_LINES, _PROSE_LINES)
-def test_comment_and_docstring_changes_are_never_findings(
-    sign: str, first: list[str], second: list[str]
-) -> None:
+def test_comment_and_docstring_changes_are_never_findings(sign: str, first: list[str], second: list[str]) -> None:
     bodies = [(" def f():", *(sign + line for line in lines)) for lines in (first, second)]
 
     assert review("", hunks("tests/test_a.py", *bodies)).findings == ()

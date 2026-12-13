@@ -32,9 +32,7 @@ def test_passing_check_allows(tmp_path: Path) -> None:
     assert run_hook(project(tmp_path, '[ "$1" = --fast ] && exit 0; exit 1\n')) == 0
 
 
-def test_failing_check_blocks_with_the_last_60_lines(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_failing_check_blocks_with_the_last_60_lines(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     script = 'for i in $(seq 1 100); do echo "out $i"; done; echo "err" >&2; exit 1\n'
 
     assert run_hook(project(tmp_path, script)) == 2
@@ -46,9 +44,7 @@ def test_failing_check_blocks_with_the_last_60_lines(
     assert "out 41\n" not in err
 
 
-def test_missing_script_allows_with_a_note(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_missing_script_allows_with_a_note(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert run_hook(project(tmp_path, None)) == 0
     assert "no scripts/check.sh" in capsys.readouterr().err
 

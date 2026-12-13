@@ -17,9 +17,7 @@ class Filesystem(Protocol):
         ...
 
 
-def sync_plugin(
-    plugin_root: str, repo_root: str, filesystem: Filesystem, *, dry_run: bool
-) -> tuple[Action, ...]:
+def sync_plugin(plugin_root: str, repo_root: str, filesystem: Filesystem, *, dry_run: bool) -> tuple[Action, ...]:
     """Plan the install and, unless ``dry_run``, apply every action that is not a conflict."""
     plugin = filesystem.read_tree(plugin_root, "")
     target = filesystem.read_tree(repo_root, ".claude")

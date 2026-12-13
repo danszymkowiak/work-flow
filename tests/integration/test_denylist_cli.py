@@ -13,9 +13,7 @@ def run_check(tmp_path: Path, files: list[str], denylist: str | None) -> int:
     listing = tmp_path / "denylist"
     if denylist is not None:
         listing.write_text(denylist)
-    context = replace(
-        wiring.build_context(), env={"WORK_FLOW_DENYLIST": str(listing)}, home=tmp_path
-    )
+    context = replace(wiring.build_context(), env={"WORK_FLOW_DENYLIST": str(listing)}, home=tmp_path)
     return cli.run(["denylist-check", *files], "test", context)
 
 
@@ -41,9 +39,7 @@ def test_binary_file_is_scanned_without_crashing(tmp_path: Path) -> None:
     assert run_check(tmp_path, [str(target)], "acme\n") == 1
 
 
-def test_missing_denylist_passes_with_warning(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_missing_denylist_passes_with_warning(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     target = tmp_path / "notes.md"
     target.write_text("acme\n")
 

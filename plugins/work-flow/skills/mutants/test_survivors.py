@@ -13,9 +13,7 @@ import survivors
 def job(module: str, operator: str, old: str, new: str, outcome: str | None) -> str:
     item = {
         "job_id": "j",
-        "mutations": [
-            {"module_path": module, "operator_name": operator, "occurrence": 0, "start_pos": [7, 4]}
-        ],
+        "mutations": [{"module_path": module, "operator_name": operator, "occurrence": 0, "start_pos": [7, 4]}],
     }
     diff = f"--- mutation diff ---\n--- a/{module}\n+++ b/{module}\n@@ -1 +1 @@\n-{old}\n+{new}\n"
     result = None if outcome is None else {"test_outcome": outcome, "diff": diff}
@@ -77,9 +75,7 @@ class SurvivorsTest(Files):
 
     def test_accepted_survivors_are_not_reported_again(self) -> None:
         key = self.keys()[0]
-        assert (
-            self.run_main("accept", key, "--reason", "equivalent", "--dump", str(self.dump))[0] == 0
-        )
+        assert self.run_main("accept", key, "--reason", "equivalent", "--dump", str(self.dump))[0] == 0
 
         _, out = self.run_main("report", str(self.dump))
 

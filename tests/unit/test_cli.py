@@ -95,9 +95,7 @@ def test_denylist_defaults_to_home_file(capsys: pytest.CaptureFixture[str]) -> N
 
 
 def test_denylist_env_overrides_path() -> None:
-    context = make_context(
-        {"/etc/list": "beta\n", "a.py": "beta\n"}, env={"WORK_FLOW_DENYLIST": "/etc/list"}
-    )
+    context = make_context({"/etc/list": "beta\n", "a.py": "beta\n"}, env={"WORK_FLOW_DENYLIST": "/etc/list"})
 
     assert cli.run(["denylist-check", "a.py"], "1", context) == 1
 
@@ -113,10 +111,7 @@ def test_sync_reports_each_change(capsys: pytest.CaptureFixture[str]) -> None:
 def test_sync_dry_run_says_would_and_writes_nothing(capsys: pytest.CaptureFixture[str]) -> None:
     fs = FakeFilesystem({"plugin": {"agents/a.md": b"a"}})
 
-    assert (
-        cli.run(["sync", "--target", "repo", "--dry-run"], "1", make_context({}, filesystem=fs))
-        == 0
-    )
+    assert cli.run(["sync", "--target", "repo", "--dry-run"], "1", make_context({}, filesystem=fs)) == 0
     assert "would create: .claude/agents/a.md" in capsys.readouterr().out
     assert fs.applied == []
 
@@ -164,9 +159,7 @@ def test_push_with_findings_asks_the_user(capsys: pytest.CaptureFixture[str]) ->
 
 
 @pytest.mark.parametrize("stdin", [push("ls"), push(None), "{not json", "[]", ""])
-def test_push_guard_ignores_other_commands_and_bad_input(
-    stdin: str, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_push_guard_ignores_other_commands_and_bad_input(stdin: str, capsys: pytest.CaptureFixture[str]) -> None:
     history = FakeHistory(Diffs(log=WEAKENED, worktree=""))
 
     assert cli.run(["hook", "push-guard"], "1", make_context({}, stdin=stdin, history=history)) == 0
@@ -223,10 +216,7 @@ def test_stop_check_warns_on_a_bad_timeout(capsys: pytest.CaptureFixture[str]) -
     assert "no scripts/check.sh" in err
 
 
-MEMORY = (
-    '[{"id": "m1", "text": "a|b", "source": "s", "created": "2026-01-01",'
-    ' "last_used": null, "hits": 9}]'
-)
+MEMORY = '[{"id": "m1", "text": "a|b", "source": "s", "created": "2026-01-01", "last_used": null, "hits": 9}]'
 
 
 def test_backlog_lint_reports_a_task_in_progress_without_criteria(

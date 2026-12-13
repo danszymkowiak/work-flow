@@ -33,9 +33,7 @@ def only_hook(event: str) -> Hook:
     return hook
 
 
-def run_hook(
-    hook: Hook, payload: dict[str, object], project: Path
-) -> subprocess.CompletedProcess[str]:
+def run_hook(hook: Hook, payload: dict[str, object], project: Path) -> subprocess.CompletedProcess[str]:
     """Substitute the placeholders as Claude Code does, then run the command in bash."""
     assert hook["type"] == "command"
     assert hook["shell"] == "bash"
