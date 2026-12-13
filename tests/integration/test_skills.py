@@ -378,3 +378,19 @@ def test_endlesstask_report_lists_open_owner_tasks() -> None:
     report = endlesstask_section("Report")
 
     assert "the open owner tasks, each with the task waiting on it;" in report
+
+
+def tdd_bullet(heading: str, lead: str) -> str:
+    text = (SKILLS / "test-driven-development" / "SKILL.md").read_text(encoding="utf-8")
+    bullets = setup_section(text, heading).split("\n- ")
+    return " ".join(next(b for b in bullets if b.startswith(lead)).split())
+
+
+def test_tdd_one_second_rule_names_free_text_generation_and_its_remedy() -> None:
+    rule = tdd_bullet("Running Python Tests", "**A unit test over 1 second is broken.**")
+
+    assert "`st.text()`" in rule
+    assert "`st.sampled_from(...)`" in rule
+    assert "pregenerated table" in rule
+    for tricky in ("dots", "spaces", "non-ASCII", "placeholders"):
+        assert tricky in rule, tricky

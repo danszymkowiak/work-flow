@@ -220,7 +220,11 @@ Two rules for Python projects:
   is exempt: the limit keeps your test loop fast, not CI's. Rewrite it, do not tolerate it: a
   faster fixture, a fake instead of real I/O, or a smaller Hypothesis budget
   (`@settings(max_examples=...)`). Do not raise the limit or mark the test `integration`
-  to make it pass.
+  to make it pass. In a property test the usual cost is free-text generation, not the
+  budget: `st.text()` can take 1-2 s on a cold cache under xdist even at ~1 ms per example.
+  Draw from a fixed pool with `st.sampled_from(...)`, or a pregenerated table of inputs,
+  and list the tricky cases in it explicitly (dots, spaces, non-ASCII, placeholders, empty
+  strings) so they are still covered.
 
 ## Good Tests
 
