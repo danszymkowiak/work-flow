@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-13 09:11'
+updated_date: '2026-12-13 10:52'
 labels: []
 milestone: m-6
 dependencies: []
@@ -30,3 +31,9 @@ The skill's timing rule suggests a smaller Hypothesis budget, but in the test be
 - [ ] #2 claude plugin validate . passes (once the plugin manifests exist)
 - [ ] #3 No firm-specific content (boundary rules in docs/vision.md)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Seen in TASK-48 (2026-12-13): tests/unit/domain/test_denylist.py::test_a_term_inserted_anywhere_is_found_in_any_case failed once on a cold first pytest run in a fresh worktree (likely the 200 ms deadline of the dev Hypothesis profile), then passed 3 times. A flaky failure during a mutants run counts a mutant as killed.
+<!-- SECTION:NOTES:END -->

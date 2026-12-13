@@ -18,12 +18,6 @@
       "operator": "core/ReplaceComparisonOperator_Eq_LtE",
       "reason": "argparse limits the hook name to push-guard and stop-check, and stop-check sorts above push-guard"
     },
-    "02c4108407ed": {
-      "change": "- return None if git_dir is None else Path(git_dir.strip()) / _REPORTED\n+ return None if git_dir is None else Path(git_dir.strip()) * _REPORTED",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Mul",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "02e08b37ed96": {
       "change": "- def branch(self, root: str, base: str) -> Branch | None:\n+ def branch(self, root: str, base: str) -> Branch / None:",
       "module": "src/work_flow/io/git.py",
@@ -41,12 +35,6 @@
       "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "04b28134d95b": {
-      "change": "- outcome = Outcome.PASSED if process.returncode == 0 else Outcome.FAILED\n+ outcome = Outcome.PASSED if process.returncode > 0 else Outcome.FAILED",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceComparisonOperator_Eq_Gt",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "05ad0395c3b7": {
       "change": "- def parse_timeout(raw: str | None) -> tuple[int, str | None]:\n+ def parse_timeout(raw: str | None) -> tuple[int, str // None]:",
@@ -102,12 +90,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "0949cef8a66f": {
-      "change": "- start = base / under\n+ start = base ^ under",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_BitXor",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "0a966deff35e": {
       "change": "- def _plugin_hooks(raw: bytes | None) -> HookTable:\n+ def _plugin_hooks(raw: bytes ^ None) -> HookTable:",
       "module": "src/work_flow/domain/sync.py",
@@ -137,30 +119,6 @@
       "module": "src/work_flow/workflows/guard_tests.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "0d199d76828f": {
-      "change": "- start = base / under\n+ start = base ** under",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Pow",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "0d26e72c1705": {
-      "change": "- return None if git_dir is None else Path(git_dir.strip()) / _REPORTED\n+ return None if git_dir is None else Path(git_dir.strip()) ** _REPORTED",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Pow",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "0d5d19828362": {
-      "change": "- except OSError:\n+ except CosmicRayTestingException:",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ExceptionReplacer",
-      "reason": "killed by the integration test test_git_history: unrunnable git, unreadable store and unwritable store tests; the mutants run uses unit tests only"
-    },
-    "0e42f01f565a": {
-      "change": "- if not entry or not folder.is_absolute() or folder.name.lower() in _WSL_STUB_FOLDERS:\n+ if not entry or not folder.is_absolute() and folder.name.lower() in _WSL_STUB_FOLDERS:",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceOrWithAnd",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "0ecfc3d19d3b": {
       "change": "- if action.kind is not Kind.CONFLICT:\n+ if action.kind != Kind.CONFLICT:",
@@ -216,12 +174,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "142561bd219e": {
-      "change": "- return None if git_dir is None else Path(git_dir.strip()) / _REPORTED\n+ return None if git_dir is None else Path(git_dir.strip()) % _REPORTED",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Mod",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "143e1fee6155": {
       "change": "- def _plugin_hooks(raw: bytes | None) -> HookTable:\n+ def _plugin_hooks(raw: bytes & None) -> HookTable:",
       "module": "src/work_flow/domain/sync.py",
@@ -233,12 +185,6 @@
       "module": "src/work_flow/domain/stop_check.py",
       "operator": "core/ReplaceComparisonOperator_Gt_NotEq",
       "reason": "raw.isdigit() rules out negatives, so != 0 and > 0 agree"
-    },
-    "14bfc2d6a8e2": {
-      "change": "- if not entry or not folder.is_absolute() or folder.name.lower() in _WSL_STUB_FOLDERS:\n+ if not entry and not folder.is_absolute() or folder.name.lower() in _WSL_STUB_FOLDERS:",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceOrWithAnd",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "152abdfc35e7": {
       "change": "- def _files(diff: str) -> list[tuple[str | None, str | None, list[str]]]:\n+ def _files(diff: str) -> list[tuple[str % None, str | None, list[str]]]:",
@@ -258,29 +204,11 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "162ed312b792": {
-      "change": "- return None if git_dir is None else Path(git_dir.strip()) / _REPORTED\n+ return None if git_dir is None else Path(git_dir.strip()) & _REPORTED",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceBinaryOperator_Div_BitAnd",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "1630f120ab5b": {
       "change": "- files: list[tuple[str | None, str | None, list[str]]] = []\n+ files: list[tuple[str | None, str / None, list[str]]] = []",
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Div",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "164b26ecf637": {
-      "change": "- return result.stdout if result.returncode == 0 else None\n+ return result.stdout if result.returncode == -1 else None",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/NumberReplacer",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "16caefbe1c17": {
-      "change": "- if not entry or not folder.is_absolute() or folder.name.lower() in _WSL_STUB_FOLDERS:\n+ if not not entry or not folder.is_absolute() or folder.name.lower() in _WSL_STUB_FOLDERS:",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/AddNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "17a4c8e4b83f": {
       "change": "- def read_text_if_exists(path: Path) -> str | None:\n+ def read_text_if_exists(path: Path) -> str + None:",
@@ -305,18 +233,6 @@
       "module": "src/work_flow/workflows/denylist_check.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "1967aea45054": {
-      "change": "- return None if git_dir is None else Path(git_dir.strip()) / _REPORTED\n+ return None if git_dir is None else Path(git_dir.strip()) - _REPORTED",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Sub",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "196a790d2fa2": {
-      "change": "- outcome = Outcome.PASSED if process.returncode == 0 else Outcome.FAILED\n+ outcome = Outcome.PASSED if process.returncode == -1 else Outcome.FAILED",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/NumberReplacer",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "197d106ea655": {
       "change": "- def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str | None:\n+ def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str / None:",
@@ -377,12 +293,6 @@
       "module": "src/work_flow/io/process.py",
       "operator": "core/ReplaceComparisonOperator_NotEq_Gt",
       "reason": "equivalent: os.name is only 'posix' or 'nt' on supported CPython, and 'posix' > 'nt', so > behaves as !="
-    },
-    "1e2758b403c6": {
-      "change": "- if parent.name == \"lib\":  # <plugin>/lib/work_flow, the copy shipped in the plugin\n+ if parent.name is \"lib\":  # <plugin>/lib/work_flow, the copy shipped in the plugin",
-      "module": "src/work_flow/wiring.py",
-      "operator": "core/ReplaceComparisonOperator_Eq_Is",
-      "reason": "killed by the integration test test_runtime::test_a_copy_under_lib_finds_the_plugin_folder_above_it; the mutants run uses unit tests only"
     },
     "1f7de5630336": {
       "change": "- def _plan_manifest(raw: bytes | None, old: _Manifest, new: _Manifest) -> list[Action]:\n+ def _plan_manifest(raw: bytes << None, old: _Manifest, new: _Manifest) -> list[Action]:",
@@ -456,12 +366,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "25a8802848b5": {
-      "change": "- if action.kind is Kind.DELETE:\n+ if not action.kind is Kind.DELETE:",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/AddNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "261577804c01": {
       "change": "- read_optional: Callable[[Path], str | None]\n+ read_optional: Callable[[Path], str * None]",
       "module": "src/work_flow/entrypoints/cli.py",
@@ -474,41 +378,17 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "264675ce469f": {
-      "change": "- start = base / under\n+ start = base + under",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Add",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "26abda50c46c": {
       "change": "- def _problem(path: str, text: str) -> str | None:\n+ def _problem(path: str, text: str) -> str << None:",
       "module": "src/work_flow/domain/backlog_lint.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "270af51b1745": {
-      "change": "- path.parent.mkdir(parents=True, exist_ok=True)\n+ path.parent.mkdir(parents=False, exist_ok=True)",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceTrueWithFalse",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "2728ae002997": {
-      "change": "- if candidate.is_file():\n+ if not candidate.is_file():",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/AddNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "27a88af20823": {
       "change": "- @dataclass(frozen=True)\n+ @dataclass(frozen=False)",
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceTrueWithFalse",
       "reason": "frozen=True only blocks assignment, and no code assigns to these fields"
-    },
-    "288c7f95de6b": {
-      "change": "- if parent.name == \"lib\":  # <plugin>/lib/work_flow, the copy shipped in the plugin\n+ if parent.name != \"lib\":  # <plugin>/lib/work_flow, the copy shipped in the plugin",
-      "module": "src/work_flow/wiring.py",
-      "operator": "core/ReplaceComparisonOperator_Eq_NotEq",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "29449b5cb6b7": {
       "change": "- def _header_path(raw: str) -> str | None:\n+ def _header_path(raw: str) -> str + None:",
@@ -533,12 +413,6 @@
       "module": "src/work_flow/domain/stop_check.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Div",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "2aa3d939a535": {
-      "change": "- if store is None:\n+ if not store is None:",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/AddNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "2ae03c7b0d66": {
       "change": "- if action.kind is Kind.DELETE:\n+ if action.kind == Kind.DELETE:",
@@ -588,23 +462,11 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "2d5bee3e339a": {
-      "change": "- return None if git_dir is None else Path(git_dir.strip()) / _REPORTED\n+ return None if git_dir is None else Path(git_dir.strip()) >> _REPORTED",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceBinaryOperator_Div_RShift",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "2d6b9ad91fff": {
       "change": "- elif sign == \"-\":\n+ elif sign >= \"-\":",
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceComparisonOperator_Eq_GtE",
       "reason": "sign is '+' or '-', and '+' sorts below '-', so >= '-' matches only '-'"
-    },
-    "2ecc2125c4c4": {
-      "change": "- outcome = Outcome.PASSED if process.returncode == 0 else Outcome.FAILED\n+ outcome = Outcome.PASSED if process.returncode >= 0 else Outcome.FAILED",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceComparisonOperator_Eq_GtE",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "2efc2b883545": {
       "change": "- def find_git() -> str | None:\n+ def find_git() -> str & None:",
@@ -636,18 +498,6 @@
       "operator": "core/ReplaceComparisonOperator_Eq_LtE",
       "reason": "only top-level names sorting before '.claude-plugin' differ ('.a\u2026', '.b\u2026', '.claude'); plugins have none (manifest layout)"
     },
-    "311c48a55c6b": {
-      "change": "- return None if git_dir is None else Path(git_dir.strip()) / _REPORTED\n+ return None if git_dir is None else Path(git_dir.strip()) // _REPORTED",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceBinaryOperator_Div_FloorDiv",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "329808bc317b": {
-      "change": "- return None if git_dir is None else Path(git_dir.strip()) / _REPORTED\n+ return None if git_dir is None else Path(git_dir.strip()) + _REPORTED",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Add",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "32ec679e2ddc": {
       "change": "- def diffs(self, project_dir: str, base: str) -> Diffs | None:\n+ def diffs(self, project_dir: str, base: str) -> Diffs / None:",
       "module": "src/work_flow/workflows/guard_tests.py",
@@ -665,12 +515,6 @@
       "module": "src/work_flow/workflows/guard_tests.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "3385683bd868": {
-      "change": "- if action.kind is Kind.DELETE:\n+ if action.kind < Kind.DELETE:",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceComparisonOperator_Is_Lt",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "35a6996b6fb9": {
       "change": "- def _review(project_dir: str, base: str, history: History) -> tuple[Review | None, str | None]:\n+ def _review(project_dir: str, base: str, history: History) -> tuple[Review | None, str + None]:",
@@ -726,12 +570,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "39ba282ccb7d": {
-      "change": "- return None if git_dir is None else Path(git_dir.strip()) / _REPORTED\n+ return None if git_dir is None else Path(git_dir.strip()) ^ _REPORTED",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceBinaryOperator_Div_BitXor",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "3a440fa4bd41": {
       "change": "- read_optional: Callable[[Path], str | None]\n+ read_optional: Callable[[Path], str // None]",
       "module": "src/work_flow/entrypoints/cli.py",
@@ -749,18 +587,6 @@
       "module": "src/work_flow/domain/stop_check.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "3c482dfaf4b7": {
-      "change": "- path = Path(root) / action.path\n+ path = Path(root) >> action.path",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_RShift",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "3ca2da680234": {
-      "change": "- for warning in report.warnings:\n+ for warning in []:",
-      "module": "src/work_flow/entrypoints/cli.py",
-      "operator": "core/ZeroIterationForLoop",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "3cb389c6b806": {
       "change": "- def _plan_manifest(raw: bytes | None, old: _Manifest, new: _Manifest) -> list[Action]:\n+ def _plan_manifest(raw: bytes & None, old: _Manifest, new: _Manifest) -> list[Action]:",
@@ -792,12 +618,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "3e8d8fff2036": {
-      "change": "- sys.exit(run(sys.argv[1:]))\n+ sys.exit(run(sys.argv[ 2:]))",
-      "module": "src/work_flow/wiring.py",
-      "operator": "core/NumberReplacer",
-      "reason": "killed by the integration test test_runtime::test_main_runs_the_command_named_on_the_command_line; the mutants run uses unit tests only"
-    },
     "3eb24cfb54bf": {
       "change": "- def _files(diff: str) -> list[tuple[str | None, str | None, list[str]]]:\n+ def _files(diff: str) -> list[tuple[str | None, str >> None, list[str]]]:",
       "module": "src/work_flow/domain/test_guard.py",
@@ -822,12 +642,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "41263c682918": {
-      "change": "- return None if worktree is None else Diffs(log, worktree)\n+ return None if not worktree is None else Diffs(log, worktree)",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/AddNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "41368d57caa0": {
       "change": "- def parse_timeout(raw: str | None) -> tuple[int, str | None]:\n+ def parse_timeout(raw: str & None) -> tuple[int, str | None]:",
       "module": "src/work_flow/domain/stop_check.py",
@@ -839,18 +653,6 @@
       "module": "src/work_flow/workflows/guard_tests.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "42249f78675a": {
-      "change": "- return None if git_dir is None else Path(git_dir.strip()) / _REPORTED\n+ return None if git_dir is None else Path(git_dir.strip()) << _REPORTED",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceBinaryOperator_Div_LShift",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "42c32351460f": {
-      "change": "- if store is None:\n+ if store is not None:",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceComparisonOperator_Is_IsNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "4305fc0babfc": {
       "change": "- def parse_timeout(raw: str | None) -> tuple[int, str | None]:\n+ def parse_timeout(raw: str | None) -> tuple[int, str / None]:",
@@ -887,12 +689,6 @@
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "4607e23a877b": {
-      "change": "- path = Path(root) / action.path\n+ path = Path(root) // action.path",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_FloorDiv",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "468cb15856dd": {
       "change": "- def check_decisions(root: str, base: str, reader: BranchReader) -> tuple[str, ...] | None:\n+ def check_decisions(root: str, base: str, reader: BranchReader) -> tuple[str, ...] ^ None:",
@@ -936,12 +732,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "4f8c8bd5ad60": {
-      "change": "- candidate = folder / name\n+ candidate = folder % name",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Mod",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "4faf7dcad462": {
       "change": "- def _load_manifest(raw: bytes | None) -> _Manifest:\n+ def _load_manifest(raw: bytes + None) -> _Manifest:",
       "module": "src/work_flow/domain/sync.py",
@@ -965,12 +755,6 @@
       "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "513ee6e9bcd4": {
-      "change": "- path = Path(root) / action.path\n+ path = Path(root) & action.path",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_BitAnd",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "5176947c9d0d": {
       "change": "- def __init__(self, git: str | None) -> None:\n+ def __init__(self, git: str * None) -> None:",
@@ -1014,18 +798,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "53cb1cfd180f": {
-      "change": "- if not entry or not folder.is_absolute() or folder.name.lower() in _WSL_STUB_FOLDERS:\n+ if not entry or  folder.is_absolute() or folder.name.lower() in _WSL_STUB_FOLDERS:",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceUnaryOperator_Delete_Not",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "54da865aca5c": {
-      "change": "- path = Path(root) / action.path\n+ path = Path(root) * action.path",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Mul",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "550bb7917cbb": {
       "change": "- def diffs(self, project_dir: str, base: str) -> Diffs | None:\n+ def diffs(self, project_dir: str, base: str) -> Diffs * None:",
       "module": "src/work_flow/workflows/guard_tests.py",
@@ -1037,12 +809,6 @@
       "module": "src/work_flow/workflows/guard_tests.py",
       "operator": "core/ReplaceTrueWithFalse",
       "reason": "frozen=True only blocks assignment, and no code assigns to these fields"
-    },
-    "55880a72b042": {
-      "change": "- return result.stdout if result.returncode == 0 else None\n+ return result.stdout if result.returncode >= 0 else None",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceComparisonOperator_Eq_GtE",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "5598a5e8d80b": {
       "change": "- def _watched(text: str | None) -> list[object]:\n+ def _watched(text: str & None) -> list[object]:",
@@ -1062,23 +828,11 @@
       "operator": "core/NumberReplacer",
       "reason": "git header paths start with a/, b/ or a quote, and git quotes any name holding a quote, so a path is quoted at both ends or neither; the variants agree on every header"
     },
-    "5734a1fd1137": {
-      "change": "- candidate = folder / name\n+ candidate = folder - name",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Sub",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "58237db3132d": {
       "change": "- @dataclass(frozen=True)\n+ @dataclass(frozen=False)",
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceTrueWithFalse",
       "reason": "frozen=True only blocks assignment, and no code assigns to these fields"
-    },
-    "58a2e70d2c29": {
-      "change": "- if paths is None or messages is None:\n+ if paths is not None or messages is None:",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceComparisonOperator_Is_IsNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "58ca53623937": {
       "change": "- def diffs(self, project_dir: str, base: str) -> Diffs | None:\n+ def diffs(self, project_dir: str, base: str) -> Diffs / None:",
@@ -1092,12 +846,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "5a315584685c": {
-      "change": "- candidate = folder / name\n+ candidate = folder << name",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceBinaryOperator_Div_LShift",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "5a31fdb59d03": {
       "change": "- def on_push(found: Review) -> str | None:\n+ def on_push(found: Review) -> str >> None:",
       "module": "src/work_flow/domain/test_guard.py",
@@ -1110,53 +858,17 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "5b110e2d3739": {
-      "change": "- return result.stdout if result.returncode == 0 else None\n+ return result.stdout if result.returncode > 0 else None",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceComparisonOperator_Eq_Gt",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "5b215cfabb56": {
       "change": "- def find_on_path(path: str, name: str = \"bash.exe\") -> str | None:\n+ def find_on_path(path: str, name: str = \"bash.exe\") -> str ** None:",
       "module": "src/work_flow/io/process.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "5b548b47c025": {
-      "change": "- path = Path(root) / action.path\n+ path = Path(root) % action.path",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Mod",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "5b88f87f74f9": {
-      "change": "- sys.exit(run(sys.argv[1:]))\n+ sys.exit(run(sys.argv[ 0:]))",
-      "module": "src/work_flow/wiring.py",
-      "operator": "core/NumberReplacer",
-      "reason": "killed by the integration test test_runtime::test_main_runs_the_command_named_on_the_command_line; the mutants run uses unit tests only"
-    },
     "5bc4f69b228f": {
       "change": "- read_optional: Callable[[Path], str | None]\n+ read_optional: Callable[[Path], str % None]",
       "module": "src/work_flow/entrypoints/cli.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "5bdc4684ad11": {
-      "change": "- outcome = Outcome.PASSED if process.returncode == 0 else Outcome.FAILED\n+ outcome = Outcome.PASSED if process.returncode <= 0 else Outcome.FAILED",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceComparisonOperator_Eq_LtE",
-      "reason": "killed by the integration test test_stop_check_hook::test_script_killed_by_a_signal_fails; the mutants run uses unit tests only"
-    },
-    "5c578459cda1": {
-      "change": "- if self._git is None:\n+ if self._git is not None:",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceComparisonOperator_Is_IsNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "5cec2c574582": {
-      "change": "- candidate = folder / name\n+ candidate = folder ^ name",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceBinaryOperator_Div_BitXor",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "5e15254a18b9": {
       "change": "- def read_text_if_exists(path: Path) -> str | None:\n+ def read_text_if_exists(path: Path) -> str * None:",
@@ -1175,24 +887,6 @@
       "module": "src/work_flow/domain/backlog_lint.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "61c300715d85": {
-      "change": "- if action.kind is Kind.DELETE:\n+ if action.kind is not Kind.DELETE:",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceComparisonOperator_Is_IsNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "61d2a5bc25d9": {
-      "change": "- return None if worktree is None else Diffs(log, worktree)\n+ return None if worktree is not None else Diffs(log, worktree)",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceComparisonOperator_Is_IsNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "621a338a31a9": {
-      "change": "- start = base / under\n+ start = base >> under",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_RShift",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "6226f15e83b0": {
       "change": "- def branch(self, root: str, base: str) -> Branch | None:\n+ def branch(self, root: str, base: str) -> Branch & None:",
@@ -1290,12 +984,6 @@
       "operator": "core/NumberReplacer",
       "reason": "git header paths start with a/, b/ or a quote, and git quotes any name holding a quote, so a path is quoted at both ends or neither; the variants agree on every header"
     },
-    "69f69d1c1b7b": {
-      "change": "- if parent.name == \"lib\":  # <plugin>/lib/work_flow, the copy shipped in the plugin\n+ if parent.name < \"lib\":  # <plugin>/lib/work_flow, the copy shipped in the plugin",
-      "module": "src/work_flow/wiring.py",
-      "operator": "core/ReplaceComparisonOperator_Eq_Lt",
-      "reason": "killed by the integration test test_runtime::test_a_copy_under_lib_finds_the_plugin_folder_above_it; the mutants run uses unit tests only"
-    },
     "6a03b18d1b73": {
       "change": "- read_optional: Callable[[Path], str | None]\n+ read_optional: Callable[[Path], str & None]",
       "module": "src/work_flow/entrypoints/cli.py",
@@ -1326,12 +1014,6 @@
       "operator": "core/NumberReplacer",
       "reason": "maxsplit 2 instead of 1 leaves the first part, the only one used, unchanged"
     },
-    "6d364da38b71": {
-      "change": "- start = base / under\n+ start = base & under",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_BitAnd",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "6dccca6610cf": {
       "change": "- def _run(self, cwd: str, *args: str) -> str | None:\n+ def _run(self, cwd: str, *args: str) -> str ^ None:",
       "module": "src/work_flow/io/git.py",
@@ -1344,12 +1026,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "6e206caf3891": {
-      "change": "- if parent.name == \"lib\":  # <plugin>/lib/work_flow, the copy shipped in the plugin\n+ if parent.name is not \"lib\":  # <plugin>/lib/work_flow, the copy shipped in the plugin",
-      "module": "src/work_flow/wiring.py",
-      "operator": "core/ReplaceComparisonOperator_Eq_IsNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "6e4983a43504": {
       "change": "- files: list[tuple[str | None, str | None, list[str]]] = []\n+ files: list[tuple[str | None, str * None, list[str]]] = []",
       "module": "src/work_flow/domain/test_guard.py",
@@ -1361,12 +1037,6 @@
       "module": "src/work_flow/io/filesystem.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "6ede3237a57c": {
-      "change": "- return 1 if report.failed else 0\n+ return 1 if report.failed else -1",
-      "module": "src/work_flow/entrypoints/cli.py",
-      "operator": "core/NumberReplacer",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "6efb49e7af91": {
       "change": "- def _plan_settings(raw: bytes | None, old: HookTable, new: HookTable) -> list[Action]:\n+ def _plan_settings(raw: bytes & None, old: HookTable, new: HookTable) -> list[Action]:",
@@ -1385,18 +1055,6 @@
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "7079147a1adc": {
-      "change": "- check=False,\n+ check=True,",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceFalseWithTrue",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "70ffbf749fe3": {
-      "change": "- capture_output=True,\n+ capture_output=False,",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceTrueWithFalse",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "71c68d06ab47": {
       "change": "- def _watched(text: str | None) -> list[object]:\n+ def _watched(text: str + None) -> list[object]:",
@@ -1421,12 +1079,6 @@
       "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "73407132075b": {
-      "change": "- if fork is None:\n+ if not fork is None:",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/AddNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "734d2145ff44": {
       "change": "- def find_git() -> str | None:\n+ def find_git() -> str / None:",
@@ -1458,29 +1110,11 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "761d0354dfaa": {
-      "change": "- outcome = Outcome.PASSED if process.returncode == 0 else Outcome.FAILED\n+ outcome = Outcome.PASSED if process.returncode < 0 else Outcome.FAILED",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceComparisonOperator_Eq_Lt",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "764ad7037979": {
-      "change": "- if self._run(project_dir, \"rev-parse\", \"--verify\", \"--quiet\", \"HEAD\") is None:\n+ if self._run(project_dir, \"rev-parse\", \"--verify\", \"--quiet\", \"HEAD\") is not None:",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceComparisonOperator_Is_IsNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "767e991190f9": {
       "change": "- def _plugin_hooks(raw: bytes | None) -> HookTable:\n+ def _plugin_hooks(raw: bytes // None) -> HookTable:",
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "76b12ef5cb89": {
-      "change": "- candidate = folder / name\n+ candidate = folder * name",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Mul",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "775d2062fc61": {
       "change": "- def _run(self, cwd: str, *args: str) -> str | None:\n+ def _run(self, cwd: str, *args: str) -> str - None:",
@@ -1542,35 +1176,17 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "7cffe59db214": {
-      "change": "- if self._run(project_dir, \"rev-parse\", \"--verify\", \"--quiet\", \"HEAD\") is None:\n+ if not self._run(project_dir, \"rev-parse\", \"--verify\", \"--quiet\", \"HEAD\") is None:",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/AddNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "7d6fe51662bf": {
       "change": "- def _review(project_dir: str, base: str, history: History) -> tuple[Review | None, str | None]:\n+ def _review(project_dir: str, base: str, history: History) -> tuple[Review | None, str / None]:",
       "module": "src/work_flow/workflows/guard_tests.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Div",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "7d9aab3d1a6a": {
-      "change": "- if not start.is_dir():\n+ if  start.is_dir():",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceUnaryOperator_Delete_Not",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "7d9c6d575455": {
       "change": "- read_optional: Callable[[Path], str | None]\n+ read_optional: Callable[[Path], str ^ None]",
       "module": "src/work_flow/entrypoints/cli.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "7dcbecc2b4c9": {
-      "change": "- path = Path(root) / action.path\n+ path = Path(root) << action.path",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_LShift",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "7e41e349c279": {
       "change": "- def _review(project_dir: str, base: str, history: History) -> tuple[Review | None, str | None]:\n+ def _review(project_dir: str, base: str, history: History) -> tuple[Review * None, str | None]:",
@@ -1590,12 +1206,6 @@
       "operator": "core/ReplaceComparisonOperator_Gt_GtE",
       "reason": "git header paths start with a/, b/ or a quote, and git quotes any name holding a quote, so a path is quoted at both ends or neither; the variants agree on every header"
     },
-    "7f630d8024d7": {
-      "change": "- return None if git_dir is None else Path(git_dir.strip()) / _REPORTED\n+ return None if git_dir is not None else Path(git_dir.strip()) / _REPORTED",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceComparisonOperator_Is_IsNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "7fae0fd4f56a": {
       "change": "- def stop_verdict(run: CheckRun | None, *, timeout: int) -> Verdict:\n+ def stop_verdict(run: CheckRun << None, *, timeout: int) -> Verdict:",
       "module": "src/work_flow/domain/stop_check.py",
@@ -1613,18 +1223,6 @@
       "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "808b139ccb7c": {
-      "change": "- return result.stdout if result.returncode == 0 else None\n+ return result.stdout if result.returncode < 0 else None",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceComparisonOperator_Eq_Lt",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "80bb6af30997": {
-      "change": "- if action.kind is Kind.DELETE:\n+ if action.kind != Kind.DELETE:",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceComparisonOperator_Is_NotEq",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "80cd4ef2c2ce": {
       "change": "- def _review(project_dir: str, base: str, history: History) -> tuple[Review | None, str | None]:\n+ def _review(project_dir: str, base: str, history: History) -> tuple[Review | None, str ^ None]:",
@@ -1704,12 +1302,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "85ca8c15550c": {
-      "change": "- path = Path(root) / action.path\n+ path = Path(root) - action.path",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Sub",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "85e1ebd18168": {
       "change": "- def branch(self, root: str, base: str) -> Branch | None:\n+ def branch(self, root: str, base: str) -> Branch ** None:",
       "module": "src/work_flow/workflows/check_decisions.py",
@@ -1727,12 +1319,6 @@
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "87245de33a1d": {
-      "change": "- outcome = Outcome.PASSED if process.returncode == 0 else Outcome.FAILED\n+ outcome = Outcome.PASSED if process.returncode == 1 else Outcome.FAILED",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/NumberReplacer",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "876770989ff5": {
       "change": "- if sign == \"-\" and skip:\n+ if sign >= \"-\" and skip:",
@@ -1764,23 +1350,11 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Div",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "89b7651a08f1": {
-      "change": "- return result.stdout if result.returncode == 0 else None\n+ return result.stdout if result.returncode <= 0 else None",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceComparisonOperator_Eq_LtE",
-      "reason": "killed by the integration test test_git_history::test_git_killed_by_a_signal_counts_as_failed; the mutants run uses unit tests only"
-    },
     "89f9fb99e8c6": {
       "change": "- def _header_path(raw: str) -> str | None:\n+ def _header_path(raw: str) -> str & None:",
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "8a1c7fd9493d": {
-      "change": "- candidate = folder / name\n+ candidate = folder >> name",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceBinaryOperator_Div_RShift",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "8a4523f929b9": {
       "change": "- def _review(project_dir: str, base: str, history: History) -> tuple[Review | None, str | None]:\n+ def _review(project_dir: str, base: str, history: History) -> tuple[Review ** None, str | None]:",
@@ -1818,23 +1392,11 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Div",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "8d2977528820": {
-      "change": "- start = base / under\n+ start = base * under",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Mul",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "8d79078fb9bc": {
       "change": "- def _load_manifest(raw: bytes | None) -> _Manifest:\n+ def _load_manifest(raw: bytes ^ None) -> _Manifest:",
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "8db02ba5cb95": {
-      "change": "- candidate = folder / name\n+ candidate = folder ** name",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Pow",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "8de949b8318f": {
       "change": "- return EXIT_CONFLICT if any(a.kind is Kind.CONFLICT for a in actions) else 0\n+ return EXIT_CONFLICT if any(a.kind <= Kind.CONFLICT for a in actions) else 0",
@@ -1902,29 +1464,11 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "938ba9238021": {
-      "change": "- candidate = folder / name\n+ candidate = folder | name",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceBinaryOperator_Div_BitOr",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "93a8a88f4c25": {
       "change": "- files: list[tuple[str | None, str | None, list[str]]] = []\n+ files: list[tuple[str + None, str | None, list[str]]] = []",
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "93b75704201f": {
-      "change": "- if action.kind is Kind.DELETE:\n+ if action.kind <= Kind.DELETE:",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceComparisonOperator_Is_LtE",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "93d9de00e593": {
-      "change": "- outcome = Outcome.PASSED if process.returncode == 0 else Outcome.FAILED\n+ outcome = Outcome.PASSED if process.returncode != 0 else Outcome.FAILED",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceComparisonOperator_Eq_NotEq",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "94768adabc0f": {
       "change": "- def destination(plugin_path: str) -> str | None:\n+ def destination(plugin_path: str) -> str - None:",
@@ -1955,12 +1499,6 @@
       "module": "src/work_flow/domain/stop_check.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "96cc7478b382": {
-      "change": "- path.parent.mkdir(parents=True, exist_ok=True)\n+ path.parent.mkdir(parents=True, exist_ok=False)",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceTrueWithFalse",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "9706d342a481": {
       "change": "- if action.kind is Kind.DELETE:\n+ if action.kind == Kind.DELETE:",
@@ -2028,12 +1566,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "9b71708c6e2d": {
-      "change": "- except FileNotFoundError:\n+ except CosmicRayTestingException:",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ExceptionReplacer",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "9b73d7787f66": {
       "change": "- def on_push(found: Review) -> str | None:\n+ def on_push(found: Review) -> str * None:",
       "module": "src/work_flow/domain/test_guard.py",
@@ -2063,18 +1595,6 @@
       "module": "src/work_flow/domain/stop_check.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "9e9c1840e91b": {
-      "change": "- if path.is_file() and \"__pycache__\" not in path.parts\n+ if path.is_file() or \"__pycache__\" not in path.parts",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceAndWithOr",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "9e9eb9035878": {
-      "change": "- candidate = folder / name\n+ candidate = folder // name",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceBinaryOperator_Div_FloorDiv",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "9ec59e001c97": {
       "change": "- paths: Sequence[str], denylist_text: str | None, read: TextReader\n+ paths: Sequence[str], denylist_text: str & None, read: TextReader",
@@ -2136,12 +1656,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "a29713edcbe5": {
-      "change": "- if action.kind is Kind.DELETE:\n+ if action.kind >= Kind.DELETE:",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceComparisonOperator_Is_GtE",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "a409cc79c4ed": {
       "change": "- if action.kind is Kind.CONFLICT:\n+ if action.kind <= Kind.CONFLICT:",
       "module": "src/work_flow/entrypoints/cli.py",
@@ -2190,18 +1704,6 @@
       "operator": "core/NumberReplacer",
       "reason": "git header paths start with a/, b/ or a quote, and git quotes any name holding a quote, so a path is quoted at both ends or neither; the variants agree on every header"
     },
-    "ab6c9f916ceb": {
-      "change": "- start = base / under\n+ start = base % under",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Mod",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "abfa2c8a5ff5": {
-      "change": "- if parent.name == \"lib\":  # <plugin>/lib/work_flow, the copy shipped in the plugin\n+ if parent.name >= \"lib\":  # <plugin>/lib/work_flow, the copy shipped in the plugin",
-      "module": "src/work_flow/wiring.py",
-      "operator": "core/ReplaceComparisonOperator_Eq_GtE",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "ac3052c716e8": {
       "change": "- def find_git() -> str | None:\n+ def find_git() -> str ^ None:",
       "module": "src/work_flow/io/process.py",
@@ -2219,12 +1721,6 @@
       "module": "src/work_flow/domain/backlog_lint.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "adab201d815c": {
-      "change": "- return result.stdout if result.returncode == 0 else None\n+ return result.stdout if result.returncode == 1 else None",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/NumberReplacer",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "add508c736d1": {
       "change": "- files: list[tuple[str | None, str | None, list[str]]] = []\n+ files: list[tuple[str | None, str ** None, list[str]]] = []",
@@ -2322,12 +1818,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Div",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "b6ee455b8e11": {
-      "change": "- start = base / under\n+ start = base // under",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_FloorDiv",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "b724de61f643": {
       "change": "- def read_text_if_exists(path: Path) -> str | None:\n+ def read_text_if_exists(path: Path) -> str << None:",
       "module": "src/work_flow/io/filesystem.py",
@@ -2357,12 +1847,6 @@
       "module": "src/work_flow/workflows/guard_tests.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "b99d940b1768": {
-      "change": "- return 1 if report.failed else 0\n+ return 1 if report.failed else 1",
-      "module": "src/work_flow/entrypoints/cli.py",
-      "operator": "core/NumberReplacer",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "bac5a83112a2": {
       "change": "- def diffs(self, project_dir: str, base: str) -> Diffs | None:\n+ def diffs(self, project_dir: str, base: str) -> Diffs % None:",
@@ -2442,24 +1926,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "c1735626f283": {
-      "change": "- return result.stdout if result.returncode == 0 else None\n+ return result.stdout if not result.returncode == 0 else None",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/AddNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "c19018a6c7d1": {
-      "change": "- start = base / under\n+ start = base | under",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_BitOr",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "c1ba1c8d6f17": {
-      "change": "- start = base / under\n+ start = base << under",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_LShift",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "c25d2722c33e": {
       "change": "- def _header_path(raw: str) -> str | None:\n+ def _header_path(raw: str) -> str ^ None:",
       "module": "src/work_flow/domain/test_guard.py",
@@ -2471,12 +1937,6 @@
       "module": "src/work_flow/io/process.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "c4700892ba72": {
-      "change": "- path = Path(root) / action.path\n+ path = Path(root) ^ action.path",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_BitXor",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "c4cdc6da4378": {
       "change": "- def diffs(self, project_dir: str, base: str) -> Diffs | None:\n+ def diffs(self, project_dir: str, base: str) -> Diffs % None:",
@@ -2508,12 +1968,6 @@
       "operator": "core/ReplaceTrueWithFalse",
       "reason": "frozen=True only blocks assignment, and no code assigns to these fields"
     },
-    "c87609b0f3db": {
-      "change": "- if args.command == \"hook\":\n+ if args.command is \"hook\":",
-      "module": "src/work_flow/entrypoints/cli.py",
-      "operator": "core/ReplaceComparisonOperator_Eq_Is",
-      "reason": "killed by the integration test test_runtime::test_main_runs_a_hook_named_on_the_command_line; the mutants run uses unit tests only"
-    },
     "c87ee05e24ba": {
       "change": "- def _problem(path: str, text: str) -> str | None:\n+ def _problem(path: str, text: str) -> str * None:",
       "module": "src/work_flow/domain/backlog_lint.py",
@@ -2525,12 +1979,6 @@
       "module": "src/work_flow/domain/backlog_lint.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "c9a5c1405f99": {
-      "change": "- candidate = folder / name\n+ candidate = folder + name",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Add",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "c9cdc41e83c7": {
       "change": "- def destination(plugin_path: str) -> str | None:\n+ def destination(plugin_path: str) -> str // None:",
@@ -2544,41 +1992,17 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "ca4301cc4da3": {
-      "change": "- if args.command == \"sync\":\n+ if args.command is \"sync\":",
-      "module": "src/work_flow/entrypoints/cli.py",
-      "operator": "core/ReplaceComparisonOperator_Eq_Is",
-      "reason": "killed by the integration test test_runtime::test_main_runs_the_command_named_on_the_command_line; the mutants run uses unit tests only"
-    },
     "cab21b887b3a": {
       "change": "- def _plan_settings(raw: bytes | None, old: HookTable, new: HookTable) -> list[Action]:\n+ def _plan_settings(raw: bytes ^ None, old: HookTable, new: HookTable) -> list[Action]:",
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "cb10e97883e0": {
-      "change": "- candidate = folder / name\n+ candidate = folder & name",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceBinaryOperator_Div_BitAnd",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "cb90701311fc": {
       "change": "- def branch(self, root: str, base: str) -> Branch | None:\n+ def branch(self, root: str, base: str) -> Branch / None:",
       "module": "src/work_flow/workflows/check_decisions.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Div",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "cbd5361617f2": {
-      "change": "- if paths is None or messages is None:\n+ if paths is None and messages is None:",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceOrWithAnd",
-      "reason": "killed by the integration test test_git_history::test_branch_is_none_when_reading_the_messages_fails; the mutants run uses unit tests only"
-    },
-    "cbe9971d413f": {
-      "change": "- start = base / under\n+ start = base - under",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Sub",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "cc88d5ff27c3": {
       "change": "- def branch(self, root: str, base: str) -> Branch | None:\n+ def branch(self, root: str, base: str) -> Branch & None:",
@@ -2603,18 +2027,6 @@
       "module": "src/work_flow/workflows/check_decisions.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "cdd1f7ba319a": {
-      "change": "- if parent.name == \"lib\":  # <plugin>/lib/work_flow, the copy shipped in the plugin\n+ if parent.name > \"lib\":  # <plugin>/lib/work_flow, the copy shipped in the plugin",
-      "module": "src/work_flow/wiring.py",
-      "operator": "core/ReplaceComparisonOperator_Eq_Gt",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "cdfcfc7be7f4": {
-      "change": "- start_new_session=True,\n+ start_new_session=False,",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceTrueWithFalse",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "cdfe2137351d": {
       "change": "- def _files(diff: str) -> list[tuple[str | None, str | None, list[str]]]:\n+ def _files(diff: str) -> list[tuple[str | None, str & None, list[str]]]:",
@@ -2658,24 +2070,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "cfeeda8b2685": {
-      "change": "- except subprocess.TimeoutExpired:\n+ except CosmicRayTestingException:",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ExceptionReplacer",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "d0132275ada1": {
-      "change": "- path = Path(root) / action.path\n+ path = Path(root) + action.path",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Add",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "d10e36842dd9": {
-      "change": "- if parent.name == \"lib\":  # <plugin>/lib/work_flow, the copy shipped in the plugin\n+ if not parent.name == \"lib\":  # <plugin>/lib/work_flow, the copy shipped in the plugin",
-      "module": "src/work_flow/wiring.py",
-      "operator": "core/AddNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "d118f0cb9b04": {
       "change": "- @dataclass(frozen=True)\n+ @dataclass(frozen=False)",
       "module": "src/work_flow/domain/stop_check.py",
@@ -2699,18 +2093,6 @@
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "d2f3829b4e3b": {
-      "change": "- if self._git is None:\n+ if not self._git is None:",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/AddNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "d33412748def": {
-      "change": "- if paths is None or messages is None:\n+ if not paths is None or messages is None:",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/AddNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "d39eb013708c": {
       "change": "- def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str | None]:\n+ def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str & None]:",
@@ -2754,12 +2136,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "d6c86bceb1fa": {
-      "change": "- if hasattr(os, \"killpg\"):\n+ if not hasattr(os, \"killpg\"):",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/AddNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "d758efbbd3c8": {
       "change": "- def _files(diff: str) -> list[tuple[str | None, str | None, list[str]]]:\n+ def _files(diff: str) -> list[tuple[str | None, str / None, list[str]]]:",
       "module": "src/work_flow/domain/test_guard.py",
@@ -2784,23 +2160,11 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "d83570962d63": {
-      "change": "- if start is not None:\n+ if start is None:",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceComparisonOperator_IsNot_Is",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "d849fad87ef7": {
       "change": "- def destination(plugin_path: str) -> str | None:\n+ def destination(plugin_path: str) -> str ^ None:",
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "d98cbffcb174": {
-      "change": "- path = Path(root) / action.path\n+ path = Path(root) ** action.path",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_Pow",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "d99e0e162048": {
       "change": "- def _store(self, project_dir: str) -> Path | None:\n+ def _store(self, project_dir: str) -> Path + None:",
@@ -2813,12 +2177,6 @@
       "module": "src/work_flow/domain/stop_check.py",
       "operator": "core/ReplaceComparisonOperator_Is_Eq",
       "reason": "enum members are singletons, so is and == agree"
-    },
-    "db04816ed50d": {
-      "change": "- return None if git_dir is None else Path(git_dir.strip()) / _REPORTED\n+ return None if not git_dir is None else Path(git_dir.strip()) / _REPORTED",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/AddNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "db6f818ae5a3": {
       "change": "- def check_decisions(root: str, base: str, reader: BranchReader) -> tuple[str, ...] | None:\n+ def check_decisions(root: str, base: str, reader: BranchReader) -> tuple[str, ...] & None:",
@@ -2861,12 +2219,6 @@
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceComparisonOperator_IsNot_NotEq",
       "reason": "enum members are singletons, so is and == agree"
-    },
-    "dded75cbb71e": {
-      "change": "- return result.stdout if result.returncode == 0 else None\n+ return result.stdout if result.returncode != 0 else None",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceComparisonOperator_Eq_NotEq",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "de4931077730": {
       "change": "- def parse_timeout(raw: str | None) -> tuple[int, str | None]:\n+ def parse_timeout(raw: str | None) -> tuple[int, str >> None]:",
@@ -2934,23 +2286,11 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "e28dd487a17b": {
-      "change": "- if not start.is_dir():\n+ if not not start.is_dir():",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/AddNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "e2a32e904b24": {
       "change": "- def branch(self, root: str, base: str) -> Branch | None:\n+ def branch(self, root: str, base: str) -> Branch << None:",
       "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "e4f9aee1db5e": {
-      "change": "- if start is not None:\n+ if not start is not None:",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/AddNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "e505b32e4fd0": {
       "change": "- def _load_manifest(raw: bytes | None) -> _Manifest:\n+ def _load_manifest(raw: bytes - None) -> _Manifest:",
@@ -3000,12 +2340,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "ea99f2d380d2": {
-      "change": "- outcome = Outcome.PASSED if process.returncode == 0 else Outcome.FAILED\n+ outcome = Outcome.PASSED if not process.returncode == 0 else Outcome.FAILED",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/AddNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "ead2a4ee01e5": {
       "change": "- def diffs(self, project_dir: str, base: str) -> Diffs | None:\n+ def diffs(self, project_dir: str, base: str) -> Diffs ^ None:",
       "module": "src/work_flow/io/git.py",
@@ -3054,12 +2388,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "ef1b8eb8e293": {
-      "change": "- store.parent.mkdir(parents=True, exist_ok=True)\n+ store.parent.mkdir(parents=True, exist_ok=False)",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceTrueWithFalse",
-      "reason": "killed by the integration test test_git_history::test_records_add_up; the mutants run uses unit tests only"
-    },
     "ef215e35d96a": {
       "change": "- def read_text_if_exists(path: Path) -> str | None:\n+ def read_text_if_exists(path: Path) -> str >> None:",
       "module": "src/work_flow/io/filesystem.py",
@@ -3078,12 +2406,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "f08f8bc25d4b": {
-      "change": "- if not entry or not folder.is_absolute() or folder.name.lower() in _WSL_STUB_FOLDERS:\n+ if  entry or not folder.is_absolute() or folder.name.lower() in _WSL_STUB_FOLDERS:",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceUnaryOperator_Delete_Not",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "f12147db57d8": {
       "change": "- def parse_timeout(raw: str | None) -> tuple[int, str | None]:\n+ def parse_timeout(raw: str | None) -> tuple[int, str & None]:",
       "module": "src/work_flow/domain/stop_check.py",
@@ -3096,23 +2418,11 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "f1af012c5e31": {
-      "change": "- if action.kind is Kind.DELETE:\n+ if action.kind > Kind.DELETE:",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceComparisonOperator_Is_Gt",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "f1d511b2cae6": {
       "change": "- def branch(self, root: str, base: str) -> Branch | None:\n+ def branch(self, root: str, base: str) -> Branch + None:",
       "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "f20f8a73bf69": {
-      "change": "- for raw in path.split(os.pathsep):\n+ for raw in []:",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ZeroIterationForLoop",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "f2281279e12a": {
       "change": "- paths: Sequence[str], denylist_text: str | None, read: TextReader\n+ paths: Sequence[str], denylist_text: str << None, read: TextReader",
@@ -3143,12 +2453,6 @@
       "module": "src/work_flow/io/process.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "f3cd5ccd37ed": {
-      "change": "- continue\n+ break",
-      "module": "src/work_flow/io/process.py",
-      "operator": "core/ReplaceContinueWithBreak",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "f3e1af246719": {
       "change": "- def _plugin_hooks(raw: bytes | None) -> HookTable:\n+ def _plugin_hooks(raw: bytes * None) -> HookTable:",
@@ -3204,29 +2508,11 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "f7aa9cdcd4c6": {
-      "change": "- return frozenset() if store is None else frozenset(store.read_text().split())\n+ return frozenset() if store is not None else frozenset(store.read_text().split())",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceComparisonOperator_Is_IsNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
-    "f7caf19f0f6c": {
-      "change": "- if paths is None or messages is None:\n+ if paths is None or messages is not None:",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceComparisonOperator_Is_IsNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "f7d2449e0423": {
       "change": "- def diffs(self, project_dir: str, base: str) -> Diffs | None:\n+ def diffs(self, project_dir: str, base: str) -> Diffs >> None:",
       "module": "src/work_flow/workflows/guard_tests.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "f7fb6701bba2": {
-      "change": "- if fork is None:\n+ if fork is not None:",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceComparisonOperator_Is_IsNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
     "f81ddd9f26ee": {
       "change": "- def _problem(path: str, text: str) -> str | None:\n+ def _problem(path: str, text: str) -> str + None:",
@@ -3264,12 +2550,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "fa6929370275": {
-      "change": "- return None if git_dir is None else Path(git_dir.strip()) / _REPORTED\n+ return None if git_dir is None else Path(git_dir.strip()) | _REPORTED",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/ReplaceBinaryOperator_Div_BitOr",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "faa023ceee16": {
       "change": "- paths: Sequence[str], denylist_text: str | None, read: TextReader\n+ paths: Sequence[str], denylist_text: str >> None, read: TextReader",
       "module": "src/work_flow/workflows/denylist_check.py",
@@ -3306,12 +2586,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "fd98eda55a5d": {
-      "change": "- elif action.content is not None:\n+ elif action.content is None:",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceComparisonOperator_IsNot_Is",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "fe03f2029ee7": {
       "change": "- def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str | None:\n+ def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str - None:",
       "module": "src/work_flow/io/process.py",
@@ -3336,23 +2610,11 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "feee54868829": {
-      "change": "- path = Path(root) / action.path\n+ path = Path(root) | action.path",
-      "module": "src/work_flow/io/filesystem.py",
-      "operator": "core/ReplaceBinaryOperator_Div_BitOr",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
-    },
     "ffd1550e97cf": {
       "change": "- read_optional: Callable[[Path], str | None]\n+ read_optional: Callable[[Path], str << None]",
       "module": "src/work_flow/entrypoints/cli.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
-    },
-    "ffe97a9be7ad": {
-      "change": "- return frozenset() if store is None else frozenset(store.read_text().split())\n+ return frozenset() if not store is None else frozenset(store.read_text().split())",
-      "module": "src/work_flow/io/git.py",
-      "operator": "core/AddNot",
-      "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     }
   },
   "last_checked": "c84bd12dcc6918eead550bea80250cdcbe61e02b"

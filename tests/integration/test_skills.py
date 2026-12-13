@@ -252,7 +252,7 @@ def test_mutants_runs_cosmic_ray_in_a_detached_worktree_outside_the_repository()
     assert run.index("`git rev-parse HEAD > <tmp>/commit`") < add
     assert run.index("`git status --porcelain > <tmp>/status-before`") < add
     sync = run.index("`cd <tmp>/wt && uv sync`")
-    gate = run.index('`cd <tmp>/wt && uv run pytest -m "not integration"`')
+    gate = run.index("`cd <tmp>/wt && uv run pytest`")
     assert "stop" in run[gate:].split(". ", 1)[1].split(". ", 1)[0]
     init = run.index("`cd <tmp>/wt && uv run cosmic-ray init")
     exec_ = run.index("`cd <tmp>/wt && uv run cosmic-ray exec")
@@ -267,6 +267,42 @@ def test_mutants_runs_cosmic_ray_in_a_detached_worktree_outside_the_repository()
         assert f"<tmp>/wt/{name}" not in run
     assert "<tmp>/status-before" in run[remove:]
     assert "`git worktree list`" in run[remove:]
+
+
+def test_mutants_runs_the_full_suite_by_default_and_unit_only_as_an_option() -> None:
+    run = skill_step("mutants", "Steps", 3)
+    summary = skill_step("mutants", "Steps", 7)
+    toml = run.split("```toml", 1)[1].split("```", 1)[0]
+    before = run.split("**Resuming:**", 1)[0]
+    init = before.index("`cd <tmp>/wt && uv run cosmic-ray init")
+    gate = before.index("`cd <tmp>/wt && uv run pytest`")
+
+    assert 'test-command = "uv run pytest -x -q"' in toml
+    assert "not integration" not in toml
+    assert gate < init
+    choice = before.index("**Unit tests only:**")
+    assert choice < gate
+    option = before[choice:gate]
+    assert "slow" in option
+    assert "`test-command = \"uv run pytest -x -q -m 'not integration'\"`" in option
+    assert re.search(r"limit `module-path` to [^.]*`domain` and `workflows`", option)
+    assert "not checked (unit-only)" in option
+    assert "not checked (unit-only)" in summary
+
+
+def test_mutants_ties_the_timeout_to_the_measured_test_run() -> None:
+    run = skill_step("mutants", "Steps", 3)
+    before = run.split("**Resuming:**", 1)[0]
+    gate = before.index("`cd <tmp>/wt && uv run pytest`")
+    toml = before.index("```toml")
+    sentences = re.split(r"\.\s", before[gate:toml])
+    timing = [s for s in sentences if "`timeout`" in s]
+
+    assert "time out as killed" in before[gate:toml]
+    assert len(timing) == 1, timing
+    assert "three times" in timing[0]
+    assert "never below 30" in timing[0]
+    assert "unit-only option" in before[gate:toml].split(timing[0], 1)[1]
 
 
 def test_mutants_says_how_to_resume_and_that_worktrees_need_the_sandbox_off() -> None:

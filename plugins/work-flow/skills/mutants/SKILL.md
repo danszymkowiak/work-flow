@@ -68,22 +68,32 @@ Edit it only through `survivors.py`, so the keys stay right.
    - The worktree holds only committed files. If `pyproject.toml` or `uv.lock` have
      uncommitted changes (cosmic-ray just added), copy them in:
      `cp pyproject.toml uv.lock <tmp>/wt/`. Then `cd <tmp>/wt && uv sync`.
-   - The unit tests must pass in the worktree:
-     `cd <tmp>/wt && uv run pytest -m "not integration"`. If they fail, stop: cosmic-ray runs
-     no baseline, so failing tests would count every mutant as killed.
+   - The run uses the whole test suite, integration tests included: the `io`,
+     `entrypoints` and wiring modules are tested by the integration tests, so a unit-only run
+     leaves nearly all their mutants alive. Decide now whether to take this option instead.
+     **Unit tests only:** if the integration tests are too slow to run once per mutant, use
+     `test-command = "uv run pytest -x -q -m 'not integration'"` below and limit
+     `module-path` to the step 2 modules under `domain` and `workflows`, the layers the unit
+     tests cover. The other step 2 modules are then not checked, yet step 6 moves the marker
+     past them, so list each of them in the step 7 summary as not checked (unit-only).
+   - The tests must pass in the worktree: `cd <tmp>/wt && uv run pytest`, or with the
+     unit-only option `cd <tmp>/wt && uv run pytest -m "not integration"`. If they fail,
+     stop: cosmic-ray runs no baseline, so failing tests would count every mutant as killed.
+     Note the time pytest reports on its last line: cosmic-ray also counts a mutant whose
+     tests time out as killed, so a timeout too short for the suite kills every mutant. Set `timeout` below to three times that time, never below 30 seconds. If that
+     makes the run too long for the number of mutants, take the unit-only option.
    - Write `<tmp>/cosmic-ray.toml` (next to the worktree, not in it):
 
      ```toml
      [cosmic-ray]
      module-path = ["src/pkg/a.py", "src/pkg/b.py"]  # the modules from step 2
-     timeout = 30.0
+     timeout = 30.0  # three times the tests' run time, at least 30
      excluded-modules = []
-     test-command = "uv run pytest -x -q -m 'not integration'"
+     test-command = "uv run pytest -x -q"
 
      [cosmic-ray.distributor]
      name = "local"
      ```
-
    - Run, each as one command:
      `cd <tmp>/wt && uv run cosmic-ray init <tmp>/cosmic-ray.toml <tmp>/session.sqlite`,
      `cd <tmp>/wt && uv run cosmic-ray exec <tmp>/cosmic-ray.toml <tmp>/session.sqlite`,
@@ -97,7 +107,7 @@ Edit it only through `survivors.py`, so the keys stay right.
    mutant): `git worktree remove --force <tmp>/wt`, or `git worktree prune` if its folder is
    already gone, either with the sandbox off. Then make a fresh worktree at the stored commit,
    `git worktree add --detach <tmp>/wt $(cat <tmp>/commit)` with the sandbox off, copy, sync
-   and run the unit tests as above, and re-run
+   and run the tests as above, and re-run
    `cd <tmp>/wt && uv run cosmic-ray exec <tmp>/cosmic-ray.toml <tmp>/session.sqlite` on the
    same `<tmp>/session.sqlite`: it runs only the mutants without a result yet. Resuming at
    any other commit is invalid; if `<tmp>/commit` or `<tmp>/session.sqlite` is gone, start
@@ -121,7 +131,8 @@ Edit it only through `survivors.py`, so the keys stay right.
    which step 2 listed modules (`git rev-parse HEAD` before your new tests;
    step 3 stores it in `<tmp>/commit`). Commit `.mutants.json` together with the new tests,
    in the same change.
-7. **Summary.** End with: the modules checked, the number of mutants and survivors, then each
+7. **Summary.** End with: the modules checked, with the unit-only option each step 2
+   module left out as not checked (unit-only), the number of mutants and survivors, then each
    survivor by key and what became of it (the new test, the backlog task, or accepted with
    its reason).
 
