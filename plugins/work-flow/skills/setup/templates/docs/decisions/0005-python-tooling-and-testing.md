@@ -12,7 +12,7 @@ The code needs a language version, tooling and a testing discipline that keep th
 - **uv** manages the interpreter, the virtual environment and dependencies. `uv.lock` is committed; development tools are in a `dev` dependency group, not in the runtime dependencies.
 - **ruff** formats and lints, with a broad rule set (pycodestyle, pyflakes, isort, bugbear, pyupgrade, simplify, ruff-specific, pytest style, naming, bandit, pylint, docstrings) rather than every rule, plus broad-except, exception-style, complexity, commented-out-code and return rules.
 - **mypy in strict mode** type-checks all code, tests included.
-- **pytest** runs the tests, split by marker into `unit` (no I/O, the default) and `integration` (real filesystem, network or database). It always runs on 8 pytest-xdist workers (`-n 8` in `addopts`), and a unit test slower than 1 second fails (`tests/timing.py`).
+- **pytest** runs the tests, split by marker into `unit` (no I/O, the default) and `integration` (real filesystem, network or database). It always runs on 8 pytest-xdist workers (`-n 8` in `addopts`), and a unit test slower than 1 second fails when run locally (`tests/timing.py`; CI is exempt, so it can run larger Hypothesis budgets).
 - **Hypothesis** property tests cover the pure core. A `ci` profile runs more examples, derandomized so CI is reproducible.
 - **Coverage** is measured on branches, with a gate of 100% for `domain` and `workflows`. `io` modules and entry points are judged by their integration tests, not by a line count.
 - **vulture** reports dead code, with a checked-in whitelist for false positives such as protocol methods.

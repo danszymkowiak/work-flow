@@ -216,7 +216,8 @@ Two rules for Python projects:
   pass `-p no:xdist` or `-n 0` to get around it; a test that fails only in parallel shares
   state it should not, and that is the bug to fix.
 - **A unit test over 1 second is broken.** The project's conftest fails any unit test
-  (not marked `integration`) that takes more than 1 s. Rewrite it, do not tolerate it: a
+  (not marked `integration`) that takes more than 1 s on your machine. CI (where `CI` is set)
+  is exempt: the limit keeps your test loop fast, not CI's. Rewrite it, do not tolerate it: a
   faster fixture, a fake instead of real I/O, or a smaller Hypothesis budget
   (`@settings(max_examples=...)`). Do not raise the limit or mark the test `integration`
   to make it pass.
