@@ -2,7 +2,7 @@ import os
 
 from hypothesis import settings
 
-# A unit test slower than 1 second fails (tests/timing.py): make it faster, never slower.
+# A unit test slower than 1 second fails locally, not in CI (tests/timing.py): make it faster.
 pytest_plugins = ["tests.timing"]
 
 settings.register_profile("ci", max_examples=1000, derandomize=True, deadline=None)

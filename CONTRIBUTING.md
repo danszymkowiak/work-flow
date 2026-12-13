@@ -25,7 +25,9 @@ The rules are in ADRs [0016](docs/decisions/0016-layer-names-workflows-io-wiring
   Hypothesis for properties of the core. Coverage of both must stay at 100% (branches).
   Adapters get integration tests, marked `@pytest.mark.integration`.
 - **Fast tests.** pytest runs on 8 pytest-xdist workers (`-n 8` in `addopts`). A unit test that
-  takes over 1 second fails locally (`tests/timing.py`; not in CI): make it faster rather than raising the limit.
+  takes over 1 second fails locally (`tests/timing.py`; not in CI): make it faster rather than
+  raising the limit. The `ci` Hypothesis profile (`HYPOTHESIS_PROFILE=ci`) is for CI only; run
+  locally, its larger budgets can trip the limit.
 - **Vendored copy.** The plugin runs `plugins/work-flow/lib/work_flow`, a copy of `src/work_flow`.
   After changing `src/`, run `make vendor`; `make check` fails until the copy matches. Runtime
   code must work on Python 3.13 and needs only the standard library.
