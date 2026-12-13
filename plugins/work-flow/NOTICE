@@ -24,5 +24,8 @@ Changes from upstream:
     review-package), unchanged, because task-start and task-done call them. task-start,
     task-done and SKILL.md call them from scripts/ instead of
     ../subagent-driven-development/scripts/.
+  - test-driven-development: a "Running Python Tests" section and a checklist item add two
+    rules: pytest runs on 8 pytest-xdist workers (-n 8), and a unit test slower than 1 second
+    fails and is rewritten.
   - writing-plans: the plan header carries the Backlog task ID and the decision record, and
     the plan's last task runs the task's acceptance criteria and checks them off.

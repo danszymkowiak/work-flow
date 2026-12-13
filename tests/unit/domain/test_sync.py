@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from work_flow.domain.sync import (
@@ -172,8 +172,11 @@ target_paths = st.builds(
     segment,
 )
 target_trees = st.dictionaries(target_paths, st.binary(max_size=4), max_size=6)
+# The trees are small, so 300 examples cover them; more breaks the 1 s unit test limit.
+budget = settings(max_examples=min(settings().max_examples, 300))
 
 
+@budget
 @given(plugin_trees, target_trees)
 def test_planning_after_applying_plans_nothing_but_conflicts(
     plugin: dict[str, bytes], target: dict[str, bytes]
@@ -183,6 +186,7 @@ def test_planning_after_applying_plans_nothing_but_conflicts(
     assert all(a.kind is Kind.CONFLICT for a in plan_sync(plugin, synced))
 
 
+@budget
 @given(plugin_trees, target_trees)
 def test_never_touches_an_existing_file_it_does_not_own(
     plugin: dict[str, bytes], target: dict[str, bytes]

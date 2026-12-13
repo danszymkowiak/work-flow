@@ -206,6 +206,21 @@ Keep tests green. Don't add behavior.
 
 Next failing test for next feature.
 
+## Running Python Tests
+
+Two rules for Python projects:
+
+- **8 workers, always.** Every pytest run uses pytest-xdist with 8 workers (`-n 8`).
+  pytest-xdist is a dev dependency, and the project puts `-n 8` in pytest's `addopts`, so
+  a bare `pytest` already runs in parallel. If the project lacks either, add them. Do not
+  pass `-p no:xdist` or `-n 0` to get around it; a test that fails only in parallel shares
+  state it should not, and that is the bug to fix.
+- **A unit test over 1 second is broken.** The project's conftest fails any unit test
+  (not marked `integration`) that takes more than 1 s. Rewrite it, do not tolerate it: a
+  faster fixture, a fake instead of real I/O, or a smaller Hypothesis budget
+  (`@settings(max_examples=...)`). Do not raise the limit or mark the test `integration`
+  to make it pass.
+
 ## Good Tests
 
 | Quality | Good | Bad |
@@ -299,7 +314,7 @@ Before marking work complete:
 - [ ] Watched each test fail before implementing
 - [ ] Each test failed for expected reason (feature missing, not typo)
 - [ ] Wrote minimal code to pass each test
-- [ ] All tests pass
+- [ ] All tests pass, on 8 workers, every unit test under 1 second
 - [ ] Output pristine (no errors, warnings)
 - [ ] Tests use real code (mocks only if unavoidable)
 - [ ] Edge cases and errors covered
