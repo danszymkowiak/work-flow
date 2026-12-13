@@ -33,4 +33,6 @@ repos:
         entry: scripts/semgrep.sh --quiet --error --metrics=off --disable-version-check --config semgrep/work-flow.yml
         language: system
         types_or: [python, pyi]
-        exclude: ^semgrep/
+        # The rules' own fixtures break them on purpose; .claude/work-flow/ is the plugin's
+        # vendored copy, checked against these rules in work-flow's own repository.
+        exclude: ^(semgrep/|\.claude/work-flow/)

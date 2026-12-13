@@ -79,6 +79,15 @@ def test_other_settings_keys_and_hooks_are_preserved() -> None:
     assert len(hooks["Stop"]) == 2
 
 
+def test_settings_without_a_hooks_key_gain_the_plugin_hooks() -> None:
+    settings = settings_of(plan_sync(PLUGIN, {SETTINGS_PATH: b'{"model": "x"}'}))
+
+    assert settings == {
+        "model": "x",
+        "hooks": {"Stop": [{"hooks": [{"type": "command", "command": REWRITTEN}]}]},
+    }
+
+
 def test_second_run_plans_nothing() -> None:
     first = apply_actions({}, plan_sync(PLUGIN, {}))
 
@@ -197,6 +206,12 @@ def test_hooks_source_must_hold_an_object() -> None:
         plan_sync({"hooks/hooks.json": b'{"hooks": []}'}, {})
 
 
+def test_hooks_source_without_a_hooks_key_is_an_error() -> None:
+    # A plugin without hooks ships no hooks.json; one without the key is a typo, not "no hooks".
+    with pytest.raises(SyncError, match=r"hooks\.json: missing 'hooks'"):
+        plan_sync({"hooks/hooks.json": b'{"Stop": []}'}, {})
+
+
 def test_settings_hooks_must_be_an_object() -> None:
     with pytest.raises(SyncError, match="'hooks' must be an object"):
         plan_sync(PLUGIN, {SETTINGS_PATH: b'{"hooks": 1}'})
@@ -205,6 +220,19 @@ def test_settings_hooks_must_be_an_object() -> None:
 def test_manifest_fields_must_have_the_right_types() -> None:
     with pytest.raises(SyncError, match="manifest"):
         plan_sync(PLUGIN, {MANIFEST_PATH: b'{"files": {}}'})
+
+
+@pytest.mark.parametrize("document", [b'{"files": {}, "hooks": {}}', b'{"files": [], "hooks": []}'])
+def test_manifest_fields_present_with_the_wrong_types_are_an_error(document: bytes) -> None:
+    with pytest.raises(SyncError, match="manifest"):
+        plan_sync(PLUGIN, {MANIFEST_PATH: document})
+
+
+@pytest.mark.parametrize("document", [b'{"files": []}', b'{"hooks": {}}', b"{}"])
+def test_manifest_missing_a_field_is_an_error(document: bytes) -> None:
+    # sync always writes both fields, so a manifest without one was not written by it.
+    with pytest.raises(SyncError, match="manifest"):
+        plan_sync(PLUGIN, {MANIFEST_PATH: document})
 
 
 def test_non_string_hook_values_are_kept() -> None:

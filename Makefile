@@ -1,12 +1,12 @@
 # Single entry point for every check (ADR 0010). CI runs the same targets (ADR 0011).
-.PHONY: setup vendor vendor-check skills check format format-check lint types arch deadcode plugin templates test test-unit test-integration
+.PHONY: setup vendor vendor-check skills check format format-check lint types arch deadcode semgrep plugin templates test test-unit test-integration
 
 # Run once after cloning.
 setup:
 	uv sync
 	uv run pre-commit install
 
-check: format-check lint types arch deadcode vendor-check plugin templates skills test-unit
+check: format-check lint types arch deadcode semgrep vendor-check plugin templates skills test-unit
 
 format:
 	uv run ruff format
@@ -46,6 +46,13 @@ skills:
 	uv run python -m unittest discover -q -s plugins/work-flow/skills/brainteam -p 'test_*.py'
 	uv run python -m unittest discover -q -s plugins/work-flow/skills/mutants -p 'test_*.py'
 	uv run python -m unittest discover -q -s plugins/work-flow/skills/setup -p 'test_*.py'
+
+# The plugin's own code follows the rules it ships to code repositories, through the templates'
+# sandbox-safe wrapper with the flags that keep semgrep off the network.
+SETUP_TEMPLATES := plugins/work-flow/skills/setup/templates
+
+semgrep:
+	$(SETUP_TEMPLATES)/scripts/semgrep.sh --quiet --error --metrics=off --disable-version-check --config $(SETUP_TEMPLATES)/semgrep/work-flow.yml src
 
 # Templates copied into code repositories: semgrep rules against their fixtures, through the
 # templates' sandbox-safe wrapper.

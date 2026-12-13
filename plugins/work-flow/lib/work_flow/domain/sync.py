@@ -113,7 +113,10 @@ def _plugin_hooks(raw: bytes | None) -> HookTable:
     if raw is None:
         return {}
     document = _parse_object(raw, HOOKS_SOURCE)
-    hooks = document.get("hooks", {})
+    # A plugin without hooks ships no hooks file, so one without the key is a mistake.
+    if "hooks" not in document:
+        raise SyncError(f"{HOOKS_SOURCE}: missing 'hooks'")
+    hooks = document["hooks"]
     if not isinstance(hooks, dict):
         raise SyncError(f"{HOOKS_SOURCE}: 'hooks' must be an object")
     rewritten: HookTable = _rewrite_root(hooks)
@@ -142,7 +145,10 @@ def _plan_settings(raw: bytes | None, old: HookTable, new: HookTable) -> list[Ac
 
 
 def _merge_hooks(settings: dict[str, Json], old: HookTable, new: HookTable) -> dict[str, Json]:
-    existing = settings.get("hooks", {})
+    # A settings file without a hooks key has no hooks yet; any other missing key is not ours.
+    existing: Json = {}
+    if "hooks" in settings:
+        existing = settings["hooks"]
     if not isinstance(existing, dict):
         raise SyncError(f"{SETTINGS_PATH}: 'hooks' must be an object")
     hooks = dict(existing)
@@ -163,8 +169,11 @@ def _load_manifest(raw: bytes | None) -> _Manifest:
     if raw is None:
         return _Manifest(frozenset(), {})
     document = _parse_object(raw, MANIFEST_PATH)
-    files = document.get("files", [])
-    hooks = document.get("hooks", {})
+    # _plan_manifest always writes both fields, so a manifest without one is not ours.
+    if not {"files", "hooks"} <= document.keys():
+        raise SyncError(f"{MANIFEST_PATH}: expected 'files' list and 'hooks' object")
+    files = document["files"]
+    hooks = document["hooks"]
     if not isinstance(files, list) or not isinstance(hooks, dict):
         raise SyncError(f"{MANIFEST_PATH}: expected 'files' list and 'hooks' object")
     return _Manifest(frozenset(str(path) for path in files), hooks)

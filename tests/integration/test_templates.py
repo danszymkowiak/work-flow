@@ -363,7 +363,9 @@ def semgrep_calls() -> list[str]:
 def test_every_semgrep_call_goes_through_the_wrapper_with_no_network() -> None:
     calls = semgrep_calls()
 
-    assert len(calls) == 4, calls
+    # Two in the templates' Makefile, the pre-commit hook, and this repository's fixture test
+    # and scan of src/.
+    assert len(calls) == 5, calls
     for call in calls:
         wrapper, *args = call.split()
         assert wrapper.endswith("scripts/semgrep.sh"), call
@@ -425,6 +427,16 @@ def test_whitespace_hooks_skip_the_sandbox_protected_claude_files(hook: str) -> 
     for path in (".mcp.json", ".claude/settings.json", ".claude/rules/tests.md", "backlog/x.md"):
         assert re.search(exclude, path), path
     for path in ("README.md", "src/pkg/a.py", "x.mcp.json", "docs/.claude.md"):
+        assert not re.search(exclude, path), path
+
+
+def test_semgrep_hook_skips_the_vendored_work_flow_copy() -> None:
+    config = yaml.safe_load((TEMPLATES / ".pre-commit-config.yaml").read_text())
+    [exclude] = [h["exclude"] for r in config["repos"] for h in r["hooks"] if h["id"] == "semgrep"]
+
+    for path in (".claude/work-flow/lib/work_flow/domain/sync.py", "semgrep/work-flow.py"):
+        assert re.search(exclude, path), path
+    for path in ("src/pkg/a.py", "tests/test_a.py", "src/pkg/.claude/work-flow/a.py"):
         assert not re.search(exclude, path), path
 
 
