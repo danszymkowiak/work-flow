@@ -835,6 +835,118 @@ def test_endlesstask_stash_chain_rerun_of_the_cleanup_stores_no_second_stash(sha
     assert git(sha256_repo, "status", "--short") == "?? .placeholder\n"
 
 
+def resume_command(fragment: str) -> str:
+    """The command in loop step 3 (the resume) that holds `fragment`, with the stash at <k> = 0."""
+    commands: list[str] = re.findall(r"`([^`]*)`", skill_step("endlesstask", "The loop", 3))
+    found = [command for command in commands if fragment in command]
+    assert len(found) == 1, found
+    return found[0].replace("<k>", "0")
+
+
+def bash(repo: Path, command: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(  # noqa: S603
+        ["bash", "-c", command],  # noqa: S607
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def run_resume(repo: Path) -> tuple[str, int, str]:
+    """Resume as loop step 3 says: check the stash's paths, pop, and after a stopped pop list the conflicts and restore.
+
+    Returns the paths the check printed, the pop's exit code (-1 when it did not pop) and the conflicting files.
+    """
+    dirty = bash(repo, resume_command("git status --porcelain")).stdout
+    if dirty:
+        return dirty, -1, ""
+    popped = bash(repo, resume_command("git stash pop"))
+    if popped.returncode == 0:
+        return "", 0, ""
+    conflicts = git(repo, *resume_command("--diff-filter=U").split()[1:])
+    restored = bash(repo, resume_command("git restore"))
+    assert restored.returncode == 0, restored.stderr
+    return "", popped.returncode, conflicts
+
+
+def stash_then_commit_over_it(repo: Path, tracked: str = "tracked.txt") -> None:
+    """Block a task (stash its work), then a later task commits a change to the same file."""
+    write_task_work(repo)
+    assert run_stash_chain(repo, tracked=tracked).returncode == 0
+    (repo / "tracked.txt").write_text("one\nlater\n")
+    git(repo, "commit", "-q", "-a", "-m", "later")
+
+
+def test_endlesstask_resume_whose_pop_conflicts_keeps_the_stash_and_restores_the_tree(sha256_repo: Path) -> None:
+    stash_then_commit_over_it(sha256_repo)
+    (sha256_repo / "other.txt").write_text("o\nx\n")  # an unrelated change
+    git(sha256_repo, "add", "--", "other.txt")
+    (sha256_repo / "untracked.txt").write_text("u\n")
+    before = git(sha256_repo, "status", "--short")
+
+    assert run_resume(sha256_repo) == ("", 1, "tracked.txt\n")
+    assert "wip TASK-1" in stash_list(sha256_repo)
+    assert git(sha256_repo, "status", "--short") == before
+    assert (sha256_repo / "tracked.txt").read_text() == "one\nlater\n"
+    assert not (sha256_repo / "newdir").exists()
+    assert (sha256_repo / "other.txt").read_text() == "o\nx\n"
+    assert (sha256_repo / "untracked.txt").read_text() == "u\n"
+
+
+def test_endlesstask_resume_with_a_change_in_a_stash_path_blocks_without_popping(sha256_repo: Path) -> None:
+    (sha256_repo / "multi.txt").write_text("1\n2\n3\n")
+    git(sha256_repo, "add", "--", "multi.txt")
+    git(sha256_repo, "commit", "-q", "-m", "multi")
+    (sha256_repo / "multi.txt").write_text("1x\n2\n3\n")  # the task's change
+    stash_then_commit_over_it(sha256_repo, tracked="tracked.txt multi.txt")
+    (sha256_repo / "multi.txt").write_text("1\n2\n3y\n")  # a staged user change that would merge cleanly
+    git(sha256_repo, "add", "--", "multi.txt")
+    before = git(sha256_repo, "status", "--short")
+
+    assert run_resume(sha256_repo) == ("M  multi.txt\n", -1, "")
+    assert "wip TASK-1" in stash_list(sha256_repo)
+    assert git(sha256_repo, "status", "--short") == before
+    assert (sha256_repo / "multi.txt").read_text() == "1\n2\n3y\n"
+
+
+def test_endlesstask_resume_with_an_untracked_file_in_the_way_blocks_without_popping(sha256_repo: Path) -> None:
+    stash_then_commit_over_it(sha256_repo)
+    (sha256_repo / "newdir").mkdir()
+    (sha256_repo / "newdir" / "new.py").write_text("mine\n")
+
+    assert run_resume(sha256_repo) == ("?? newdir/new.py\n", -1, "")
+    assert (sha256_repo / "newdir" / "new.py").read_text() == "mine\n"
+    assert "wip TASK-1" in stash_list(sha256_repo)
+
+
+def test_endlesstask_resume_restores_when_the_later_commit_also_deleted_a_stashed_deletion(sha256_repo: Path) -> None:
+    (sha256_repo / "other.txt").unlink()  # the task deletes other.txt
+    stash_then_commit_over_it(sha256_repo, tracked="tracked.txt other.txt")
+    git(sha256_repo, "rm", "-q", "--", "other.txt")
+    git(sha256_repo, "commit", "-q", "-m", "delete")
+    before = git(sha256_repo, "status", "--short")
+
+    assert run_resume(sha256_repo) == ("", 1, "tracked.txt\n")
+    assert "wip TASK-1" in stash_list(sha256_repo)
+    assert git(sha256_repo, "status", "--short") == before
+    assert (sha256_repo / "tracked.txt").read_text() == "one\nlater\n"
+
+
+def test_endlesstask_resume_whose_pop_stops_blocks_the_task_naming_the_conflicting_files() -> None:
+    start = skill_step("endlesstask", "The loop", 3)
+
+    check = start.index("git status --porcelain")
+    pop = start.index("Pop.")
+    assert check < pop
+    assert re.search(r"If it prints paths, do not pop", start)
+    assert re.search(r"A pop that stops keeps the stash", start)
+    assert re.search(
+        r"follows \*\*When a task is blocked\*\* with a question naming the conflicting files[^.]*skips its step 3",
+        start,
+    )
+
+
 def test_endlesstask_commits_in_its_own_call_then_checks_each_closed_task() -> None:
     done = skill_step("endlesstask", "The loop", 6)
 

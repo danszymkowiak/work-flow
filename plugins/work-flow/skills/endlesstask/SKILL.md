@@ -53,7 +53,19 @@ The run leans on what the work-flow plugin provides instead of prose rules:
    where the task starts, so it survives summarization and a resume after a block:
    `backlog task edit <id> --append-notes "Base: $(git rev-parse HEAD)"`. If the notes name a
    stash (`wip TASK-<n>`), find it in `git stash list` and `git stash pop stash@{<k>}` before
-   handing the task over.
+   handing the task over, in two steps:
+   - Check that the stash's paths are clean:
+     `git stash show -z --name-only stash@{<k>} | xargs -0 git status --porcelain --` prints
+     nothing. If it prints paths, do not pop: the pop would merge into the changes there. The
+     resume is blocked on those paths.
+   - Pop. A clean pop drops the stash. A pop that stops keeps the stash. List the conflicting
+     files with `git diff --name-only --diff-filter=U` (none: the pop's error names the files).
+     Then put the stash's paths back as they were. They were clean, so nothing else is lost:
+     `git stash show -z --name-only stash@{<k>} | xargs -0 git ls-files -z --with-tree=HEAD -- | xargs -0 -r git restore --source=HEAD --staged --worktree --`.
+     The `ls-files` drops the paths that neither `HEAD` nor the index holds.
+
+   A blocked resume follows **When a task is blocked** with a question naming the conflicting
+   files (or the paths), and skips its step 3: the work is still in the stash.
 4. Hand the task to a subagent (the Agent tool), so this context holds reports, not the work.
    Run them one at a time: tasks share the working tree. Brief it with a standing brief file
    in the scratchpad, written once per run; note its path in the run's first task's notes,
