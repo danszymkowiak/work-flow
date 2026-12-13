@@ -31,6 +31,7 @@ def build_context() -> cli.Context:
         plugin_root=PLUGIN_ROOT,
         read_stdin=sys.stdin.read,
         history=git.GitHistory(process.find_git()),
+        branch_reader=git.GitBranch(process.find_git()),
         check_runner=process.ProcessRunner(process.find_bash()),
     )
 

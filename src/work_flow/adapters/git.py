@@ -4,15 +4,14 @@ import subprocess
 from pathlib import Path
 
 from work_flow.application.guard_tests import Diffs
+from work_flow.domain.decision_check import PYPROJECT, Branch
 from work_flow.domain.test_guard import PATHSPECS
 
 _DIFF = ("-w", "-U0", "-M", "--no-color", "--no-ext-diff", "--no-textconv")
 _REPORTED = Path("work-flow") / "reported"
 
 
-class GitHistory:
-    """Reads unpushed changes with git; keeps reported findings in ``.git/work-flow``."""
-
+class _Git:
     def __init__(self, git: str | None) -> None:
         """Run ``git`` (a full path, or ``None`` when git was not found)."""
         self._git = git
@@ -31,6 +30,31 @@ class GitHistory:
         except OSError:
             return None
         return result.stdout if result.returncode == 0 else None
+
+
+class GitBranch(_Git):
+    """Reads what a branch changed since it left its base."""
+
+    def branch(self, root: str, base: str) -> Branch | None:
+        """Return the branch's changes since its merge base with ``base``, or ``None``."""
+        fork = self._run(root, "merge-base", base, "HEAD")
+        if fork is None:
+            return None
+        fork = fork.strip()
+        paths = self._run(root, "diff", "--name-only", "--no-renames", "-z", fork, "HEAD")
+        messages = self._run(root, "log", "--format=%B", f"{fork}..HEAD")
+        if paths is None or messages is None:
+            return None
+        return Branch(
+            pyproject_before=self._run(root, "show", f"{fork}:{PYPROJECT}"),
+            pyproject_after=self._run(root, "show", f"HEAD:{PYPROJECT}"),
+            paths=tuple(p for p in paths.split("\0") if p),
+            messages=messages,
+        )
+
+
+class GitHistory(_Git):
+    """Reads unpushed changes with git; keeps reported findings in ``.git/work-flow``."""
 
     def diffs(self, project_dir: str, base: str) -> Diffs | None:
         """Return the unpushed commits' and the working tree's changes to test files."""

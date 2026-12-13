@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from work_flow.adapters.git import GitHistory
+from work_flow.adapters.git import GitBranch, GitHistory
 from work_flow.adapters.process import find_git
 from work_flow.application.guard_tests import guard_push, guard_stop
 from work_flow.domain.test_guard import Kind, review
@@ -111,3 +111,23 @@ def test_no_repository_or_git_allows_with_a_warning(tmp_path: Path) -> None:
     )
     assert GitHistory(None).diffs(str(tmp_path), "main") is None
     assert GitHistory(str(tmp_path / "no-git")).reported(str(tmp_path)) == frozenset()
+
+
+def test_branch_reads_paths_pyproject_and_messages_since_the_merge_base(repo: Path) -> None:
+    (repo / "pyproject.toml").write_text('[project]\ndependencies = ["httpx"]\n')
+    (repo / "docs").mkdir()
+    (repo / "docs" / "a b.md").write_text("x\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "Add httpx (ADR 0007)")
+
+    branch = GitBranch(find_git()).branch(str(repo), "main")
+
+    assert branch is not None
+    assert branch.pyproject_before is None
+    assert branch.pyproject_after == '[project]\ndependencies = ["httpx"]\n'
+    assert sorted(branch.paths) == ["docs/a b.md", "pyproject.toml"]
+    assert "ADR 0007" in branch.messages
+
+
+def test_branch_without_the_base_is_none(repo: Path) -> None:
+    assert GitBranch(find_git()).branch(str(repo), "origin/nope") is None

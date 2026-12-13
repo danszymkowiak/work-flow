@@ -125,3 +125,73 @@ def test_backlog_lint_without_work_flow_exits_2(sample: Path) -> None:
 
     assert result.returncode == 2
     assert "WORK_FLOW_LIB" in result.stderr
+
+
+def bitbucket_script() -> list[str]:
+    document = yaml.safe_load((TEMPLATES / "bitbucket-pipelines-snippet.yml").read_text())
+    [step] = document["pipelines"]["pull-requests"]["**"]
+    script: list[str] = step["step"]["script"]
+    return script
+
+
+def test_bitbucket_snippet_runs_diff_cover_size_warning_and_decision_check() -> None:
+    script = "\n".join(bitbucket_script())
+
+    assert "diff-cover coverage.xml" in script
+    assert "--cov-branch" in script
+    assert "scripts/decision_check.py" in script
+
+
+def test_bitbucket_pr_size_warning_defaults_to_400_and_never_fails(tmp_path: Path) -> None:
+    [size] = [line for line in bitbucket_script() if "PR_SIZE_WARN_LINES" in line]
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(repo)]
+    subprocess.run([*git, "init", "-q", "-b", "main"], check=True)  # noqa: S603
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "base"], check=True)  # noqa: S603
+    (repo / "a.txt").write_text("x\n" * 401)
+    subprocess.run([*git, "add", "-A"], check=True)  # noqa: S603
+    subprocess.run([*git, "commit", "-q", "-m", "big"], check=True)  # noqa: S603
+    bash = shutil.which("bash")
+    assert bash is not None
+
+    def run(env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(  # noqa: S603 - fixed command in a test
+            [bash, "-c", f"BASE=HEAD~1; {size}"],
+            capture_output=True,
+            text=True,
+            cwd=repo,
+            env={**os.environ, **env},
+            check=False,
+        )
+
+    warned = run({})
+    assert warned.returncode == 0
+    assert "changes 401 lines (over 400)" in warned.stdout
+    assert run({"PR_SIZE_WARN_LINES": "500"}).stdout == ""
+
+
+def test_decision_check_template_flags_a_new_dependency(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    (repo / "scripts").mkdir(parents=True)
+    shutil.copy(TEMPLATES / "scripts" / "decision_check.py", repo / "scripts")
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(repo)]
+    subprocess.run([*git, "init", "-q", "-b", "main"], check=True)  # noqa: S603
+    subprocess.run([*git, "add", "-A"], check=True)  # noqa: S603
+    subprocess.run([*git, "commit", "-q", "-m", "base"], check=True)  # noqa: S603
+    subprocess.run([*git, "switch", "-q", "-c", "work"], check=True)  # noqa: S603
+    (repo / "pyproject.toml").write_text('[project]\ndependencies = ["httpx"]\n')
+    subprocess.run([*git, "add", "-A"], check=True)  # noqa: S603
+    subprocess.run([*git, "commit", "-q", "-m", "Add httpx"], check=True)  # noqa: S603
+    script = repo / "scripts" / "decision_check.py"
+
+    result = subprocess.run(  # noqa: S603 - fixed command in a test
+        [sys.executable, "-I", "-S", str(script), "--base", "main"],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "WORK_FLOW_LIB": str(LIB)},
+        check=False,
+    )
+
+    assert result.returncode == 1
+    assert "pyproject.toml (dependencies or import contracts) changed" in result.stderr

@@ -1,10 +1,12 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from tests.fakes import FakeFilesystem
 from work_flow.application.guard_tests import Diffs
+from work_flow.domain.decision_check import Branch
 from work_flow.domain.stop_check import CheckRun
 from work_flow.entrypoints import cli
 
@@ -29,6 +31,14 @@ class FakeHistory:
 
     def record(self, project_dir: str, keys: frozenset[str]) -> None:
         self.keys |= keys
+
+
+class FixedBranch:
+    def __init__(self, branch: Branch | None) -> None:
+        self.result = branch
+
+    def branch(self, root: str, base: str) -> Branch | None:
+        return self.result
 
 
 class NoScripts:
@@ -58,6 +68,7 @@ def make_context(
         plugin_root=Path("plugin"),
         read_stdin=lambda: stdin,
         history=history or FakeHistory(),
+        branch_reader=FixedBranch(None),
         check_runner=NoScripts(),
     )
 
@@ -228,3 +239,23 @@ def test_backlog_lint_passes_a_clean_backlog() -> None:
     fs = FakeFilesystem({"repo": {}})
 
     assert cli.run(["backlog-lint", "--root", "repo"], "1", make_context({}, filesystem=fs)) == 0
+
+
+def test_decision_check_fails_without_a_reference(capsys: pytest.CaptureFixture[str]) -> None:
+    branch = Branch(None, None, ("requirements.txt",), "bump")
+    context = replace(make_context({}), branch_reader=FixedBranch(branch))
+
+    assert cli.run(["decision-check", "--base", "origin/main"], "1", context) == 1
+    assert "requirements.txt changed without a decision reference" in capsys.readouterr().err
+
+
+def test_decision_check_passes_a_clean_branch() -> None:
+    branch = Branch(None, None, ("src/a.py",), "x")
+    context = replace(make_context({}), branch_reader=FixedBranch(branch))
+
+    assert cli.run(["decision-check", "--base", "origin/main"], "1", context) == 0
+
+
+def test_decision_check_without_a_base_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.run(["decision-check", "--base", "nope"], "1", make_context({})) == 2
+    assert "cannot compare . with nope" in capsys.readouterr().err

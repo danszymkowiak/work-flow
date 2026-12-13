@@ -7,6 +7,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from work_flow.application.check_decisions import BranchReader, check_decisions
 from work_flow.application.check_on_stop import CheckRunner, check_on_stop
 from work_flow.application.denylist_check import TextReader, check_files
 from work_flow.application.guard_tests import History, guard_push, guard_stop
@@ -39,6 +40,7 @@ class Context:
     plugin_root: Path
     read_stdin: Callable[[], str]
     history: History
+    branch_reader: BranchReader
     check_runner: CheckRunner
 
 
@@ -59,6 +61,11 @@ def run(argv: list[str], version: str, context: Context) -> int:
         "backlog-lint", help="fail if a backlog task is In Progress without acceptance criteria"
     )
     backlog.add_argument("--root", default=".", help="repository holding backlog/tasks")
+    decisions = commands.add_parser(
+        "decision-check", help="fail if dependency or contract changes cite no decision"
+    )
+    decisions.add_argument("--base", required=True, help="branch the change will merge into")
+    decisions.add_argument("--root", default=".", help="repository to check")
     hook = commands.add_parser("hook", help="run a Claude Code hook (reads hook JSON on stdin)")
     hook.add_argument("name", choices=["push-guard", "stop-check"])
     args = parser.parse_args(argv)
@@ -66,6 +73,8 @@ def run(argv: list[str], version: str, context: Context) -> int:
         return _push_guard(context) if args.name == "push-guard" else _stop_check(context)
     if args.command == "backlog-lint":
         return _backlog_lint(args.root, context)
+    if args.command == "decision-check":
+        return _decision_check(args.root, args.base, context)
     if args.command == "denylist-check":
         return _denylist_check(args.files, context)
     if args.command == "sync":
@@ -85,6 +94,16 @@ def _denylist_check(files: list[str], context: Context) -> int:
 
 def _backlog_lint(root: str, context: Context) -> int:
     problems = lint_backlog(root, context.filesystem)
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    return 1 if problems else 0
+
+
+def _decision_check(root: str, base: str, context: Context) -> int:
+    problems = check_decisions(root, base, context.branch_reader)
+    if problems is None:
+        print(f"decision check: cannot compare {root} with {base}", file=sys.stderr)
+        return EXIT_INVALID
     for problem in problems:
         print(problem, file=sys.stderr)
     return 1 if problems else 0
