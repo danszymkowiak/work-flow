@@ -280,3 +280,68 @@ def test_stop_check_compares_against_the_base_branch_from_the_environment() -> N
     cli.run(["hook", "stop-check"], "1", make_context({}, env=env, history=history))
 
     assert history.bases == ["origin/dev"]
+
+
+def test_session_start_without_project_dir_is_silent(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.run(["hook", "session-start"], "1", make_context({})) == 0
+    assert capsys.readouterr() == ("", "")
+
+
+def test_session_start_warns_the_user_and_the_session(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
+    project = tmp_path.resolve().as_posix()
+    files = {f"{project}/.claude/work-flow/lib/STAMP": "old\n"}
+    filesystem = FakeFilesystem({"plugin/lib": {"work_flow/__init__.py": b""}})
+    context = make_context(files, env={"CLAUDE_PROJECT_DIR": str(tmp_path)}, filesystem=filesystem)
+
+    assert cli.run(["hook", "session-start"], "1", context) == 0
+
+    output = json.loads(capsys.readouterr().out)
+    assert "scaffold.py runtime" in output["systemMessage"]
+    assert output["hookSpecificOutput"] == {
+        "hookEventName": "SessionStart",
+        "additionalContext": output["systemMessage"],
+    }
+
+
+def check_failure(context: cli.Context, capsys: pytest.CaptureFixture[str]) -> str:
+    assert cli.run(["hook", "session-start"], "1", context) == 0
+    captured = capsys.readouterr()
+    output = json.loads(captured.out)
+    assert "hookSpecificOutput" not in output
+    message: str = output["systemMessage"]
+    assert message.startswith("work-flow: runtime not checked")
+    return message
+
+
+def test_session_start_with_an_unreadable_stamp_tells_the_user(capsys: pytest.CaptureFixture[str]) -> None:
+    def unreadable(path: Path) -> str | None:
+        raise UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte")
+
+    context = replace(make_context({}, env={"CLAUDE_PROJECT_DIR": "/p"}), read_optional=unreadable)
+
+    assert "invalid start byte" in check_failure(context, capsys)
+
+
+def test_session_start_with_an_unreadable_plugin_runtime_tells_the_user(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    project = tmp_path.resolve().as_posix()
+    files = {f"{project}/.claude/work-flow/lib/STAMP": "old\n"}
+
+    class Unreadable(FakeFilesystem):
+        def read_tree(self, root: str, under: str) -> dict[str, bytes]:
+            raise PermissionError(f"denied: {root}")
+
+    context = make_context(files, env={"CLAUDE_PROJECT_DIR": str(tmp_path)}, filesystem=Unreadable({}))
+
+    assert "denied: plugin/lib" in check_failure(context, capsys)
+
+
+def test_session_start_with_no_plugin_runtime_tells_the_user(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    project = tmp_path.resolve().as_posix()
+    files = {f"{project}/.claude/work-flow/lib/STAMP": "old\n"}
+    context = make_context(files, env={"CLAUDE_PROJECT_DIR": str(tmp_path)})
+
+    assert "no runtime at plugin/lib/work_flow" in check_failure(context, capsys)

@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from tests.integration.frontmatter import frontmatter
+from work_flow.domain.runtime_stamp import stamp_warning
 from work_flow.domain.test_guard import REASONS_PATH
 
 pytestmark = pytest.mark.integration
@@ -249,6 +250,20 @@ def says_sandbox_off(step: str, *commands: str) -> bool:
         if "sandbox off" not in sentence or re.search(r"\b(not|never|no need)\b", sentence):
             return False
     return True
+
+
+def test_setup_names_the_runtime_warning_and_that_the_refresh_rewrites_the_stamp() -> None:
+    text = (SKILLS / "setup" / "SKILL.md").read_text(encoding="utf-8")
+    current = " ".join(setup_section(text, "Keeping the runtime current").split())
+
+    words = "differs from the installed plugin's runtime"
+    assert words in str(stamp_warning("old", "new", "refresh"))
+    assert words in current
+    assert "session start" in current
+    assert "edited by hand" in current
+    assert "`uv run --python <version> --no-project <skill dir>/scaffold.py runtime .`" in current
+    assert "rewrites `.claude/work-flow/lib/STAMP`" in current
+    assert "scaffold.py files" not in current
 
 
 def test_setup_runs_scaffold_with_uv_not_the_system_python() -> None:

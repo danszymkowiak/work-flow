@@ -4,11 +4,13 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from work_flow.domain.runtime_stamp import STAMP_PATH
 from work_flow.domain.test_guard import REASONS_PATH, Finding, Kind
 
 pytestmark = pytest.mark.integration
@@ -144,3 +146,71 @@ def test_stop_hook_waits_longer_than_the_check_timeout() -> None:
     hook = only_hook("Stop")
     assert isinstance(hook["timeout"], int)
     assert hook["timeout"] > 120  # the WORK_FLOW_STOP_TIMEOUT default in domain/stop_check.py
+
+
+def scaffold(plugin: Path, project: Path) -> Path:
+    """Set up ``project`` with ``plugin``'s setup skill, vendoring that plugin's runtime."""
+    args = ["--project", "p", "--description", "P.", "--author", "A", "--email", "a@x.invalid", "--ci", "none"]
+    subprocess.run(  # noqa: S603 - fixed command in a test
+        [sys.executable, str(plugin / "skills" / "setup" / "scaffold.py"), "files", str(project), *args],
+        check=True,
+        capture_output=True,
+    )
+    return project
+
+
+def session_start(project: Path) -> subprocess.CompletedProcess[str]:
+    return run_hook(only_hook("SessionStart"), {"hook_event_name": "SessionStart", "source": "startup"}, project)
+
+
+def test_session_start_warns_when_the_project_vendored_a_different_runtime(tmp_path: Path) -> None:
+    older = tmp_path / "older-plugin"
+    shutil.copytree(PLUGIN, older, ignore=shutil.ignore_patterns("__pycache__"))
+    with (older / "lib" / "work_flow" / "__init__.py").open("a") as file:
+        file.write("# an older release\n")
+    project = scaffold(older, tmp_path / "project")
+
+    result = session_start(project)
+
+    assert result.returncode == 0
+    output = json.loads(result.stdout)
+    assert older.as_posix() not in output["systemMessage"]  # the refresh runs the installed plugin
+    assert f"{PLUGIN.as_posix()}/skills/setup/scaffold.py runtime" in output["systemMessage"]
+    context = output["hookSpecificOutput"]
+    assert context["hookEventName"] == "SessionStart"
+    assert context["additionalContext"] == output["systemMessage"]
+
+
+def test_session_start_warns_when_the_projects_copy_was_edited_and_is_silent_after_the_refresh(
+    tmp_path: Path,
+) -> None:
+    project = scaffold(PLUGIN, tmp_path / "project")
+    with (project / ".claude" / "work-flow" / "lib" / "work_flow" / "wiring.py").open("a") as file:
+        file.write("# edited by hand\n")
+
+    edited = session_start(project)
+    subprocess.run(  # noqa: S603 - the refresh the warning names, with this Python
+        [sys.executable, str(PLUGIN / "skills" / "setup" / "scaffold.py"), "runtime", str(project)],
+        check=True,
+        capture_output=True,
+    )
+    refreshed = session_start(project)
+
+    assert edited.returncode == 0
+    assert "scaffold.py runtime" in json.loads(edited.stdout)["systemMessage"]
+    assert (refreshed.returncode, refreshed.stdout) == (0, "")
+
+
+def test_session_start_is_silent_when_the_project_vendored_this_runtime(tmp_path: Path) -> None:
+    project = scaffold(PLUGIN, tmp_path / "project")
+    assert (project / STAMP_PATH).is_file()
+
+    result = session_start(project)
+
+    assert (result.returncode, result.stdout) == (0, "")
+
+
+def test_session_start_is_silent_in_a_project_that_vendors_nothing(repo: Path) -> None:
+    result = session_start(repo)
+
+    assert (result.returncode, result.stdout, result.stderr) == (0, "", "")

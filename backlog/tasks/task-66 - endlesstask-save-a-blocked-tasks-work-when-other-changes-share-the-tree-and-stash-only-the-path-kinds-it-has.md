@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-13 17:00'
+updated_date: '2026-12-13 18:24'
 labels: []
 milestone: m-6
 dependencies:
@@ -24,6 +25,7 @@ Left standing after TASK-61's second review. (1) When `git status --short` shows
 - [ ] #1 tests/integration/test_skills.py: with an unrelated tracked change in the tree, blocked step 3 still takes the task's own work out of the tree without touching the other change (a test runs the steps from SKILL.md in a temp SHA-256 repo and checks both), or the skill stops the run and the Report names it
 - [ ] #2 Same file: step 3 says to leave out the restore or rm part whose path list is empty; chain-running tests pass for a task with only new files and for one with only tracked edits
 - [ ] #3 Same file: step 3 says that when `wip TASK-<n>` is already in `git stash list`, only the cleanup is rerun, not the store
+- [ ] #4 tests/integration/test_skills.py: the endlesstask hook table lists the `session-start` hook (TASK-65) and what it does in a run
 <!-- AC:END -->
 
 ## Definition of Done

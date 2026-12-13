@@ -12,6 +12,7 @@ from work_flow.domain.sync import Kind, SyncError
 from work_flow.domain.test_guard import is_push
 from work_flow.workflows.check_decisions import BranchReader, check_decisions
 from work_flow.workflows.check_on_stop import CheckRunner, check_on_stop
+from work_flow.workflows.check_runtime import RuntimeCheckError, check_runtime
 from work_flow.workflows.denylist_check import TextReader, check_files
 from work_flow.workflows.guard_tests import History, guard_push, guard_stop
 from work_flow.workflows.lint_backlog import lint_backlog
@@ -63,10 +64,11 @@ def run(argv: list[str], version: str, context: Context) -> int:
     decisions.add_argument("--base", required=True, help="branch the change will merge into")
     decisions.add_argument("--root", default=".", help="repository to check")
     hook = commands.add_parser("hook", help="run a Claude Code hook (reads hook JSON on stdin)")
-    hook.add_argument("name", choices=["push-guard", "stop-check"])
+    hook.add_argument("name", choices=["push-guard", "stop-check", "session-start"])
     args = parser.parse_args(argv)
     if args.command == "hook":
-        return _push_guard(context) if args.name == "push-guard" else _stop_check(context)
+        hooks = {"push-guard": _push_guard, "stop-check": _stop_check, "session-start": _session_start}
+        return hooks[args.name](context)
     if args.command == "backlog-lint":
         return _backlog_lint(args.root, context)
     if args.command == "decision-check":
@@ -176,3 +178,30 @@ def _stop_check(context: Context) -> int:
     if verdict.notice:
         print(json.dumps({"systemMessage": verdict.notice}))
     return 0 if verdict.allow else EXIT_BLOCK
+
+
+def _session_start(context: Context) -> int:
+    """Tell the user and the session when the project's vendored runtime is out of date; never block.
+
+    SessionStart shows stderr only in debug output, so a failed check is a ``systemMessage`` too.
+    """
+    project_dir = context.env.get(PROJECT_DIR_ENV)
+    if not project_dir:
+        return 0
+    try:
+        warning = check_runtime(
+            str(Path(project_dir).resolve()),
+            str(context.plugin_root),
+            context.filesystem.read_tree,
+            lambda path: context.read_optional(Path(path)),
+        )
+    except (OSError, ValueError, RuntimeCheckError) as error:
+        print(json.dumps({"systemMessage": f"work-flow: runtime not checked ({error})"}))
+        return 0
+    if warning:
+        output = {
+            "systemMessage": warning,
+            "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": warning},
+        }
+        print(json.dumps(output))
+    return 0

@@ -5,12 +5,16 @@ Usage:
                           [--author NAME] [--email ADDRESS] [--python 3.14]
                           [--ci github|bitbucket|none] [--no-license] [--marketplace URL]
   python scaffold.py backlog-dod DEST
+  python scaffold.py runtime DEST
 
 ``files`` copies ``templates/`` and the chosen ``ci/<host>/`` into DEST, filling in the
-placeholders, and copies the work-flow runtime into ``.claude/work-flow/lib``. Existing files
-are never overwritten; they are listed as skipped. A path Claude Code's sandbox covers with a
-placeholder (a character device, expected to be /dev/null) is listed as blocked, to be
-written outside the sandbox.
+placeholders, and copies the work-flow runtime into ``.claude/work-flow/lib`` with its stamp
+(``STAMP``, rewritten whenever the runtime is copied), which the plugin's session-start hook
+compares with its own runtime. Other existing files are never overwritten; they are listed as
+skipped. A path Claude Code's sandbox covers with a placeholder (a character device, expected
+to be /dev/null) is listed as blocked, to be written outside the sandbox.
+``runtime`` replaces DEST's ``.claude/work-flow/lib/work_flow`` with the plugin's runtime and
+rewrites its stamp, and changes nothing else: the refresh after a plugin update.
 ``backlog-dod`` adds the Definition of Done
 to ``backlog/config.yml`` after ``backlog init``. Needs only the standard library (Python 3.13+).
 """
@@ -28,7 +32,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 TEMPLATES = HERE / "templates"
 CI = HERE / "ci"
-RUNTIME = HERE.parent.parent / "lib" / "work_flow"
+# <plugin>/skills/setup in a plugin install; <repo>/.claude/skills/setup in a plain copy
+# (`work-flow sync`), whose runtime is in <repo>/.claude/work-flow/lib.
+_LIB = HERE.parent.parent / "lib"
+RUNTIME = (_LIB if _LIB.is_dir() else HERE.parent.parent / "work-flow" / "lib") / "work_flow"
+RUNTIME_DIR = Path(".claude", "work-flow", "lib")
 # Stored under other names so git and tools do not apply them to the skill's own folder.
 RENAMES = {
     "gitignore": ".gitignore",
@@ -135,13 +143,40 @@ def _files(args: argparse.Namespace) -> int:
             target.write_bytes(text.encode("utf-8"))  # LF on every platform
             shutil.copymode(source, target)
         written.append(relative)
-    runtime = args.dest / ".claude" / "work-flow" / "lib" / "work_flow"
+    runtime = args.dest / RUNTIME_DIR / "work_flow"
     if runtime.exists():
         skipped.append(runtime.relative_to(args.dest))
     else:
-        shutil.copytree(RUNTIME, runtime, ignore=shutil.ignore_patterns("__pycache__"))
-        written.append(runtime.relative_to(args.dest))
+        written += [path.relative_to(args.dest) for path in _copy_runtime(args.dest)]
     _report(args.dest, written, skipped, blocked)
+    return 0
+
+
+def _copy_runtime(dest: Path) -> tuple[Path, Path]:
+    """Copy the plugin's runtime into ``dest`` and write its stamp; return both paths."""
+    sys.path.insert(0, str(RUNTIME.parent))  # one definition of the stamp, shared with the hook
+    from work_flow.domain.runtime_stamp import STAMP_PATH, runtime_stamp  # noqa: PLC0415
+    from work_flow.io.filesystem import LocalFilesystem  # noqa: PLC0415
+
+    lib = dest / RUNTIME_DIR
+    shutil.copytree(RUNTIME, lib / "work_flow", ignore=shutil.ignore_patterns("__pycache__"))
+    stamp = runtime_stamp(LocalFilesystem().read_tree(str(lib), "work_flow"))
+    (dest / STAMP_PATH).write_bytes(f"{stamp}\n".encode())
+    return lib / "work_flow", dest / STAMP_PATH
+
+
+def _runtime(dest: Path) -> int:
+    lib = dest / RUNTIME_DIR
+    if not lib.is_dir():
+        print(f"error: {lib} not found; run scaffold.py files first")
+        return 1
+    if (lib / "work_flow").resolve() == RUNTIME.resolve():
+        print(f"{lib} is already the runtime this script runs from; left unchanged")
+        return 0
+    if (lib / "work_flow").exists():
+        shutil.rmtree(lib / "work_flow")
+    for path in _copy_runtime(dest):
+        print(f"wrote {path.relative_to(dest).as_posix()}")
     return 0
 
 
@@ -183,9 +218,13 @@ def main(argv: list[str]) -> int:
     files.add_argument("--marketplace", help="git URL of the work-flow marketplace")
     dod = commands.add_parser("backlog-dod", help="add the Definition of Done to backlog")
     dod.add_argument("dest", type=Path)
+    refresh = commands.add_parser("runtime", help="replace DEST's vendored runtime and stamp")
+    refresh.add_argument("dest", type=Path)
     args = parser.parse_args(argv)
     if args.command == "backlog-dod":
         return _backlog_dod(args.dest)
+    if args.command == "runtime":
+        return _runtime(args.dest)
     args.author = args.author or _output("git", "config", "user.name")
     args.email = args.email or _output("git", "config", "user.email")
     return _files(args)

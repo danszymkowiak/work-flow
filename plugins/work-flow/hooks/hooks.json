@@ -1,6 +1,18 @@
 {
-  "description": "work-flow guardrails: the stop check runs scripts/check.sh --fast and the test guard before a session finishes; the push guard asks the user before a push that weakens existing tests",
+  "description": "work-flow guardrails: the stop check runs scripts/check.sh --fast and the test guard before a session finishes; the push guard asks the user before a push that weakens existing tests; at session start, a warning when the project's vendored runtime differs from the plugin's",
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/work-flow\" hook session-start",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash|PowerShell",

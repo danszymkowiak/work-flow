@@ -115,8 +115,16 @@ Get these from the user if they have not given them:
    numbers; the starter ADRs that do not apply are left out.
 
 ## Keeping the runtime current
-`.claude/work-flow/lib` is a copy of the plugin's runtime. After a plugin update, replace it
-with the plugin's `lib/work_flow` (delete the folder, rerun `scaffold.py files`) and commit.
+`.claude/work-flow/lib` is a copy of the plugin's runtime, with `STAMP` beside it: a hash of the
+copy that marks the project as one that vendors the runtime. At session start the plugin hashes
+the copy and, when it differs from its own runtime (after a plugin update, or when the copy was
+edited by hand), warns that the project's `.claude/work-flow/lib` differs from the installed
+plugin's runtime, naming the refresh command with the plugin's path. The refresh is
+`uv run --python <version> --no-project <skill dir>/scaffold.py runtime .`: it replaces
+`.claude/work-flow/lib/work_flow` with the plugin's runtime and rewrites
+`.claude/work-flow/lib/STAMP`, and changes nothing else. Commit both. A project set up before
+the stamp existed has none and gets no warning until its first refresh. In a plain copy
+(`work-flow sync`) the plugin runs from that same folder, so there is nothing to compare.
 
 ## Rules the setup encodes
 - **Supersede ADRs, never rewrite them** once accepted. Project ADRs start at 0008.

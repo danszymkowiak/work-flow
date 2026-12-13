@@ -10,6 +10,9 @@ from pathlib import Path
 import pytest
 import yaml
 
+from work_flow.domain.runtime_stamp import STAMP_PATH, runtime_stamp
+from work_flow.io.filesystem import LocalFilesystem
+
 pytestmark = pytest.mark.integration
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -184,6 +187,12 @@ def fake_uv(bin_dir: Path, *command: str) -> dict[str, str]:
     not (shutil.which("git") and shutil.which("make") and os.name == "posix"),
     reason="needs git, make and a POSIX shell",
 )
+def test_scaffold_stamps_the_runtime_with_the_hash_of_the_plugins_lib(scaffolded: Path) -> None:
+    plugin_runtime = LocalFilesystem().read_tree(str(ROOT / "plugins" / "work-flow" / "lib"), "work_flow")
+
+    assert (scaffolded / STAMP_PATH).read_text(encoding="utf-8") == runtime_stamp(plugin_runtime) + "\n"
+
+
 def test_a_fresh_clone_of_a_scaffolded_project_passes_backlog_lint(scaffolded: Path, tmp_path: Path) -> None:
     clone = tmp_path / "clone"
     git(scaffolded, "add", "-A")
