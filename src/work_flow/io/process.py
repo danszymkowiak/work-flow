@@ -3,20 +3,22 @@
 import os
 import signal
 import subprocess
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Any
 
 from work_flow.domain.stop_check import CheckRun, Outcome
 
 
-def find_bash() -> str:
+def find_bash(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str:
     """Return the bash to run scripts with.
 
     On Windows, plain ``bash`` on PATH is often the WSL stub in System32, which fails when no
-    Linux distribution is installed, so Git for Windows' own bash is preferred.
+    Linux distribution is installed, so Git for Windows' own bash is preferred. ``os_name``
+    and ``environ`` default to this machine's, so the Windows choice can be tested anywhere.
     """
-    if os.name == "nt":
-        path = os.environ.get("PATH", "")
-        git = find_git()
+    if os_name == "nt":
+        git = find_git(os_name, environ)
         if git is not None:
             for root in Path(git).resolve().parents[1:3]:
                 for bash in (root / "bin" / "bash.exe", root / "usr" / "bin" / "bash.exe"):
@@ -24,16 +26,16 @@ def find_bash() -> str:
                         return str(bash)
         # Git through a shim (Scoop), MSYS2 or Cygwin: the first bash on PATH that is not
         # the WSL stub. A bare "bash" would make CreateProcess search System32 first.
-        on_path = find_on_path(path)
+        on_path = find_on_path(environ.get("PATH", ""))
         if on_path is not None:
             return on_path
     return "bash"
 
 
-def find_git() -> str | None:
+def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str | None:
     """Return git to run: on Windows its full path from PATH (never the checked repository)."""
-    if os.name == "nt":
-        return find_on_path(os.environ.get("PATH", ""), "git.exe")
+    if os_name == "nt":
+        return find_on_path(environ.get("PATH", ""), "git.exe")
     return "git"
 
 
@@ -83,21 +85,26 @@ class ProcessRunner:
             try:
                 output, _ = process.communicate(timeout=timeout)
             except subprocess.TimeoutExpired:
-                _kill_tree(process.pid)
+                kill_tree(process.pid)
                 process.communicate()
                 return CheckRun(Outcome.TIMED_OUT, "")
         outcome = Outcome.PASSED if process.returncode == 0 else Outcome.FAILED
         return CheckRun(outcome, output)
 
 
-def _kill_tree(pid: int) -> None:
+def kill_tree(
+    pid: int,
+    os_name: str = os.name,
+    environ: Mapping[str, str] = os.environ,
+    run: Callable[..., Any] = subprocess.run,
+) -> None:
     """Kill a process and its children: its process group on POSIX, ``taskkill /T`` on Windows."""
-    if hasattr(os, "killpg"):
+    if os_name != "nt":
         os.killpg(pid, signal.SIGKILL)
     else:
-        system = os.environ.get("SYSTEMROOT") or r"C:\Windows"
+        system = environ.get("SYSTEMROOT") or r"C:\Windows"
         taskkill = str(Path(system) / "System32" / "taskkill.exe")
-        subprocess.run(  # noqa: S603 - fixed command, pid from our own child
+        run(  # fixed command, pid from our own child
             [taskkill, "/F", "/T", "/PID", str(pid)],
             capture_output=True,
             check=False,

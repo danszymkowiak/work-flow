@@ -72,6 +72,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "071a2d14f6c3": {
+      "change": "- def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str | None:\n+ def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str & None:",
+      "module": "src/work_flow/io/process.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "07a2346da2d3": {
       "change": "- files: list[tuple[str | None, str | None, list[str]]] = []\n+ files: list[tuple[str >> None, str | None, list[str]]] = []",
       "module": "src/work_flow/domain/test_guard.py",
@@ -312,6 +318,12 @@
       "operator": "core/NumberReplacer",
       "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
     },
+    "197d106ea655": {
+      "change": "- def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str | None:\n+ def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str / None:",
+      "module": "src/work_flow/io/process.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "1b1db4b60399": {
       "change": "- def find_git() -> str | None:\n+ def find_git() -> str * None:",
       "module": "src/work_flow/io/process.py",
@@ -336,6 +348,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "1c6f86394691": {
+      "change": "- def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str | None:\n+ def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str // None:",
+      "module": "src/work_flow/io/process.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "1c9c6cac7f23": {
       "change": "- def _problem(path: str, text: str) -> str | None:\n+ def _problem(path: str, text: str) -> str & None:",
       "module": "src/work_flow/domain/backlog_lint.py",
@@ -353,6 +371,12 @@
       "module": "src/work_flow/domain/stop_check.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "1d44e0984a21": {
+      "change": "- if os_name != \"nt\":\n+ if os_name > \"nt\":",
+      "module": "src/work_flow/io/process.py",
+      "operator": "core/ReplaceComparisonOperator_NotEq_Gt",
+      "reason": "equivalent: os.name is only 'posix' or 'nt' on supported CPython, and 'posix' > 'nt', so > behaves as !="
     },
     "1e2758b403c6": {
       "change": "- if parent.name == \"lib\":  # <plugin>/lib/work_flow, the copy shipped in the plugin\n+ if parent.name is \"lib\":  # <plugin>/lib/work_flow, the copy shipped in the plugin",
@@ -713,6 +737,12 @@
       "module": "src/work_flow/entrypoints/cli.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "3aab0f7bf2a9": {
+      "change": "- if os_name != \"nt\":\n+ if os_name is not \"nt\":",
+      "module": "src/work_flow/io/process.py",
+      "operator": "core/ReplaceComparisonOperator_NotEq_IsNot",
+      "reason": "equivalent: os.name comes from the literal 'nt' in os.py, interned like this one, so is not behaves as !="
     },
     "3adaa12191ac": {
       "change": "- def parse_timeout(raw: str | None) -> tuple[int, str | None]:\n+ def parse_timeout(raw: str ** None) -> tuple[int, str | None]:",
@@ -1170,6 +1200,18 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "62a5acaeb180": {
+      "change": "- def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str | None:\n+ def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str << None:",
+      "module": "src/work_flow/io/process.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "62ad2667e150": {
+      "change": "- def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str | None:\n+ def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str >> None:",
+      "module": "src/work_flow/io/process.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "639b39000568": {
       "change": "- def diffs(self, project_dir: str, base: str) -> Diffs | None:\n+ def diffs(self, project_dir: str, base: str) -> Diffs & None:",
       "module": "src/work_flow/io/git.py",
@@ -1458,11 +1500,23 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "794b49880805": {
+      "change": "- if os_name == \"nt\":\n+ if os_name is \"nt\":",
+      "module": "src/work_flow/io/process.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_Is",
+      "reason": "equivalent: os.name comes from the literal 'nt' in os.py, interned like this one, so is behaves as =="
+    },
     "79910bfee870": {
       "change": "- def stop_verdict(run: CheckRun | None, *, timeout: int) -> Verdict:\n+ def stop_verdict(run: CheckRun | None, /, timeout: int) -> Verdict:",
       "module": "src/work_flow/domain/stop_check.py",
       "operator": "core/ReplaceBinaryOperator_Mul_Div",
       "reason": "keyword-only * to positional-only /: every caller passes the argument by keyword, which both accept"
+    },
+    "79c5ef702c01": {
+      "change": "- def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str | None:\n+ def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str * None:",
+      "module": "src/work_flow/io/process.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "7a255daf982d": {
       "change": "- elif sign == \"-\":\n+ elif sign is \"-\":",
@@ -1834,6 +1888,12 @@
       "change": "- def branch(self, root: str, base: str) -> Branch | None:\n+ def branch(self, root: str, base: str) -> Branch * None:",
       "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "92b0f278bafc": {
+      "change": "- def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str | None:\n+ def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str + None:",
+      "module": "src/work_flow/io/process.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Add",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "93454ee597c0": {
@@ -2208,6 +2268,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "b3c5dc12713c": {
+      "change": "- def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str | None:\n+ def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str % None:",
+      "module": "src/work_flow/io/process.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "b475fcc42914": {
       "change": "- def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str | None]:\n+ def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str >> None]:",
       "module": "src/work_flow/workflows/guard_tests.py",
@@ -2357,6 +2423,12 @@
       "module": "src/work_flow/domain/backlog_lint.py",
       "operator": "core/NumberReplacer",
       "reason": "group(0) adds only the --- or AC marker lines, which the field and checkbox patterns never match"
+    },
+    "c087504ec3a6": {
+      "change": "- def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str | None:\n+ def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str ^ None:",
+      "module": "src/work_flow/io/process.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "c0d13eb4ea65": {
       "change": "- def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str | None]:\n+ def guard_push(project_dir: str, base: str, history: History) -> tuple[str << None, str | None]:",
@@ -2554,6 +2626,12 @@
       "change": "- def _review(project_dir: str, base: str, history: History) -> tuple[Review | None, str | None]:\n+ def _review(project_dir: str, base: str, history: History) -> tuple[Review ^ None, str | None]:",
       "module": "src/work_flow/workflows/guard_tests.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "cf142d4b01d0": {
+      "change": "- def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str | None:\n+ def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str ** None:",
+      "module": "src/work_flow/io/process.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "cf686b3e70e9": {
@@ -3233,6 +3311,12 @@
       "module": "src/work_flow/io/filesystem.py",
       "operator": "core/ReplaceComparisonOperator_IsNot_Is",
       "reason": "killed by the integration tests (tests/integration); the mutants run uses unit tests only"
+    },
+    "fe03f2029ee7": {
+      "change": "- def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str | None:\n+ def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str - None:",
+      "module": "src/work_flow/io/process.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "fe49e6c302b7": {
       "change": "- def _store(self, project_dir: str) -> Path | None:\n+ def _store(self, project_dir: str) -> Path ** None:",
