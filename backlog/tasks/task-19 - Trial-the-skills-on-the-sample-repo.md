@@ -4,7 +4,7 @@ title: Trial the skills on the sample repo
 status: To Do
 assignee: []
 created_date: '2026-12-12 10:34'
-updated_date: '2026-12-12 18:50'
+updated_date: '2026-12-13 06:29'
 labels: []
 milestone: m-3
 dependencies:
@@ -15,6 +15,7 @@ dependencies:
   - TASK-18
   - TASK-31
   - TASK-35
+  - TASK-39
 type: chore
 ordinal: 19000
 ---
@@ -39,3 +40,9 @@ Run each Phase 4 skill once on a fresh copy of examples/sample_repo and record a
 - [ ] #2 claude plugin validate . passes (once the plugin manifests exist)
 - [ ] #3 No firm-specific content (boundary rules in docs/vision.md)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-13 (endlesstask): not started; waits on TASK-39 (whether to run nested headless Claude sessions, which cost usage, and which skills the user runs by hand). Ready to go: examples/fresh_sample.sh makes the copy; the sample's TASK-3 is planted for the backlog lint, and AC 3 still needs a planted untested branch in the sample's src for mutants.
+<!-- SECTION:NOTES:END -->
