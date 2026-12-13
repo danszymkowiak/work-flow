@@ -4,7 +4,7 @@ title: 'Setup skill: cover the sandbox, an old python3 and existing README/.giti
 status: To Do
 assignee: []
 created_date: '2026-12-13 07:19'
-updated_date: '2026-12-13 09:11'
+updated_date: '2026-12-13 09:16'
 labels: []
 milestone: m-6
 dependencies:
@@ -41,4 +41,6 @@ A test-project trial found setup steps that fail in Claude Code's sandbox or on 
 
 <!-- SECTION:NOTES:BEGIN -->
 Absorbed item A4 of the personal-finances feedback (2026-12-13): end-of-file-fixer fails opening the sandbox-protected .mcp.json and .claude/settings.json, so every commit ran unsandboxed.
+
+From TASK-42: during the sandbox trial (#5), confirm the placeholder's form with stat -c %F .mcp.json .claude/settings.json (scaffold.py expects a character device); if it differs, fix _is_sandbox_placeholder.
 <!-- SECTION:NOTES:END -->

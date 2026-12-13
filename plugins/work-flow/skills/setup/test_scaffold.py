@@ -2,6 +2,7 @@
 
 import io
 import json
+import os
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -102,6 +103,27 @@ class ScaffoldTest(unittest.TestCase):
 
         assert self.text("Makefile") == "mine\n"
         assert "skipped (exists): Makefile" in out
+
+    @unittest.skipUnless(os.name == "posix", "the sandbox binds /dev/null, a POSIX device")
+    def test_a_sandbox_placeholder_is_listed_as_blocked_not_skipped(self) -> None:
+        # Claude Code's sandbox binds an empty character device over .mcp.json and
+        # .claude/settings.json; a link to /dev/null stats the same way.
+        (self.dest / ".claude").mkdir(parents=True)
+        (self.dest / ".claude" / "settings.json").symlink_to(os.devnull)
+
+        out = self.run_files()
+
+        assert "blocked by the sandbox: .claude/settings.json" in out
+        assert "skipped (exists): .claude/settings.json" not in out
+
+    def test_a_target_with_real_content_is_still_skipped(self) -> None:
+        (self.dest / ".claude").mkdir(parents=True)
+        (self.dest / ".claude" / "settings.json").write_text("{}\n", encoding="utf-8")
+
+        out = self.run_files()
+
+        assert "skipped (exists): .claude/settings.json" in out
+        assert "blocked by the sandbox" not in out
 
     def test_quotes_in_values_are_refused_before_writing_anything(self) -> None:
         args = ["files", str(self.dest), "--project", "x", "--description", 'A "fast" tool']

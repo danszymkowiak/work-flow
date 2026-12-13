@@ -8,7 +8,10 @@ Usage:
 
 ``files`` copies ``templates/`` and the chosen ``ci/<host>/`` into DEST, filling in the
 placeholders, and copies the work-flow runtime into ``.claude/work-flow/lib``. Existing files
-are never overwritten; they are listed as skipped. ``backlog-dod`` adds the Definition of Done
+are never overwritten; they are listed as skipped. A path Claude Code's sandbox covers with a
+placeholder (a character device, expected to be /dev/null) is listed as blocked, to be
+written outside the sandbox.
+``backlog-dod`` adds the Definition of Done
 to ``backlog/config.yml`` after ``backlog init``. Needs only the standard library (Python 3.13+).
 """
 
@@ -17,6 +20,7 @@ import datetime
 import json
 import re
 import shutil
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -64,6 +68,11 @@ def _sources(ci: str) -> list[tuple[Path, Path]]:
     ]
 
 
+def _is_sandbox_placeholder(path: Path) -> bool:
+    """Claude Code's sandbox binds a character device (expected: /dev/null) over some files."""
+    return stat.S_ISCHR(path.stat().st_mode)
+
+
 def _settings(text: str, marketplace: str | None) -> str:
     settings = json.loads(text)
     if marketplace:
@@ -103,14 +112,14 @@ def _files(args: argparse.Namespace) -> int:
             return "".join(line for line in lines if LICENSE_MARK not in line)
         return text.replace(LICENSE_MARK, "")
 
-    written, skipped = [], []
+    written, skipped, blocked = [], [], []
     for root, source in _sources(args.ci):
         relative = Path(*(RENAMES.get(p, fill(p)) for p in source.relative_to(root).parts))
         if args.no_license and source.name.startswith("LICENSE"):
             continue
         target = args.dest / relative
         if target.exists():
-            skipped.append(relative)
+            (blocked if _is_sandbox_placeholder(target) else skipped).append(relative)
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         if source.name.startswith("LICENSE"):
@@ -128,10 +137,16 @@ def _files(args: argparse.Namespace) -> int:
     else:
         shutil.copytree(RUNTIME, runtime, ignore=shutil.ignore_patterns("__pycache__"))
         written.append(runtime.relative_to(args.dest))
-    print(f"Wrote {len(written)} files to {args.dest}")
+    _report(args.dest, written, skipped, blocked)
+    return 0
+
+
+def _report(dest: Path, written: list[Path], skipped: list[Path], blocked: list[Path]) -> None:
+    print(f"Wrote {len(written)} files to {dest}")
     for path in skipped:
         print(f"  skipped (exists): {path.as_posix()}")
-    return 0
+    for path in blocked:
+        print(f"  blocked by the sandbox: {path.as_posix()} (write it outside the sandbox)")
 
 
 def _backlog_dod(dest: Path) -> int:
