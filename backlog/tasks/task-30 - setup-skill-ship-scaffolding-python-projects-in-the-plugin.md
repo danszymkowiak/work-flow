@@ -4,7 +4,7 @@ title: 'setup skill: ship scaffolding-python-projects in the plugin'
 status: To Do
 assignee: []
 created_date: '2026-12-12 18:39'
-updated_date: '2026-12-12 19:15'
+updated_date: '2026-12-13 06:24'
 labels:
   - feature
 dependencies:
@@ -13,6 +13,7 @@ dependencies:
   - TASK-23
   - TASK-24
   - TASK-37
+  - TASK-39
 ordinal: 30000
 ---
 
@@ -43,4 +44,6 @@ Ship the user's ~/.claude/skills/scaffolding-python-projects (SKILL.md, scaffold
 
 <!-- SECTION:NOTES:BEGIN -->
 Leanings (2026-12-12): skill name 'setup' (invoked as /work-flow:setup). Python version stays a per-project choice (3.14 default; 3.13 where the machine needs it). LICENSE/LICENSE-docs/DCO and the GitHub repo step are optional for work repos. Step 10 (GitHub MCP) gains a Bitbucket path.
+
+2026-12-13 (endlesstask): not started; blocked on TASK-39 (Makefile vs scripts/check.sh as the single check entry, and whether Bitbucket repos get a whole bitbucket-pipelines.yml). Found while reading: the personal skill's templates also hold .claude/settings.json, .claude/commit-critic.md, .pre-commit-config.yaml (to merge with templates/pre-commit-config.yaml, which adds the extended ruff rules and semgrep), .github/ and .python-version. The plugin cannot reach the repo's templates/ once installed, so the single template source has to live in the skill folder.
 <!-- SECTION:NOTES:END -->
