@@ -67,7 +67,9 @@ The run leans on what the work-flow plugin provides instead of prose rules:
    - never AskUserQuestion: a question comes back as a blocked report;
    - list work outside the task instead of doing it;
    - the conditions of **When a task is blocked**, not its numbered steps: if one holds, stop,
-     leave the working tree as it is and return the question in the inbox form.
+     leave the working tree as it is and return the question in the inbox form;
+   - a question must list every committed test the proposed change breaks or changes, so one
+     answer covers them all.
 
    The subagent returns: `STATUS: done | blocked` (the same failure after 3 different
    approaches is blocked too, with a question); the files changed and why; each criterion
@@ -87,11 +89,16 @@ The run leans on what the work-flow plugin provides instead of prose rules:
    the same subagent (`SendMessage` resumes it with its context); without `SendMessage`,
    start a new subagent with the findings and the diff. Fix only trivial ones yourself. A
    blocked reply goes to **When a task is blocked**. After the fixes, rerun the checks and
-   review again, once. Check off each criterion that is met (`--check-ac <n>`).
+   review again, once. Findings still standing after the second review become tasks through
+   `work-flow:write-task` and are listed in the **Report**; never fix them in a third round.
+   Check off each criterion that is met (`--check-ac <n>`).
 6. This session, not the subagent: `--final-summary`, `-s Done`. If the task settled a
    significant decision, write the ADR now (never earlier). Then a local commit in the
-   project's commit style. If the `stop-check` hook blocks, the work is not done: fix it, or
-   block the task. Go to 1.
+   project's commit style, in a Bash call of its own, separate from the backlog edits: a hook
+   that blocks the commit cancels its whole call. Closing first puts the Done status in the
+   commit. Then check with `backlog task view` that each task it closed is Done; close any
+   that is not and commit that too. If a hook blocks the commit, set the task back to
+   `In Progress`: the work is not done. Fix it, or block the task. Go to 1.
 
 Work found along the way that is outside the task (yours, or listed in a subagent's report)
 becomes a new task through `work-flow:write-task`, after reviewing the open tasks: close, or
@@ -115,9 +122,18 @@ Then, in this order:
 2. Comment on the inbox: `backlog task edit <inbox-id> --comment "TASK-<n>: <question>.
    Options: <a>, <b>. I recommend <a> because <reason>."`. On a backlog version without
    `--comment` (not in `backlog task edit --help`), use `--append-notes` with the same text.
-3. Save the unfinished work. Green and complete in itself: commit it. Otherwise
-   `git stash push -u -m "wip TASK-<n>"` (`-u`: untracked files must not leak into the next
-   task).
+   The question must list every committed test the proposed change breaks or changes, so one
+   answer covers them all.
+3. Save the unfinished work. Green and complete in itself: commit it. Otherwise stash it, so
+   it does not leak into the next task. Name only the task's own paths: never every untracked
+   file, never the sandbox placeholder files.
+   - First run `git status --short`. `git stash create` takes every tracked change. If it
+     shows a tracked or staged change outside the task's paths, do not stash: name their
+     paths in the task notes (the **Report** lists them) and go on to step 4.
+   - Otherwise `git add -- <task paths>`, then, in one call (it also works on SHA-256 repos):
+     `h=$(git stash create "wip TASK-<n>") && test -n "$h" && git stash store -m "wip TASK-<n>" "$h" && git restore --staged --worktree -- <tracked task paths> && git rm -q -r -f -- <new task paths>`.
+     The chain cleans the tree only once the stash is stored. If it stops, nothing is lost:
+     check `git stash list` for `wip TASK-<n>` before you try again.
 4. Note on the task what is done, what was tried and where the work is (`--append-notes`).
 5. Make the task wait on the inbox. `--dep` *replaces* the dependencies, so read the
    existing ones first (`backlog task view <id> --json`, `.task.dependencies`) and pass them
@@ -145,7 +161,9 @@ When nothing is ready:
    - the tasks waiting on the inbox, each with its question;
    - the open owner tasks, each with the task waiting on it;
    - the new tasks created;
+   - the review findings left standing, each with its new task;
    - stashes left behind;
+   - the tracked changes left unstashed, each with the blocked task that found them;
    - the debrief's report: the memory files it touched and the deletions it proposes;
    - if Python modules changed, a proposal to run `/work-flow:mutants`;
    - one line on answering: run `/work-flow:inbox`, or comment on the inbox task and mark it

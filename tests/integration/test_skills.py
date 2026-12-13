@@ -1,3 +1,4 @@
+import os
 import re
 import shutil
 import subprocess
@@ -569,14 +570,160 @@ def test_endlesstask_keeps_review_check_off_done_and_commit_with_the_main_sessio
     assert "local commit" in done
 
 
-def test_endlesstask_stashes_untracked_files_and_pops_the_stash_on_resume() -> None:
+STASH_CHAIN = [
+    'h=$(git stash create "wip TASK-<n>")',
+    'test -n "$h"',
+    'git stash store -m "wip TASK-<n>" "$h"',
+    "git restore --staged --worktree -- <tracked task paths>",
+    "git rm -q -r -f -- <new task paths>",
+]
+
+
+def endlesstask_stash_chain() -> str:
+    save = skill_step("endlesstask", "When a task is blocked", 3)
+    found = re.search(r"`(h=\$\(git stash create [^`]*)`", save)
+    assert found is not None
+    return found.group(1)
+
+
+def test_endlesstask_stashes_only_the_task_paths_and_pops_the_stash_on_resume() -> None:
     save = skill_step("endlesstask", "When a task is blocked", 3)
     start = skill_step("endlesstask", "The loop", 3)
+    text = (SKILLS / "endlesstask" / "SKILL.md").read_text(encoding="utf-8")
 
-    assert '`git stash push -u -m "wip TASK-<n>"`' in save
+    assert "stash push" not in text
+    status = save.index("`git status --short`")
+    add = save.index("`git add -- <task paths>`")
+    chain = save.index(endlesstask_stash_chain())
+    assert status < add < chain
+    precondition = save[status:add]
+    assert re.search(r"tracked or staged change outside the task's paths", precondition)
+    assert forbids(precondition, "stash")
+    assert "name their paths in the task notes" in precondition
+    assert endlesstask_stash_chain().split(" && ") == STASH_CHAIN
+    assert "the task's own paths" in save
+    assert forbids(save, "every untracked file")
+    assert forbids(save, "sandbox placeholder")
     assert re.search(
         r"If the notes name a stash[^.]*`git stash pop[^.]*before handing the task over", start
     )
+
+
+def run_stash_chain(repo: Path) -> subprocess.CompletedProcess[str]:
+    chain = (
+        endlesstask_stash_chain()
+        .replace("<n>", "1")
+        .replace("<tracked task paths>", "tracked.txt")
+        .replace("<new task paths>", "newdir")
+    )
+    env = {
+        **os.environ,
+        "GIT_AUTHOR_NAME": "t",
+        "GIT_AUTHOR_EMAIL": "t@t",
+        "GIT_COMMITTER_NAME": "t",
+        "GIT_COMMITTER_EMAIL": "t@t",
+    }
+    return subprocess.run(  # noqa: S603
+        ["bash", "-c", chain],  # noqa: S607
+        cwd=repo,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
+
+
+def git(repo: Path, *args: str) -> str:
+    done = subprocess.run(  # noqa: S603
+        [*GIT, "-C", str(repo), *args], capture_output=True, text=True, check=True
+    )
+    return done.stdout
+
+
+@pytest.fixture
+def sha256_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    # The developer's own git config (signing, hooks) must not decide this.
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git(repo, "init", "-q", "--object-format=sha256")
+    (repo / "tracked.txt").write_text("one\n")
+    git(repo, "add", "tracked.txt")
+    git(repo, "commit", "-q", "-m", "base")
+    (repo / ".placeholder").write_text("")
+    return repo
+
+
+def stash_list(repo: Path) -> str:
+    return git(repo, "stash", "list")
+
+
+def test_endlesstask_stash_chain_saves_the_task_and_leaves_other_files(sha256_repo: Path) -> None:
+    (sha256_repo / "tracked.txt").write_text("one\ntwo\n")
+    (sha256_repo / "newdir").mkdir()
+    (sha256_repo / "newdir" / "new.py").write_text("new\n")
+    git(sha256_repo, "add", "--", "tracked.txt", "newdir")
+
+    assert run_stash_chain(sha256_repo).returncode == 0
+    assert "wip TASK-1" in stash_list(sha256_repo)
+    assert (sha256_repo / "tracked.txt").read_text() == "one\n"
+    assert not (sha256_repo / "newdir").exists()
+    assert (sha256_repo / ".placeholder").exists()
+
+
+def test_endlesstask_stash_chain_keeps_the_work_when_nothing_is_stashed(sha256_repo: Path) -> None:
+    (sha256_repo / "newdir").mkdir()
+    (sha256_repo / "newdir" / "new.py").write_text("new\n")
+
+    done = run_stash_chain(sha256_repo)
+
+    assert (done.returncode, done.stderr) == (1, "")  # the empty-stash guard stopped it
+    assert stash_list(sha256_repo) == ""
+    assert (sha256_repo / "newdir" / "new.py").exists()
+
+
+def test_endlesstask_commits_in_its_own_call_then_checks_each_closed_task() -> None:
+    done = skill_step("endlesstask", "The loop", 6)
+
+    close = done.index("`-s Done`")
+    commit = done.index("a local commit")
+    view = done.index("`backlog task view`")
+    assert close < commit < view
+    assert re.search(r"a local commit[^.]*in a Bash call of its own", done)
+    assert "separate from the backlog edits" in done
+    assert re.search(r"`backlog task view`[^.]*each task it closed is Done", done)
+    blocked = done[view:]
+    assert re.search(r"If a hook blocks the commit, set the task back to `In Progress`", blocked)
+
+
+def test_endlesstask_turns_findings_left_after_the_second_review_into_tasks() -> None:
+    verify = skill_step("endlesstask", "The loop", 5)
+    end = skill_step("endlesstask", "Report", 2)
+
+    assert re.search(
+        r"Findings still standing after the second review become tasks through "
+        r"`work-flow:write-task`[^.]*listed in the \*\*Report\*\*",
+        verify,
+    )
+    assert forbids(verify, "fix them in a third round")
+    assert "the review findings left standing, each with its new task;" in end
+    assert "the tracked changes left unstashed, each with the blocked task that found them;" in end
+
+
+def test_endlesstask_question_lists_every_committed_test_the_change_breaks() -> None:
+    _, brief, _ = endlesstask_brief()
+    ask = skill_step("endlesstask", "When a task is blocked", 2)
+
+    for text in (brief, ask):
+        assert re.search(
+            r"list every committed test the proposed change breaks or changes, so one answer "
+            r"covers them all",
+            text,
+        )
 
 
 def inbox_step(number: int) -> str:
