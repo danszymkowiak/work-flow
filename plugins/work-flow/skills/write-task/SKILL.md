@@ -26,7 +26,17 @@ concrete rewrite, for example:
   `FileNotFoundError` naming the path"
 - "is fast" → "`pytest tests/perf/test_import.py` passes: import takes under 200 ms"
 
-Ask once for all the unclear criteria together, then wait for the answer.
+When a criterion keeps a committed test unchanged ("`test_x` passes unchanged"), read that
+test and compare its assertions with the other criteria before creating the task. There is
+no implementation yet, so this check is mostly reading: look for an assertion that the change
+another criterion asks for would break. Work the test's inputs through the new rule by hand,
+or, where it is cheap, make the change in a scratch clone of the repository and run the test
+there. Never try it in the working tree, which may hold uncommitted work. A criterion that
+contradicts the kept test (for example "mask every number" against a test that expects a
+number in the output) cannot be met as written. Do not create the task with it.
+
+Ask once for all the unclear criteria together, and for any contradiction, naming the
+conflicting assertion, then wait for the answer.
 
 ## 3. Check the size
 If the work looks bigger than one session, propose a split instead of one task. Signs:

@@ -1009,3 +1009,34 @@ def test_endlesstask_says_how_to_give_the_test_guard_a_reason() -> None:
 
     assert f"`{REASONS_PATH}`" in row
     assert "`<key> <reason>`" in row
+
+
+def write_task_kept_test_check() -> str:
+    text = (SKILLS / "write-task" / "SKILL.md").read_text(encoding="utf-8")
+    refuse = " ".join(setup_section(text, "2. Refuse criteria that cannot be run").split())
+    found = [s for s in sentences(refuse) if "unchanged" in s]
+    assert found, "step 2 says nothing about a committed test kept unchanged"
+    return refuse
+
+
+def test_write_task_checks_criteria_against_a_committed_test_they_keep_unchanged() -> None:
+    refuse = write_task_kept_test_check()
+    kept = refuse.split("unchanged", 1)[1]
+
+    assert states(refuse, "a criterion keeps a committed test unchanged")
+    assert states(kept, "read that test")
+    assert states(kept, "compare its assertions with the other criteria")
+    assert states(kept, "before creating the task")
+    assert "Do not create the task with it." in kept
+    assert forbids(kept, "in the working tree")
+
+
+def test_write_task_asks_about_a_contradiction_in_its_one_question_naming_the_assertion() -> None:
+    refuse = write_task_kept_test_check()
+    ask = [s for s in sentences(refuse) if s.startswith("Ask once")]
+
+    assert len(ask) == 1, ask
+    assert "unclear criteria" in ask[0]
+    assert "contradiction" in ask[0]
+    assert "naming the conflicting assertion" in ask[0]
+    assert refuse.index("unchanged") < refuse.index(ask[0])
