@@ -53,25 +53,55 @@ Edit it only through `survivors.py`, so the keys stay right.
    to step 6.
 3. **Run cosmic-ray.** Setup installs it as a dev dependency; only if `uv run cosmic-ray --version`
    fails (a project not set up by work-flow), add it: `uv add --dev cosmic-ray`.
-   The unit tests must pass first (`uv run pytest -m "not integration"`). Then, in a temporary
-   folder outside the repository (`mktemp -d`), write `cosmic-ray.toml`:
+   Never run cosmic-ray in the working tree: for the whole run real source files hold
+   mutants, so hooks fail, edits clash, and a commit made mid-run can capture one. Run it at
+   `HEAD` in a detached worktree outside the repository, so commit source and test changes
+   first: uncommitted edits are not checked. Shell variables and the working directory do not
+   carry over between commands, so write the literal folder `mktemp -d` printed wherever
+   `<tmp>` appears below, and start every command meant for the worktree with `cd <tmp>/wt && `.
 
-   ```toml
-   [cosmic-ray]
-   module-path = ["src/pkg/a.py", "src/pkg/b.py"]  # the modules from step 2
-   timeout = 30.0
-   excluded-modules = []
-   test-command = "uv run pytest -x -q -m 'not integration'"
+   - From the repository root: `mktemp -d` (this prints `<tmp>`),
+     `git rev-parse HEAD > <tmp>/commit` (step 6 marks this commit),
+     `git status --porcelain > <tmp>/status-before`, then
+     `git worktree add --detach <tmp>/wt HEAD` with the sandbox off (the sandbox makes
+     `.git/worktrees` read-only).
+   - The worktree holds only committed files. If `pyproject.toml` or `uv.lock` have
+     uncommitted changes (cosmic-ray just added), copy them in:
+     `cp pyproject.toml uv.lock <tmp>/wt/`. Then `cd <tmp>/wt && uv sync`.
+   - The unit tests must pass in the worktree:
+     `cd <tmp>/wt && uv run pytest -m "not integration"`. If they fail, stop: cosmic-ray runs
+     no baseline, so failing tests would count every mutant as killed.
+   - Write `<tmp>/cosmic-ray.toml` (next to the worktree, not in it):
 
-   [cosmic-ray.distributor]
-   name = "local"
-   ```
+     ```toml
+     [cosmic-ray]
+     module-path = ["src/pkg/a.py", "src/pkg/b.py"]  # the modules from step 2
+     timeout = 30.0
+     excluded-modules = []
+     test-command = "uv run pytest -x -q -m 'not integration'"
 
-   and run, from the repository root:
-   `uv run cosmic-ray init <tmp>/cosmic-ray.toml <tmp>/session.sqlite`,
-   `uv run cosmic-ray exec <tmp>/cosmic-ray.toml <tmp>/session.sqlite`,
-   `uv run cosmic-ray dump <tmp>/session.sqlite > <tmp>/dump.jsonl`.
-   cosmic-ray restores each file after its mutant; check `git status` is clean afterwards.
+     [cosmic-ray.distributor]
+     name = "local"
+     ```
+
+   - Run, each as one command:
+     `cd <tmp>/wt && uv run cosmic-ray init <tmp>/cosmic-ray.toml <tmp>/session.sqlite`,
+     `cd <tmp>/wt && uv run cosmic-ray exec <tmp>/cosmic-ray.toml <tmp>/session.sqlite`,
+     `cd <tmp>/wt && uv run cosmic-ray dump <tmp>/session.sqlite > <tmp>/dump.jsonl`.
+   - From the repository root, `git worktree remove --force <tmp>/wt` with the sandbox off
+     (`--force` because the worktree may hold a copied file or a mutant). Keep the rest of
+     `<tmp>`: the next steps read it. Check that `git status --porcelain | diff <tmp>/status-before -`
+     prints nothing and that `git worktree list` no longer shows `<tmp>/wt`.
+
+   **Resuming:** if the run stops part-way, throw the old worktree away (it may hold a
+   mutant): `git worktree remove --force <tmp>/wt`, or `git worktree prune` if its folder is
+   already gone, either with the sandbox off. Then make a fresh worktree at the stored commit,
+   `git worktree add --detach <tmp>/wt $(cat <tmp>/commit)` with the sandbox off, copy, sync
+   and run the unit tests as above, and re-run
+   `cd <tmp>/wt && uv run cosmic-ray exec <tmp>/cosmic-ray.toml <tmp>/session.sqlite` on the
+   same `<tmp>/session.sqlite`: it runs only the mutants without a result yet. Resuming at
+   any other commit is invalid; if `<tmp>/commit` or `<tmp>/session.sqlite` is gone, start
+   this step over. Then dump and remove the worktree as above.
 4. **Report.** `python <skill dir>/survivors.py report <tmp>/dump.jsonl` lists each survivor
    not yet accepted, with its key, place, operator and change. With many survivors, hand
    groups of them (by module) to subagents, each with these triage rules.
@@ -88,8 +118,9 @@ Edit it only through `survivors.py`, so the keys stay right.
      `python <skill dir>/survivors.py accept <key> --reason "<one line>" --dump <tmp>/dump.jsonl`.
    Never accept a survivor just to empty the list. When unsure, it is a gap.
 6. **Move the marker.** `python <skill dir>/survivors.py mark <commit>` with the commit from
-   which step 2 listed modules (`git rev-parse HEAD` before your new tests). Commit
-   `.mutants.json` together with the new tests, in the same change.
+   which step 2 listed modules (`git rev-parse HEAD` before your new tests;
+   step 3 stores it in `<tmp>/commit`). Commit `.mutants.json` together with the new tests,
+   in the same change.
 7. **Summary.** End with: the modules checked, the number of mutants and survivors, then each
    survivor by key and what became of it (the new test, the backlog task, or accepted with
    its reason).

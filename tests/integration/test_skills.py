@@ -240,3 +240,44 @@ def test_mutants_adds_cosmic_ray_only_as_a_fallback() -> None:
     assert "`uv add --dev cosmic-ray`" in first
     assert first.index("fails") < first.index("`uv add --dev cosmic-ray`")
     assert run.count("uv add") == 1
+
+
+def test_mutants_runs_cosmic_ray_in_a_detached_worktree_outside_the_repository() -> None:
+    run = skill_step("mutants", "Steps", 3)
+
+    assert "outside the repository" in run
+    assert "uncommitted edits are not checked" in run
+    assert "literal folder `mktemp -d` printed" in run
+    add = run.index("`git worktree add --detach <tmp>/wt HEAD`")
+    assert run.index("`git rev-parse HEAD > <tmp>/commit`") < add
+    assert run.index("`git status --porcelain > <tmp>/status-before`") < add
+    sync = run.index("`cd <tmp>/wt && uv sync`")
+    gate = run.index('`cd <tmp>/wt && uv run pytest -m "not integration"`')
+    assert "stop" in run[gate:].split(". ", 1)[1].split(". ", 1)[0]
+    init = run.index("`cd <tmp>/wt && uv run cosmic-ray init")
+    exec_ = run.index("`cd <tmp>/wt && uv run cosmic-ray exec")
+    dump = run.index("`cd <tmp>/wt && uv run cosmic-ray dump")
+    remove = run.index("`git worktree remove --force <tmp>/wt`")
+    assert add < sync < gate < init < exec_ < dump < remove
+    runs = re.findall(r"`([^`]*uv run cosmic-ray (?:init|exec|dump)[^`]*)`", run)
+    assert len(runs) >= 3, runs
+    assert all(cmd.startswith("cd <tmp>/wt && ") for cmd in runs), runs
+    for name in ("cosmic-ray.toml", "session.sqlite", "dump.jsonl"):
+        assert f"<tmp>/{name}" in run
+        assert f"<tmp>/wt/{name}" not in run
+    assert "<tmp>/status-before" in run[remove:]
+    assert "`git worktree list`" in run[remove:]
+
+
+def test_mutants_says_how_to_resume_and_that_worktrees_need_the_sandbox_off() -> None:
+    run = skill_step("mutants", "Steps", 3)
+
+    assert says_sandbox_off(run, "`git worktree add", "`git worktree remove")
+    resume = run.split("**Resuming:**", 1)[1]
+    assert says_sandbox_off(resume, "`git worktree prune`", "`git worktree add")
+    assert "fresh worktree" in resume
+    assert "`git worktree add --detach <tmp>/wt $(cat <tmp>/commit)`" in resume
+    assert "any other commit is invalid" in resume
+    assert "same `<tmp>/session.sqlite`" in resume
+    assert "`cd <tmp>/wt && uv run cosmic-ray exec" in resume
+    assert "cosmic-ray init" not in resume
