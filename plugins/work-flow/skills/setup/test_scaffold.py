@@ -262,6 +262,185 @@ class ScaffoldTest(unittest.TestCase):
         assert f"{lib / '.work_flow.failed'}" in out
         assert f"{lib / '.work_flow.new'}" in out
 
+    def failed_copy_left_behind(self) -> mock._patch:
+        """A non-empty ``.work_flow.failed`` an earlier run could not delete, and still cannot."""
+        (self.dest / LIB / ".work_flow.failed").mkdir(parents=True)
+        (self.dest / LIB / ".work_flow.failed" / "locked.py").write_text("")
+        rmtree = shutil.rmtree
+
+        def in_use(path: str | Path, *args: object, **kwargs: object) -> None:
+            if Path(path).name.startswith(".work_flow.failed"):
+                raise OSError("in use")
+            rmtree(path, *args, **kwargs)  # type: ignore[arg-type]
+
+        return mock.patch.object(scaffold.shutil, "rmtree", in_use)
+
+    def test_a_failed_copy_left_behind_cannot_stop_the_old_copy_being_put_back(self) -> None:
+        before = self.old_copy_and_failure()
+        lib = self.dest / LIB
+
+        with (
+            self.failed_copy_left_behind(),
+            mock.patch.object(scaffold.os, "replace", side_effect=OSError("disk full")),
+        ):
+            code, out = self.run_runtime(self.dest)
+
+        assert code == 1
+        assert "disk full" in out
+        assert "left as they were" in out
+        assert tree(lib) == before[0]
+        assert self.text(f"{LIB}/STAMP") == before[1]
+        assert not (lib / ".work_flow.old").exists()
+
+        code, out = self.run_runtime(self.dest)
+
+        assert code == 0, out
+        assert tree(lib) == tree(scaffold.RUNTIME.parent)
+        assert sorted(p.name for p in lib.iterdir()) == ["STAMP", "work_flow"]
+
+    def test_a_failed_copy_left_behind_cannot_stop_a_failed_first_install_being_undone(self) -> None:
+        lib = self.dest / LIB
+
+        with (
+            self.failed_copy_left_behind(),
+            mock.patch.object(scaffold.os, "replace", side_effect=OSError("disk full")),
+        ):
+            code, out = self.run_runtime(self.dest)
+
+        assert code == 1
+        assert "disk full" in out
+        assert "left as they were" in out
+        assert not (lib / "work_flow").exists()
+        assert not (lib / "STAMP").exists()
+
+        code, out = self.run_runtime(self.dest)
+
+        assert code == 0, out
+        assert sorted(p.name for p in lib.iterdir()) == ["STAMP", "work_flow"]
+
+    def test_a_first_install_that_cannot_be_set_aside_says_the_copy_is_unstamped(self) -> None:
+        lib = self.dest / LIB
+        lib.mkdir(parents=True)
+        rename = Path.rename
+
+        def stuck(path: Path, target: Path) -> Path:
+            if path == lib / "work_flow":
+                raise OSError("stuck")
+            return rename(path, target)
+
+        with (
+            mock.patch.object(scaffold.os, "replace", side_effect=OSError("disk full")),
+            mock.patch.object(Path, "rename", stuck),
+        ):
+            code, out = self.run_runtime(self.dest)
+
+        assert code == 1
+        assert "disk full" in out
+        assert "stuck" in out
+        assert "unstamped" in out
+        assert "left as they were" not in out
+        assert not (lib / "STAMP").exists()
+
+        code, out = self.run_runtime(self.dest)
+
+        assert code == 0, out
+        assert tree(lib) == tree(scaffold.RUNTIME.parent)
+        assert sorted(p.name for p in lib.iterdir()) == ["STAMP", "work_flow"]
+
+    def test_only_the_names_a_failed_rollback_leaves_are_swept(self) -> None:
+        self.run_files()
+        lib = self.dest / LIB
+        for name in (".work_flow.failed", ".work_flow.failed.2", ".work_flow.failed-keep", ".work_flow.failed.x"):
+            (lib / name).mkdir()
+            (lib / name / "half.py").write_text("")
+        (lib / ".work_flow.failed.3").write_text("a file, not a set-aside copy\n")
+
+        code, out = self.run_runtime(self.dest)
+
+        assert code == 0, out
+        assert sorted(p.name for p in lib.iterdir()) == [
+            ".work_flow.failed-keep",
+            ".work_flow.failed.3",
+            ".work_flow.failed.x",
+            "STAMP",
+            "work_flow",
+        ]
+
+    def test_a_stale_old_copy_that_cannot_be_deleted_leaves_the_copy_and_says_so(self) -> None:
+        self.run_files()
+        lib = self.dest / LIB
+        before = tree(lib), self.text(f"{LIB}/STAMP")
+        shutil.copytree(lib / "work_flow", lib / ".work_flow.old")
+        rmtree = shutil.rmtree
+
+        def in_use(path: str | Path, *args: object, **kwargs: object) -> None:
+            if Path(path).name == ".work_flow.old":
+                raise OSError("in use")
+            rmtree(path, *args, **kwargs)  # type: ignore[arg-type]
+
+        with mock.patch.object(scaffold.shutil, "rmtree", in_use):
+            code, out = self.run_runtime(self.dest)
+
+        assert code == 1
+        assert (tree(lib), self.text(f"{LIB}/STAMP")) == before
+        assert "left as they were" in out
+        assert "could not be put back" not in out
+
+    def test_an_old_copy_that_cannot_be_put_back_is_named_for_the_next_run(self) -> None:
+        before = self.old_copy_and_failure()
+        lib = self.dest / LIB
+        rename = Path.rename
+
+        def stuck(path: Path, target: Path) -> Path:
+            if path.name == ".work_flow.old":
+                raise OSError("stuck")
+            return rename(path, target)
+
+        with (
+            mock.patch.object(scaffold.os, "replace", side_effect=OSError("disk full")),
+            mock.patch.object(Path, "rename", stuck),
+        ):
+            code, out = self.run_runtime(self.dest)
+
+        assert code == 1
+        assert "disk full" in out
+        assert "stuck" in out
+        assert f"could not be put back; it is in {lib / '.work_flow.old'}" in out
+        assert "left as they were" not in out
+
+        code, out = self.run_runtime(self.dest)
+
+        assert code == 0, out
+        assert sorted(p.name for p in lib.iterdir()) == ["STAMP", "work_flow"]
+        assert tree(lib) == tree(scaffold.RUNTIME.parent) != before[0]
+
+    def test_an_interrupt_stays_an_interrupt_when_the_old_copy_cannot_be_put_back(self) -> None:
+        before = self.old_copy_and_failure()
+        lib = self.dest / LIB
+        rename = Path.rename
+
+        def stuck(path: Path, target: Path) -> Path:
+            if path.name == ".work_flow.old":
+                raise OSError("stuck")
+            return rename(path, target)
+
+        with (
+            mock.patch.object(scaffold.os, "replace", side_effect=KeyboardInterrupt),
+            mock.patch.object(Path, "rename", stuck),
+        ):
+            try:
+                self.run_runtime(self.dest)
+            except KeyboardInterrupt:
+                pass
+            else:
+                self.fail("the interrupt became an ordinary failure")
+
+        code, out = self.run_runtime(self.dest)
+
+        assert code == 0, out
+        assert sorted(p.name for p in lib.iterdir()) == ["STAMP", "work_flow"]
+        assert tree(lib) == tree(scaffold.RUNTIME.parent) != before[0]
+
     def interrupted_swap(self, stamp_matches: str) -> tuple[dict[str, bytes], dict[str, bytes]]:
         """Both the copy and the one set aside are present, as after a run killed mid-swap."""
         self.run_files()
@@ -269,6 +448,7 @@ class ScaffoldTest(unittest.TestCase):
         shutil.copytree(lib / "work_flow", lib / ".work_flow.old")
         (lib / ".work_flow.old" / "__init__.py").write_text("# the old copy\n")
         (lib / ".work_flow.failed").mkdir()
+        (lib / ".work_flow.failed" / "half.py").write_text("")  # a rename cannot replace a non-empty folder
         old = {
             "work_flow/" + p.relative_to(lib / ".work_flow.old").as_posix(): p.read_bytes()
             for p in (lib / ".work_flow.old").rglob("*")
@@ -294,6 +474,25 @@ class ScaffoldTest(unittest.TestCase):
 
         assert tree(self.dest / LIB) == old
         assert sorted(p.name for p in (self.dest / LIB).iterdir()) == ["STAMP", "work_flow"]
+
+    def test_an_earlier_runs_old_copy_that_cannot_be_put_back_is_named(self) -> None:
+        self.interrupted_swap(stamp_matches="old")
+        lib = self.dest / LIB
+        rename = Path.rename
+
+        def stuck(path: Path, target: Path) -> Path:
+            if path.name == ".work_flow.old":
+                raise OSError("stuck")
+            return rename(path, target)
+
+        with mock.patch.object(Path, "rename", stuck):
+            code, out = self.run_runtime(self.dest)
+
+        assert code == 1
+        assert "earlier run's old copy could not be put back" in out
+        assert f"it is in {lib / '.work_flow.old'}" in out
+        assert "left as they were" not in out
+        assert (lib / ".work_flow.old").is_dir()
 
     def test_a_leftover_temp_folder_with_read_only_parts_is_still_cleared(self) -> None:
         self.run_files()

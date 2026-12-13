@@ -166,7 +166,8 @@ def _copy_runtime(dest: Path) -> tuple[Path, Path]:
 
     The copy goes to a sibling temp folder and is stamped there, then swapped in: a failure
     at any point leaves the old copy and STAMP (or no copy, if there was none) in place, or,
-    if even putting it back fails, the old copy in ``.work_flow.old`` for the next run to restore.
+    if even putting it back fails, the old copy in ``.work_flow.old`` for the next run to restore
+    (on a first install, an unstamped ``work_flow`` for the next run to replace).
     """
     if not RUNTIME.is_dir():
         raise FileNotFoundError(f"the plugin's runtime {RUNTIME} not found")
@@ -199,8 +200,13 @@ def _clear_leftovers(lib: Path, stamp: Path, stamp_of: Callable[[Path], str]) ->
         if committed:
             _remove(old)
         else:
-            _put_back(lib)
-    _remove(lib / ".work_flow.failed")
+            try:
+                _put_back(lib)
+            except OSError as error:
+                raise _PutBackError(f"an earlier run's old copy could not be put back: {error}") from error
+    for failed in sorted(lib.iterdir()):
+        if failed.is_dir() and _SET_ASIDE.fullmatch(failed.name):
+            _remove(failed)
 
 
 def _swap_in(lib: Path, staging: Path, stamp: Path) -> None:
@@ -212,25 +218,56 @@ def _swap_in(lib: Path, staging: Path, stamp: Path) -> None:
     try:
         (staging / "work_flow").rename(target)
         os.replace(staging / "STAMP", stamp)  # the last step: STAMP is old or new, never partial
-    except BaseException:
-        if had_old:
-            _put_back(lib)
-        elif target.exists():
-            target.rename(lib / ".work_flow.failed")
-        _remove(lib / ".work_flow.failed")
+    except BaseException as failure:
+        try:
+            failed = _put_back(lib) if had_old else _set_aside(lib)
+        except OSError as undo:
+            if not isinstance(failure, Exception):
+                raise failure from undo  # an interrupt stays one; the next run finishes the rollback
+            kind = _PutBackError if had_old else _UnstampedError
+            raise kind(f"{failure}; undoing it failed too: {undo}") from failure
+        if failed:
+            _remove(failed)
         raise
     _remove(old)
 
 
-def _put_back(lib: Path) -> None:
-    """Move ``work_flow`` (if any) aside to ``.work_flow.failed`` and ``.work_flow.old`` back.
+class _PutBackError(OSError):
+    """Putting the old copy back failed; it is still in ``.work_flow.old``."""
+
+
+class _UnstampedError(OSError):
+    """A first install failed and its copy could not be moved away; ``work_flow`` has no STAMP."""
+
+
+_SET_ASIDE = re.compile(r"\.work_flow\.failed(\.\d+)?")
+
+
+def _put_back(lib: Path) -> Path | None:
+    """Set ``work_flow`` (if any) aside and move ``.work_flow.old`` back; return where it was set aside.
 
     Nothing is deleted here, so the old copy survives a failure at any step.
     """
+    failed = _set_aside(lib)
+    (lib / ".work_flow.old").rename(lib / "work_flow")
+    return failed
+
+
+def _set_aside(lib: Path) -> Path | None:
+    """Rename ``work_flow`` (if any) to a ``.work_flow.failed*`` name not yet taken; return it.
+
+    Earlier ``.work_flow.failed*`` folders that could not be deleted stay where they are: a rename
+    onto an existing folder fails on Windows (and on POSIX when it is not empty).
+    """
     target = lib / "work_flow"
-    if target.exists():
-        target.rename(lib / ".work_flow.failed")
-    (lib / ".work_flow.old").rename(target)
+    if not target.exists():
+        return None
+    failed, n = lib / ".work_flow.failed", 0
+    while failed.exists():
+        n += 1
+        failed = lib / f".work_flow.failed.{n}"
+    target.rename(failed)
+    return failed
 
 
 def _remove(folder: Path) -> None:
@@ -261,17 +298,19 @@ def _runtime(dest: Path) -> int:
         paths = _copy_runtime(dest)
     except (OSError, ImportError) as error:
         print(f"error: {error}")
-        print(_after_failure(lib))
+        print(_after_failure(lib, error))
         return 1
     for path in paths:
         print(f"wrote {path.relative_to(dest).as_posix()}")
     return 0
 
 
-def _after_failure(lib: Path) -> str:
-    old = lib / ".work_flow.old"
-    if old.exists():
+def _after_failure(lib: Path, error: BaseException) -> str:
+    if isinstance(error, _PutBackError):
+        old = lib / ".work_flow.old"
         return f"the old copy could not be put back; it is in {old}; run this command again to restore it"
+    if isinstance(error, _UnstampedError):
+        return f"{lib / 'work_flow'} is the new copy, unstamped; run this command again to replace it"
     return f"{lib / 'work_flow'} and STAMP were left as they were"
 
 
