@@ -21,12 +21,12 @@ plugins/work-flow/          the plugin: skills, agents, hooks
 plugins/work-flow-probe/    one skill and one logging hook, for the probe
 examples/              sample repository for trying skills and templates
 templates/             files code repositories copy and then own (see templates/README.md)
-src/work_flow/       the Python package, in layers (ADR 0004):
+src/work_flow/       the Python package, in layers (ADR 0016):
   domain/              pure core, no I/O
-  application/         use cases and the ports they need
-  adapters/            port implementations: files, network, databases
+  workflows/           use cases and the ports they need
+  io/                  port implementations: files, processes, git
   entrypoints/         CLI
-  bootstrap.py         composition root
+  wiring.py            composition root
 tests/                 unit/ (default) and integration/ (marked)
 ```
 

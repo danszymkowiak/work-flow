@@ -1,4 +1,4 @@
-from work_flow.application.lint_backlog import lint_backlog
+from work_flow.workflows.lint_backlog import lint_backlog
 
 IN_PROGRESS = b"---\nid: TASK-1\nstatus: In Progress\n---\n"
 

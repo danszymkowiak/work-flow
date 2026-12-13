@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from work_flow import bootstrap
+from work_flow import wiring
 from work_flow.entrypoints import cli
 
 pytestmark = pytest.mark.integration
@@ -18,7 +18,7 @@ def project(tmp_path: Path, script: str | None) -> Path:
 
 def run_hook(project_dir: Path, timeout: str = "10") -> int:
     context = replace(
-        bootstrap.build_context(),
+        wiring.build_context(),
         env={"CLAUDE_PROJECT_DIR": str(project_dir), "WORK_FLOW_STOP_TIMEOUT": timeout},
         read_stdin=lambda: '{"hook_event_name": "Stop", "stop_hook_active": false}',
     )

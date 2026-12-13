@@ -1,12 +1,12 @@
-"""Composition root: builds adapters and hands them to use cases (ADR 0004)."""
+"""Composition root: builds the io implementations and hands them to the workflows (ADR 0016)."""
 
 import os
 import sys
 from pathlib import Path
 
 from work_flow import __version__
-from work_flow.adapters import filesystem, git, process
 from work_flow.entrypoints import cli
+from work_flow.io import filesystem, git, process
 
 
 def _plugin_root(package: Path) -> Path:
@@ -21,7 +21,7 @@ PLUGIN_ROOT = _plugin_root(Path(__file__).resolve().parent)
 
 
 def build_context() -> cli.Context:
-    """Wire the real adapters into the CLI context."""
+    """Wire the real io implementations into the CLI context."""
     return cli.Context(
         env=os.environ,
         home=Path.home(),
@@ -37,7 +37,7 @@ def build_context() -> cli.Context:
 
 
 def run(argv: list[str]) -> int:
-    """Run one command with the real adapters; return the exit code."""
+    """Run one command with the real io implementations; return the exit code."""
     return cli.run(argv, __version__, build_context())
 
 

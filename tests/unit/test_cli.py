@@ -5,10 +5,10 @@ from pathlib import Path
 import pytest
 
 from tests.fakes import FakeFilesystem
-from work_flow.application.guard_tests import Diffs
 from work_flow.domain.decision_check import Branch
 from work_flow.domain.stop_check import CheckRun
 from work_flow.entrypoints import cli
+from work_flow.workflows.guard_tests import Diffs
 
 WEAKENED = (
     "diff --git a/tests/test_a.py b/tests/test_a.py\n--- a/tests/test_a.py\n"

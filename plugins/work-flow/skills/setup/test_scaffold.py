@@ -32,7 +32,7 @@ class ScaffoldTest(unittest.TestCase):
             if path.is_file() and ".claude/work-flow/lib" not in path.as_posix():
                 assert "__" + "PROJECT__" not in path.read_text(encoding="utf-8"), path
                 assert "__PYTHON__" not in path.read_text(encoding="utf-8"), path
-        assert (self.dest / "src" / "my_tool" / "bootstrap.py").is_file()
+        assert (self.dest / "src" / "my_tool" / "wiring.py").is_file()
         assert 'description = "Does x"' in self.text("pyproject.toml")
         assert (self.dest / ".gitignore").is_file()
 
@@ -83,7 +83,7 @@ class ScaffoldTest(unittest.TestCase):
     def test_copies_the_work_flow_runtime_and_keeps_the_check_script_executable(self) -> None:
         self.run_files()
 
-        assert (self.dest / ".claude/work-flow/lib/work_flow/bootstrap.py").is_file()
+        assert (self.dest / ".claude/work-flow/lib/work_flow/wiring.py").is_file()
         assert (self.dest / "scripts" / "check.sh").stat().st_mode & 0o100
         assert "\r\n" not in self.text("Makefile")
 

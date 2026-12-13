@@ -56,7 +56,7 @@ def test_launcher_syncs_its_own_plugin_folder_by_default(
 
     assert result.returncode == 0, result.stderr
     assert (repo / ".claude" / "skills" / "write-task" / "SKILL.md").is_file()
-    assert (repo / ".claude" / "work-flow" / "lib" / "work_flow" / "bootstrap.py").is_file()
+    assert (repo / ".claude" / "work-flow" / "lib" / "work_flow" / "wiring.py").is_file()
     synced_launcher = repo / ".claude" / "work-flow" / "scripts" / "work-flow.py"
     assert run_plain(synced_launcher, "--version").returncode == 0
 

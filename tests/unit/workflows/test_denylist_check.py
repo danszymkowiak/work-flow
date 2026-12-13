@@ -1,5 +1,5 @@
-from work_flow.application.denylist_check import DenylistReport, check_files
 from work_flow.domain.denylist import Match
+from work_flow.workflows.denylist_check import DenylistReport, check_files
 
 FILES = {"a.txt": "clean\n", "b.txt": "has acme\n"}
 

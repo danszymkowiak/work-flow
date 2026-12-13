@@ -1,4 +1,4 @@
-"""Composition root: builds adapters and hands them to use cases (ADR 0004)."""
+"""Composition root: builds the io implementations and hands them to the workflows (ADR 0004)."""
 
 import sys
 from importlib.metadata import version

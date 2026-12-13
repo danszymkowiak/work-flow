@@ -21,7 +21,7 @@ To add one, copy the section headings from any existing ADR, take the next numbe
 | [0001](0001-record-decisions-as-adrs.md) | Record decisions as ADRs in plain Markdown | Accepted |
 | [0002](0002-licensing-and-dco.md) | Apache-2.0 code, CC-BY-4.0 docs, DCO sign-off | Accepted |
 | [0003](0003-backlog-md-for-project-management.md) | Backlog.md for project management | Accepted |
-| [0004](0004-layered-architecture.md) | Layered architecture: functional core, ports and adapters | Accepted |
+| [0004](0004-layered-architecture.md) | Layered architecture: functional core, ports and adapters | Superseded by 0016 |
 | [0005](0005-python-tooling-and-testing.md) | Python tooling and test-driven development | Superseded by 0008 |
 | [0006](0006-continuous-integration.md) | Continuous integration on GitHub Actions | Superseded by 0011 |
 | [0007](0007-commit-critic.md) | A commit critic reviews Claude's commits against the spec | Accepted |
@@ -33,3 +33,4 @@ To add one, copy the section headings from any existing ADR, take the next numbe
 | [0013](0013-work-flow-name-everywhere.md) | One name: work-flow | Accepted |
 | [0014](0014-test-guard-git-diff-at-stop-and-push.md) | The test guard reads git diffs at stop and push, not edits | Accepted |
 | [0015](0015-setup-skill-single-template-source.md) | The setup skill is the single template source | Accepted |
+| [0016](0016-layer-names-workflows-io-wiring.md) | Layer names: domain, workflows, io, entrypoints, wiring | Accepted |

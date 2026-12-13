@@ -14,10 +14,10 @@ The code needs a language version, tooling and a testing discipline that keep th
 - **mypy in strict mode** type-checks all code, tests included.
 - **pytest** runs the tests, split by marker into `unit` (no I/O, the default) and `integration` (real filesystem, network or database). It always runs on 8 pytest-xdist workers (`-n 8` in `addopts`), and a unit test slower than 1 second fails (`tests/timing.py`).
 - **Hypothesis** property tests cover the pure core. A `ci` profile runs more examples, derandomized so CI is reproducible.
-- **Coverage** is measured on branches, with a gate of 100% for `domain` and `application`. Adapters and entry points are judged by their integration tests, not by a line count.
+- **Coverage** is measured on branches, with a gate of 100% for `domain` and `workflows`. `io` modules and entry points are judged by their integration tests, not by a line count.
 - **vulture** reports dead code, with a checked-in whitelist for false positives such as protocol methods.
 - **semgrep** runs work-flow's rules for agent-written code (`semgrep/work-flow.yml`), **deptry** checks declared against imported dependencies, **xenon** caps complexity, and the work-flow **backlog lint** fails a task In Progress without acceptance criteria.
-- **Test-driven development is the rule** for `domain` and `application`: a failing test comes first. Adapters get integration tests written alongside them.
+- **Test-driven development is the rule** for `domain` and `workflows`: a failing test comes first. `io` modules get integration tests written alongside them.
 - **A Makefile is the single entry point.** Each check is one target that runs `uv run …`, `make check` runs them all, and CI calls the same targets. `scripts/check.sh` is a thin wrapper over them: `--fast` (format, lint, types, the tests for what changed) is what the work-flow stop hook runs.
 - **Git pre-commit hooks run the fast checks only.** `pre-commit` is in the `dev` group and `.pre-commit-config.yaml` runs, on staged files, ruff format, ruff check, semgrep and file hygiene hooks. Ruff runs through `uv run`, so the hook uses the version in `uv.lock`. The whole-project checks (mypy, import contracts, vulture, tests) stay in `make check` and CI, so commits stay fast. `make setup` installs the hooks.
 

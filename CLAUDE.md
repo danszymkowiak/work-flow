@@ -14,8 +14,8 @@ Claude Code plugin with shared hooks, agents, skills and repo templates for agen
 - ADRs are **always superseded, never rewritten**. To change a decision, add a new ADR, set the old one's status to `Superseded by NNNN`, and update the index. Only typos and broken links are fixed in place.
 
 ## Code
-- Layers and their rules: [ADR 0004](docs/decisions/0004-layered-architecture.md). Tooling and tests: [ADR 0010](docs/decisions/0010-python-tooling-runtime-floor.md). Runtime packaging (edit `src/`, then `make vendor`): [ADR 0012](docs/decisions/0012-runtime-packaging-and-hook-launcher.md).
-- Test first for `domain` and `application`. Run `make check` before claiming work is done.
+- Layers and their rules: [ADR 0016](docs/decisions/0016-layer-names-workflows-io-wiring.md). Tooling and tests: [ADR 0010](docs/decisions/0010-python-tooling-runtime-floor.md). Runtime packaging (edit `src/`, then `make vendor`): [ADR 0012](docs/decisions/0012-runtime-packaging-and-hook-launcher.md).
+- Test first for `domain` and `workflows`. Run `make check` before claiming work is done.
 
 ## Commits
 - Sign off every commit (`git commit -s`), per `CONTRIBUTING.md`.

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from work_flow.adapters.process import find_on_path
+from work_flow.io.process import find_on_path
 
 pytestmark = pytest.mark.integration
 

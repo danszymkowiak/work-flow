@@ -1,6 +1,6 @@
 from tests.fakes import FakeFilesystem
-from work_flow.application.sync_plugin import sync_plugin
 from work_flow.domain.sync import Action, Kind
+from work_flow.workflows.sync_plugin import sync_plugin
 
 PLUGIN = {"agents/reviewer.md": b"r", "skills/s/SKILL.md": b"s"}
 

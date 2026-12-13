@@ -18,12 +18,12 @@ The rules are in ADRs [0004](docs/decisions/0004-layered-architecture.md) (archi
 - **Setup.** Install [uv](https://docs.astral.sh/uv/) and make, then run `make setup` once
   after cloning. It installs the dependencies and the pre-commit hooks.
 - **Layers.** `domain` is pure: no I/O, no clock, no randomness; times and IDs are passed in.
-  `application` holds use cases and the ports (`typing.Protocol`) they need. `adapters`
-  implement ports, `entrypoints` call use cases, and `bootstrap` wires them together. A layer
+  `workflows` holds use cases and the ports (`typing.Protocol`) they need. `io` implements
+  ports, `entrypoints` call workflows, and `wiring` puts them together. A layer
   never imports one above it; import-linter enforces this.
-- **Test first.** For `domain` and `application`, write a failing test before the code, and use
+- **Test first.** For `domain` and `workflows`, write a failing test before the code, and use
   Hypothesis for properties of the core. Coverage of both must stay at 100% (branches).
-  Adapters get integration tests, marked `@pytest.mark.integration`.
+  `io` modules get integration tests, marked `@pytest.mark.integration`.
 - **Run `make check` before opening a pull request.** CI runs the same Makefile targets.
 - **Dead code.** If vulture flags a name that is used implicitly, add it to
   `vulture_whitelist.py` with a comment saying who uses it.

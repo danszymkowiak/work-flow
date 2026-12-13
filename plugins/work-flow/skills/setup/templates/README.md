@@ -20,10 +20,10 @@ docs/
 backlog/               tasks and milestones, managed with the backlog CLI
 src/__PACKAGE__/       the Python package, in layers (ADR 0004):
   domain/              pure core, no I/O
-  application/         use cases and the ports they need
-  adapters/            port implementations: files, network, databases
+  workflows/           use cases and the ports they need
+  io/                  port implementations: files, network, databases
   entrypoints/         CLI
-  bootstrap.py         composition root
+  wiring.py            composition root
 tests/                 unit/ (default) and integration/ (marked)
 ```
 

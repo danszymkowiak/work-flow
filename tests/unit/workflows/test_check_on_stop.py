@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 
-from work_flow.application.check_on_stop import check_on_stop
 from work_flow.domain.stop_check import CheckRun, Outcome
+from work_flow.workflows.check_on_stop import check_on_stop
 
 
 @dataclass

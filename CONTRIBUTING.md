@@ -11,17 +11,17 @@ Contributions are licensed under the license of the part of the
 repo they modify (Apache-2.0 for code, CC-BY-4.0 for docs).
 
 ## Code
-The rules are in ADRs [0004](docs/decisions/0004-layered-architecture.md) (architecture),
+The rules are in ADRs [0016](docs/decisions/0016-layer-names-workflows-io-wiring.md) (architecture),
 [0010](docs/decisions/0010-python-tooling-runtime-floor.md) (tooling and tests),
 [0011](docs/decisions/0011-continuous-integration-runtime-job.md) (CI) and [0012](docs/decisions/0012-runtime-packaging-and-hook-launcher.md) (runtime packaging). In short:
 
 - **Setup.** Install [uv](https://docs.astral.sh/uv/), make and the Claude Code CLI, then run `make setup` once
   after cloning. It installs the dependencies and the pre-commit hooks.
 - **Layers.** `domain` is pure: no I/O, no clock, no randomness; times and IDs are passed in.
-  `application` holds use cases and the ports (`typing.Protocol`) they need. `adapters`
-  implement ports, `entrypoints` call use cases, and `bootstrap` wires them together. A layer
+  `workflows` holds use cases and the ports (`typing.Protocol`) they need. `io` implements
+  ports, `entrypoints` call workflows, and `wiring` puts them together. A layer
   never imports one above it; import-linter enforces this.
-- **Test first.** For `domain` and `application`, write a failing test before the code, and use
+- **Test first.** For `domain` and `workflows`, write a failing test before the code, and use
   Hypothesis for properties of the core. Coverage of both must stay at 100% (branches).
   Adapters get integration tests, marked `@pytest.mark.integration`.
 - **Fast tests.** pytest runs on 8 pytest-xdist workers (`-n 8` in `addopts`). A unit test that

@@ -1,5 +1,5 @@
-from work_flow.application.check_decisions import check_decisions
 from work_flow.domain.decision_check import Branch
+from work_flow.workflows.check_decisions import check_decisions
 
 
 class FakeReader:

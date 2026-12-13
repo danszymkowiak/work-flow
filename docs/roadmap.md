@@ -2,7 +2,7 @@
 
 Each phase is a Backlog milestone; the work within a phase is Backlog tasks ([ADR 0003](decisions/0003-backlog-md-for-project-management.md)).
 The phases come from the original implementation plan, which is now deprecated. The tasks
-replace it and build on this repo's layered package ([ADR 0004](decisions/0004-layered-architecture.md)).
+replace it and build on this repo's layered package ([ADR 0016](decisions/0016-layer-names-workflows-io-wiring.md)).
 
 ## Phase 1: Skeleton and install modes
 Plugin and marketplace manifests, a `hello` smoke-test skill, the `sync` plain-copy tool and

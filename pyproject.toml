@@ -11,7 +11,7 @@ license-files = ["LICENSE"]
 dependencies = []
 
 [project.scripts]
-work-flow = "work_flow.bootstrap:main"
+work-flow = "work_flow.wiring:main"
 
 [build-system]
 requires = ["uv_build>=0.12.23,<0.13.0"]
@@ -64,7 +64,7 @@ source = ["work_flow"]
 fail_under = 100
 show_missing = true
 skip_covered = true
-include = ["src/work_flow/domain/*", "src/work_flow/application/*"]
+include = ["src/work_flow/domain/*", "src/work_flow/workflows/*"]
 
 [tool.vulture]
 paths = ["src", "tests", "vulture_whitelist.py"]
@@ -78,17 +78,17 @@ include_external_packages = true
 name = "Layers: each layer imports only the layers below it"
 type = "layers"
 layers = [
-    "work_flow.bootstrap",
+    "work_flow.wiring",
     "work_flow.entrypoints",
-    "work_flow.adapters",
-    "work_flow.application",
+    "work_flow.io",
+    "work_flow.workflows",
     "work_flow.domain",
 ]
 
 [[tool.importlinter.contracts]]
-name = "Core is pure: domain and application import no I/O libraries"
+name = "Core is pure: domain and workflows import no I/O libraries"
 type = "forbidden"
-source_modules = ["work_flow.domain", "work_flow.application"]
+source_modules = ["work_flow.domain", "work_flow.workflows"]
 # Add each I/O library here as it is added to the dependencies.
 forbidden_modules = [
     "http",
@@ -99,9 +99,9 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "Adapters are independent of each other"
+name = "io modules are independent of each other"
 type = "independence"
-modules = ["work_flow.adapters.*"]
+modules = ["work_flow.io.*"]
 
 [dependency-groups]
 dev = [

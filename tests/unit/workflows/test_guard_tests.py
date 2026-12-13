@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 
-from work_flow.application.guard_tests import Diffs, guard_push, guard_stop
+from work_flow.workflows.guard_tests import Diffs, guard_push, guard_stop
 
 WEAKENED = (
     "diff --git a/tests/test_a.py b/tests/test_a.py\n--- a/tests/test_a.py\n"

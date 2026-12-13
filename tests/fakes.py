@@ -1,4 +1,4 @@
-"""In-memory fakes of the application ports, shared by the unit tests."""
+"""In-memory fakes of the workflows' ports, shared by the unit tests."""
 
 from work_flow.domain.sync import Action, apply_actions
 

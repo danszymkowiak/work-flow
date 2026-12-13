@@ -15,7 +15,7 @@ __DESCRIPTION__. See `README.md` for layout and `docs/` for vision, roadmap and 
 
 ## Code
 - Layers and their rules: [ADR 0004](docs/decisions/0004-layered-architecture.md). Tooling and tests: [ADR 0005](docs/decisions/0005-python-tooling-and-testing.md).
-- Test first for `domain` and `application`. Run `make check` before claiming work is done; `scripts/check.sh --fast` while working (the work-flow stop hook runs it too).
+- Test first for `domain` and `workflows`. Run `make check` before claiming work is done; `scripts/check.sh --fast` while working (the work-flow stop hook runs it too).
 - `.claude/rules/` holds rules for pipeline code and tests; they load when you touch matching files.
 - Never swallow exceptions, fill or drop NaN without a stated reason, or edit an existing test to make it pass.
 

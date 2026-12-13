@@ -3,9 +3,9 @@
 import subprocess
 from pathlib import Path
 
-from work_flow.application.guard_tests import Diffs
 from work_flow.domain.decision_check import PYPROJECT, Branch
 from work_flow.domain.test_guard import PATHSPECS
+from work_flow.workflows.guard_tests import Diffs
 
 _DIFF = ("-w", "-U0", "-M", "--no-color", "--no-ext-diff", "--no-textconv")
 _REPORTED = Path("work-flow") / "reported"

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from work_flow import bootstrap
+from work_flow import wiring
 from work_flow.entrypoints import cli
 
 pytestmark = pytest.mark.integration
@@ -14,7 +14,7 @@ def run_check(tmp_path: Path, files: list[str], denylist: str | None) -> int:
     if denylist is not None:
         listing.write_text(denylist)
     context = replace(
-        bootstrap.build_context(), env={"WORK_FLOW_DENYLIST": str(listing)}, home=tmp_path
+        wiring.build_context(), env={"WORK_FLOW_DENYLIST": str(listing)}, home=tmp_path
     )
     return cli.run(["denylist-check", *files], "test", context)
 

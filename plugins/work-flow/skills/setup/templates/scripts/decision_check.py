@@ -30,12 +30,12 @@ def main() -> int:
             file=sys.stderr,
         )
         return 2
-    from work_flow import bootstrap  # noqa: PLC0415 - importable only after _find_lib
+    from work_flow import wiring  # noqa: PLC0415 - importable only after _find_lib
 
     args = sys.argv[1:]
     if "--root" not in args:
         args = ["--root", str(REPO), *args]
-    return bootstrap.run(["decision-check", *args])
+    return wiring.run(["decision-check", *args])
 
 
 if __name__ == "__main__":

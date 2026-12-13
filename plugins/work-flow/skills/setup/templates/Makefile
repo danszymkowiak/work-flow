@@ -46,7 +46,7 @@ backlog-lint:
 test-unit:
 	uv run pytest -m "not integration" --cov --cov-report=term-missing
 
-# Exit code 5 means no tests were collected, which is fine until the first adapter exists.
+# Exit code 5 means no tests were collected, which is fine until the first io module exists.
 test-integration:
 	uv run pytest -m integration || [ $$? -eq 5 ]
 

@@ -20,7 +20,7 @@ or newer: `python3`, or `py -3` / `python` on Windows (no `python3` there).
 | Area | Files |
 |---|---|
 | Tooling | `pyproject.toml` (ruff with the extra rules, mypy strict, pytest on 8 xdist workers, branch coverage 100% on the core, vulture, import-linter contracts), `.python-version`, `Makefile` (every check), `scripts/check.sh` (wrapper; `--fast` for the stop hook), `.pre-commit-config.yaml`, `vulture_whitelist.py`, `semgrep/` |
-| Code | `src/<pkg>/` layers: `domain`, `application`, `adapters`, `entrypoints`, `bootstrap.py`; `tests/unit`, `tests/integration`, `tests/conftest.py` (Hypothesis profiles), `tests/timing.py` (a unit test over 1 s fails) |
+| Code | `src/<pkg>/` layers: `domain`, `workflows`, `io`, `entrypoints`, `wiring.py`; `tests/unit`, `tests/integration`, `tests/conftest.py` (Hypothesis profiles), `tests/timing.py` (a unit test over 1 s fails) |
 | CI | GitHub: `.github/workflows/ci.yml`, `.github/dependabot.yml`. Bitbucket: `bitbucket-pipelines.yml` with the pull request checks (diff-cover, size warning, decision check) |
 | Claude | `CLAUDE.md`, `.claude/settings.json` (auto memory, the work-flow plugin, commit critic hook), `.claude/commit-critic.md`, `.claude/rules/`, `.mcp.json` (Backlog's MCP server), `.claude/work-flow/lib` (the work-flow runtime for `scripts/backlog_lint.py` and `scripts/decision_check.py`) |
 | Governance | `README.md`, `CONTRIBUTING.md` (DCO), `LICENSE` and `LICENSE-docs` (optional), `docs/` (vision, architecture, roadmap, open-questions), ADRs 0001-0007 in `docs/decisions/` |

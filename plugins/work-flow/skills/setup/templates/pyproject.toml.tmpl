@@ -11,7 +11,7 @@ license-files = ["LICENSE"]  # work-flow: license
 dependencies = []
 
 [project.scripts]
-__PROJECT__ = "__PACKAGE__.bootstrap:main"
+__PROJECT__ = "__PACKAGE__.wiring:main"
 
 [build-system]
 requires = ["__UV_BUILD__"]
@@ -62,7 +62,7 @@ source = ["__PACKAGE__"]
 fail_under = 100
 show_missing = true
 skip_covered = true
-include = ["src/__PACKAGE__/domain/*", "src/__PACKAGE__/application/*"]
+include = ["src/__PACKAGE__/domain/*", "src/__PACKAGE__/workflows/*"]
 
 [tool.vulture]
 paths = ["src", "tests", "vulture_whitelist.py"]
@@ -76,17 +76,17 @@ include_external_packages = true
 name = "Layers: each layer imports only the layers below it"
 type = "layers"
 layers = [
-    "__PACKAGE__.bootstrap",
+    "__PACKAGE__.wiring",
     "__PACKAGE__.entrypoints",
-    "__PACKAGE__.adapters",
-    "__PACKAGE__.application",
+    "__PACKAGE__.io",
+    "__PACKAGE__.workflows",
     "__PACKAGE__.domain",
 ]
 
 [[tool.importlinter.contracts]]
-name = "Core is pure: domain and application import no I/O libraries"
+name = "Core is pure: domain and workflows import no I/O libraries"
 type = "forbidden"
-source_modules = ["__PACKAGE__.domain", "__PACKAGE__.application"]
+source_modules = ["__PACKAGE__.domain", "__PACKAGE__.workflows"]
 # Add each I/O library here as it is added to the dependencies.
 forbidden_modules = [
     "http",
@@ -97,6 +97,6 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "Adapters are independent of each other"
+name = "io modules are independent of each other"
 type = "independence"
-modules = ["__PACKAGE__.adapters.*"]
+modules = ["__PACKAGE__.io.*"]

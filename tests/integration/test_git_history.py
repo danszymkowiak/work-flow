@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from work_flow.adapters.git import GitBranch, GitHistory
-from work_flow.adapters.process import find_git
-from work_flow.application.guard_tests import guard_push, guard_stop
 from work_flow.domain.test_guard import Kind, review
+from work_flow.io.git import GitBranch, GitHistory
+from work_flow.io.process import find_git
+from work_flow.workflows.guard_tests import guard_push, guard_stop
 
 pytestmark = pytest.mark.integration
 

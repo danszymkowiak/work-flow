@@ -7,15 +7,15 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from work_flow.application.check_decisions import BranchReader, check_decisions
-from work_flow.application.check_on_stop import CheckRunner, check_on_stop
-from work_flow.application.denylist_check import TextReader, check_files
-from work_flow.application.guard_tests import History, guard_push, guard_stop
-from work_flow.application.lint_backlog import lint_backlog
-from work_flow.application.sync_plugin import Filesystem, sync_plugin
 from work_flow.domain.stop_check import parse_timeout
 from work_flow.domain.sync import Kind, SyncError
 from work_flow.domain.test_guard import is_push
+from work_flow.workflows.check_decisions import BranchReader, check_decisions
+from work_flow.workflows.check_on_stop import CheckRunner, check_on_stop
+from work_flow.workflows.denylist_check import TextReader, check_files
+from work_flow.workflows.guard_tests import History, guard_push, guard_stop
+from work_flow.workflows.lint_backlog import lint_backlog
+from work_flow.workflows.sync_plugin import Filesystem, sync_plugin
 
 DENYLIST_ENV = "WORK_FLOW_DENYLIST"
 DENYLIST_DEFAULT_NAME = ".work-flow-denylist"
