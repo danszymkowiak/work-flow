@@ -29,15 +29,22 @@ The run leans on what the work-flow plugin provides instead of prose rules:
 - One task with the label `inbox`, title `Inbox: questions for the user`, status To Do.
 - Find it: `backlog task list -l inbox -s "To Do" --plain`. None: create it when the first
   question comes up.
-- The user answers in its comments and marks it Done. Every task that waits on it becomes
+- Questions go in as comments: `backlog task edit <inbox-id> --comment "<text>"`. The user
+  answers in its comments (the same `--comment`) and marks it Done. Every task that waits on it becomes
   ready again. The next question after that opens a new inbox.
 
 ## The loop
-1. `backlog task list --ready --sort priority --plain`. Leave out the inbox task. Nothing
-   left: go to **Report**.
-2. Take the first task. `backlog task view <id> --plain`: read the description, acceptance
-   criteria, notes and comments. If it waited on an earlier inbox, read that inbox's
-   comments for the answer.
+1. `backlog task list --ready --sort priority --json` prints an object whose `.tasks[]` each
+   have an `id` and `labels` (a list). Leave out every task whose `labels` hold any label of
+   the skip set. `inbox` and `owner` are always skipped: the inbox and the tasks only the user
+   can do. `WORK_FLOW_SKIP_LABELS` adds labels to them, comma-separated, for example
+   `work-flow-recommendation`; read it with `echo "${WORK_FLOW_SKIP_LABELS:-}"` (set it in the
+   shell or in the `env` block of the project's `.claude/settings.json`). Nothing left: go to
+   **Report**.
+2. Take the first remaining task, in the listed (priority) order. `backlog task view <id>
+   --plain`: read the description, acceptance criteria, notes and comments. If it waited on
+   an earlier inbox, read that inbox's comments for the answer. If the answer is that it
+   waits until later, follow **Answer: later** below and go to 1.
 3. `backlog task edit <id> -s "In Progress"`.
 4. Do the work under the project's own rules (CLAUDE.md, its checks) and the test-first rules
    of `work-flow:test-driven-development`.
@@ -66,8 +73,9 @@ Then, in this order:
 1. For a design choice, run `work-flow:brainteam` on it first, so the question carries a
    red-teamed recommendation. brainteam's own questions follow this skill: state the
    assumption and go on.
-2. Comment on the inbox:
-   `TASK-<n>: <question>. Options: <a>, <b>. I recommend <a> because <reason>.`
+2. Comment on the inbox: `backlog task edit <inbox-id> --comment "TASK-<n>: <question>.
+   Options: <a>, <b>. I recommend <a> because <reason>."`. On a backlog version without
+   `--comment` (not in `backlog task edit --help`), use `--append-notes` with the same text.
 3. Save the unfinished work. Green and complete in itself: commit it. Otherwise
    `git stash push -m "wip TASK-<n>"`.
 4. Note on the task what is done, what was tried and where the work is (`--append-notes`).
@@ -76,6 +84,16 @@ Then, in this order:
    together with the inbox. Then set `-s "To Do"`.
 6. Go to step 1 of the loop with the next ready task.
 
+**Answer: later.** When the answer to a task's question is that it waits (the user will do
+something first, or decide later), the task must not wait on the inbox, which closes. Create
+an owner task with the steps the user has to take: `backlog task create "<what the user
+does>" -l owner` and the steps in its description. Then repoint the waiting task to the
+owner task. `--dep` *replaces* the dependencies, so read the existing ones first
+(`backlog task view <id> --json`, `.task.dependencies`), drop the inbox id, and pass the
+other dependencies together with the owner task instead of the inbox:
+`backlog task edit <id> --dep <other-ids>,<owner-id> -s "To Do"`. The owner task is skipped
+by step 1; marking it Done makes the waiting task ready again.
+
 ## Report
 When nothing is ready:
 1. Run `work-flow:debrief` on the run. Its question about which lessons to keep goes to the
@@ -83,6 +101,7 @@ When nothing is ready:
 2. End with:
    - the tasks done, each with its commit;
    - the tasks waiting on the inbox, each with its question;
+   - the open owner tasks, each with the task waiting on it;
    - the new tasks created;
    - stashes left behind;
    - if Python modules changed, a proposal to run `/work-flow:mutants`;

@@ -317,3 +317,64 @@ def test_mutants_says_how_to_resume_and_that_worktrees_need_the_sandbox_off() ->
     assert "same `<tmp>/session.sqlite`" in resume
     assert "`cd <tmp>/wt && uv run cosmic-ray exec" in resume
     assert "cosmic-ray init" not in resume
+
+
+def endlesstask_section(heading: str) -> str:
+    text = (SKILLS / "endlesstask" / "SKILL.md").read_text(encoding="utf-8")
+    return " ".join(setup_section(text, heading).split())
+
+
+def test_endlesstask_names_the_comment_command_with_its_fallback() -> None:
+    ask = skill_step("endlesstask", "When a task is blocked", 2)
+    inbox = endlesstask_section("The inbox task")
+
+    assert "backlog task edit <inbox-id> --comment" in ask
+    assert "--append-notes" in ask.split("--comment", 1)[1]
+    assert "without `--comment`" in ask
+    assert re.search(r"Questions go in as comments: `backlog task edit <inbox-id> --comment", inbox)
+    assert re.search(r"\bThe user answers\b[^.]*`--comment`", inbox)
+
+
+def test_endlesstask_skips_tasks_with_a_configurable_set_of_labels() -> None:
+    text = (SKILLS / "endlesstask" / "SKILL.md").read_text(encoding="utf-8")
+    first = " ".join(setup_section(text, "The loop").split("\n2. ", 1)[0].split())
+
+    assert "`backlog task list --ready --sort priority --json`" in first
+    assert "`.tasks[]`" in first
+    assert "`labels`" in first
+    assert re.search(
+        r"\bLeave out every task whose `labels` hold any label of the skip set\b", first
+    )
+    assert "`inbox` and `owner` are always skipped" in first
+    assert "`WORK_FLOW_SKIP_LABELS` adds labels to them" in first
+    assert "`work-flow-recommendation`" in first
+    assert 'echo "${WORK_FLOW_SKIP_LABELS:-}"' in first
+    assert ".claude/settings.json" in first
+
+
+def test_endlesstask_defers_a_later_answer_to_an_owner_task() -> None:
+    blocked = endlesstask_section("When a task is blocked")
+    deferred = blocked.split("**Answer: later.**", 1)[1]
+
+    assert "-l owner" in deferred
+    assert "--dep" in deferred
+    assert "repoint the waiting task to the owner task" in deferred
+    assert "`.task.dependencies`" in deferred
+    assert "drop the inbox id" in deferred
+    assert re.search(r"\bother dependencies\b[^.]*\binstead of the inbox\b", deferred)
+    assert '`backlog task edit <id> --dep <other-ids>,<owner-id> -s "To Do"`' in deferred
+
+
+def test_endlesstask_routes_a_later_answer_from_loop_step_2() -> None:
+    take = skill_step("endlesstask", "The loop", 2)
+
+    assert "Take the first remaining task, in the listed (priority) order." in take
+    assert re.search(
+        r"If the answer is that it waits until later, follow \*\*Answer: later\*\*", take
+    )
+
+
+def test_endlesstask_report_lists_open_owner_tasks() -> None:
+    report = endlesstask_section("Report")
+
+    assert "the open owner tasks, each with the task waiting on it;" in report
