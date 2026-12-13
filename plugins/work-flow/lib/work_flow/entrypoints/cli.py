@@ -9,10 +9,11 @@ from pathlib import Path
 
 from work_flow.application.check_on_stop import CheckRunner, check_on_stop
 from work_flow.application.denylist_check import TextReader, check_files
-from work_flow.application.guard_edit import Repository, guard_edit
+from work_flow.application.guard_tests import History, guard_push, guard_stop
 from work_flow.application.sync_plugin import Filesystem, sync_plugin
 from work_flow.domain.stop_check import parse_timeout
 from work_flow.domain.sync import Kind, SyncError
+from work_flow.domain.test_guard import is_push
 
 DENYLIST_ENV = "WORK_FLOW_DENYLIST"
 DENYLIST_DEFAULT_NAME = ".work-flow-denylist"
@@ -36,7 +37,7 @@ class Context:
     filesystem: Filesystem
     plugin_root: Path
     read_stdin: Callable[[], str]
-    repository: Repository
+    history: History
     check_runner: CheckRunner
 
 
@@ -54,10 +55,10 @@ def run(argv: list[str], version: str, context: Context) -> int:
     sync.add_argument("--plugin", type=Path, default=context.plugin_root, help="plugin folder")
     sync.add_argument("--dry-run", action="store_true", help="print the changes only")
     hook = commands.add_parser("hook", help="run a Claude Code hook (reads hook JSON on stdin)")
-    hook.add_argument("name", choices=["test-guard", "stop-check"])
+    hook.add_argument("name", choices=["push-guard", "stop-check"])
     args = parser.parse_args(argv)
     if args.command == "hook":
-        return _test_guard(context) if args.name == "test-guard" else _stop_check(context)
+        return _push_guard(context) if args.name == "push-guard" else _stop_check(context)
     if args.command == "denylist-check":
         return _denylist_check(args.files, context)
     if args.command == "sync":
@@ -95,24 +96,40 @@ def _sync(plugin: Path, target: Path, context: Context, *, dry_run: bool) -> int
     return EXIT_CONFLICT if any(a.kind is Kind.CONFLICT for a in actions) else 0
 
 
-def _test_guard(context: Context) -> int:
+def _event(context: Context, hook: str) -> dict[str, object]:
+    """Read the hook's JSON input; anything unreadable is an empty event, with a warning."""
     try:
-        event = json.loads(context.read_stdin())
+        event = json.loads(context.read_stdin() or "{}")
     except ValueError as error:
-        print(f"test guard: hook input is not JSON ({error}); allowed", file=sys.stderr)
+        print(f"{hook}: hook input is not JSON ({error})", file=sys.stderr)
+        return {}
+    return event if isinstance(event, dict) else {}
+
+
+def _push_guard(context: Context) -> int:
+    event = _event(context, "test guard")
+    tool_input = event.get("tool_input")
+    command = tool_input.get("command") if isinstance(tool_input, dict) else None
+    if not isinstance(command, str) or not is_push(command):
         return 0
-    tool_input = event.get("tool_input") if isinstance(event, dict) else None
-    if not isinstance(tool_input, dict):
-        print("test guard: hook input has no tool_input; allowed", file=sys.stderr)
-        return 0
+    cwd = event.get("cwd")
+    project_dir = cwd if isinstance(cwd, str) else context.env.get(PROJECT_DIR_ENV, ".")
     base = context.env.get(BASE_BRANCH_ENV) or BASE_BRANCH_DEFAULT
-    verdict = guard_edit(str(event.get("tool_name", "")), tool_input, base, context.repository)
-    if verdict.message:
-        print(verdict.message, file=sys.stderr)
-    return 0 if verdict.allow else EXIT_BLOCK
+    reason, warning = guard_push(project_dir, base, context.history)
+    if warning:
+        print(warning, file=sys.stderr)
+    if reason:
+        decision = {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "ask",
+            "permissionDecisionReason": reason,
+        }
+        print(json.dumps({"hookSpecificOutput": decision}))
+    return 0
 
 
 def _stop_check(context: Context) -> int:
+    event = _event(context, "check on stop")
     project_dir = context.env.get(PROJECT_DIR_ENV)
     if not project_dir:
         print(f"check on stop: {PROJECT_DIR_ENV} is not set; not checked", file=sys.stderr)
@@ -121,6 +138,14 @@ def _stop_check(context: Context) -> int:
     if warning:
         print(warning, file=sys.stderr)
     verdict = check_on_stop(project_dir, timeout, context.check_runner)
+    if verdict.allow:
+        if verdict.message:
+            print(verdict.message, file=sys.stderr)
+        base = context.env.get(BASE_BRANCH_ENV) or BASE_BRANCH_DEFAULT
+        active = event.get("stop_hook_active") is True
+        verdict = guard_stop(project_dir, base, context.history, active=active)
     if verdict.message:
         print(verdict.message, file=sys.stderr)
+    if verdict.notice:
+        print(json.dumps({"systemMessage": verdict.notice}))
     return 0 if verdict.allow else EXIT_BLOCK

@@ -223,6 +223,3 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
-
-# work-flow test guard override (never committed)
-.work-flow/

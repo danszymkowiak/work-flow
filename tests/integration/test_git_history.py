@@ -1,0 +1,113 @@
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from work_flow.adapters.git import GitHistory
+from work_flow.adapters.process import find_git
+from work_flow.application.guard_tests import guard_push, guard_stop
+from work_flow.domain.test_guard import Kind, review
+
+pytestmark = pytest.mark.integration
+
+GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
+TEST = "def test_a():\n    assert f() == 1\n"
+
+
+def git(repo: Path, *args: str) -> None:
+    subprocess.run([*GIT, "-C", str(repo), *args], check=True, capture_output=True)  # noqa: S603
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Path:
+    root = tmp_path / "repo"
+    (root / "tests").mkdir(parents=True)
+    (root / "tests" / "test_a.py").write_text(TEST)
+    (root / "src.py").write_text("x = 1\n")
+    git(root, "init", "-q", "-b", "main")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "base")
+    git(root, "switch", "-q", "-c", "work")
+    return root
+
+
+def history() -> GitHistory:
+    return GitHistory(find_git())
+
+
+def kinds(repo: Path, base: str = "main") -> list[Kind]:
+    diffs = history().diffs(str(repo), base)
+    assert diffs is not None
+    return [f.kind for f in review(diffs.log or "", diffs.worktree).findings]
+
+
+def test_uncommitted_weakening_is_found(repo: Path) -> None:
+    (repo / "tests" / "test_a.py").write_text(TEST.replace("1", "2"))
+
+    assert kinds(repo) == [Kind.REMOVED]
+
+
+def test_test_committed_on_the_branch_and_weakened_later_is_found(repo: Path) -> None:
+    (repo / "tests" / "test_b.py").write_text("def test_b():\n    assert g() == 1\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "add b")
+    (repo / "tests" / "test_b.py").write_text("def test_b():\n    assert g() == 2\n")
+    git(repo, "commit", "-q", "-am", "weaken b")
+
+    assert kinds(repo) == [Kind.REMOVED]
+
+
+def test_added_skip_and_deleted_file_are_found(repo: Path) -> None:
+    (repo / "tests" / "test_c.py").write_text("x = 1\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "c")
+    (repo / "tests" / "test_a.py").write_text("import pytest\n@pytest.mark.skip\n" + TEST)
+    (repo / "tests" / "test_c.py").unlink()
+
+    assert sorted(kinds(repo)) == sorted([Kind.SKIP, Kind.DELETED])
+
+
+def test_new_test_function_and_source_changes_are_no_finding(repo: Path) -> None:
+    (repo / "tests" / "test_a.py").write_text(TEST + "\n\ndef test_b():\n    assert 2\n")
+    (repo / "src.py").write_text("x = 2\n")
+    git(repo, "commit", "-q", "-am", "add")
+
+    assert kinds(repo) == []
+
+
+def test_pushed_commits_leave_the_range(repo: Path, tmp_path: Path) -> None:
+    remote = tmp_path / "remote.git"
+    git(tmp_path, "init", "-q", "--bare", str(remote))
+    (repo / "tests" / "test_a.py").write_text(TEST.replace("1", "2"))
+    git(repo, "commit", "-q", "-am", "weaken")
+    git(repo, "remote", "add", "origin", str(remote))
+    git(repo, "push", "-q", "-u", "origin", "work")
+
+    assert kinds(repo, base="main") == []
+
+
+def test_no_base_or_upstream_checks_the_working_tree_only(repo: Path) -> None:
+    (repo / "tests" / "test_a.py").write_text(TEST.replace("1", "2"))
+    git(repo, "commit", "-q", "-am", "weaken")
+
+    diffs = history().diffs(str(repo), "origin/nope")
+
+    assert diffs is not None
+    assert diffs.log is None
+
+
+def test_stop_blocks_once_and_remembers_it_in_the_git_folder(repo: Path) -> None:
+    (repo / "tests" / "test_a.py").write_text(TEST.replace("1", "2"))
+
+    assert not guard_stop(str(repo), "main", history(), active=False).allow
+    assert guard_stop(str(repo), "main", history(), active=False).allow
+    assert (repo / ".git" / "work-flow" / "reported").is_file()
+
+
+def test_no_repository_or_git_allows_with_a_warning(tmp_path: Path) -> None:
+    assert guard_push(str(tmp_path), "main", history()) == (
+        None,
+        "test guard: no git repository or no commit; tests not checked",
+    )
+    assert GitHistory(None).diffs(str(tmp_path), "main") is None
+    assert GitHistory(str(tmp_path / "no-git")).reported(str(tmp_path)) == frozenset()

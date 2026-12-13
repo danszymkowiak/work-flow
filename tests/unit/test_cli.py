@@ -1,27 +1,34 @@
+import json
 from pathlib import Path
 
 import pytest
 
 from tests.fakes import FakeFilesystem
+from work_flow.application.guard_tests import Diffs
 from work_flow.domain.stop_check import CheckRun
 from work_flow.entrypoints import cli
 
+WEAKENED = (
+    "diff --git a/tests/test_a.py b/tests/test_a.py\n--- a/tests/test_a.py\n"
+    "+++ b/tests/test_a.py\n@@ -1 +1 @@\n-    assert f() == 1\n"
+)
 
-class NoRepository:
-    def real_path(self, path: str) -> str:
-        return path
 
-    def root_of(self, path: str) -> str | None:
-        return None
+class FakeHistory:
+    def __init__(self, found: Diffs | None = None) -> None:
+        self.found = found
+        self.keys: frozenset[str] = frozenset()
+        self.dirs: list[str] = []
 
-    def exists_on_base(self, root: str, base: str, path: str) -> bool | None:
-        return None
+    def diffs(self, project_dir: str, base: str) -> Diffs | None:
+        self.dirs.append(project_dir)
+        return self.found
 
-    def read_current(self, path: str) -> str | None:
-        return None
+    def reported(self, project_dir: str) -> frozenset[str]:
+        return self.keys
 
-    def exists(self, path: str) -> bool:
-        return False
+    def record(self, project_dir: str, keys: frozenset[str]) -> None:
+        self.keys |= keys
 
 
 class NoScripts:
@@ -37,6 +44,7 @@ def make_context(
     env: dict[str, str] | None = None,
     filesystem: FakeFilesystem | None = None,
     stdin: str = "",
+    history: FakeHistory | None = None,
 ) -> cli.Context:
     def read_optional(path: Path) -> str | None:
         return files.get(path.as_posix())
@@ -49,7 +57,7 @@ def make_context(
         filesystem=filesystem or FakeFilesystem({}),
         plugin_root=Path("plugin"),
         read_stdin=lambda: stdin,
-        repository=NoRepository(),
+        history=history or FakeHistory(),
         check_runner=NoScripts(),
     )
 
@@ -126,24 +134,64 @@ def test_sync_invalid_settings_exits_2(capsys: pytest.CaptureFixture[str]) -> No
     assert "error:" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize(
-    ("stdin", "warning"),
-    [("{not json", "not JSON"), ("[]", "no tool_input"), ('{"tool_input": 1}', "no tool_input")],
-)
-def test_test_guard_allows_unreadable_input_with_a_warning(
-    stdin: str, warning: str, capsys: pytest.CaptureFixture[str]
+def push(command: object, cwd: str = "/repo") -> str:
+    return json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": cwd})
+
+
+def test_push_with_findings_asks_the_user(capsys: pytest.CaptureFixture[str]) -> None:
+    history = FakeHistory(Diffs(log=WEAKENED, worktree=""))
+    context = make_context({}, stdin=push("git push -u origin x"), history=history)
+
+    assert cli.run(["hook", "push-guard"], "1", context) == 0
+
+    decision = json.loads(capsys.readouterr().out)["hookSpecificOutput"]
+    assert decision["permissionDecision"] == "ask"
+    assert "assert f() == 1" in decision["permissionDecisionReason"]
+    assert history.dirs == ["/repo"]
+
+
+@pytest.mark.parametrize("stdin", [push("ls"), push(None), "{not json", "[]", ""])
+def test_push_guard_ignores_other_commands_and_bad_input(
+    stdin: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert cli.run(["hook", "test-guard"], "1", make_context({}, stdin=stdin)) == 0
-    assert warning in capsys.readouterr().err
+    history = FakeHistory(Diffs(log=WEAKENED, worktree=""))
+
+    assert cli.run(["hook", "push-guard"], "1", make_context({}, stdin=stdin, history=history)) == 0
+    assert capsys.readouterr().out == ""
+    assert history.dirs == []
 
 
-def test_test_guard_without_a_repository_warns_for_test_files(
+def test_push_with_nothing_found_says_nothing(capsys: pytest.CaptureFixture[str]) -> None:
+    context = make_context({}, stdin=push("git push"), history=FakeHistory(Diffs("", "")))
+
+    assert cli.run(["hook", "push-guard"], "1", context) == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_push_without_git_warns(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.run(["hook", "push-guard"], "1", make_context({}, stdin=push("git push"))) == 0
+    assert "not checked" in capsys.readouterr().err
+
+
+def test_stop_blocks_once_on_a_weakened_test_then_tells_the_user(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    event = '{"tool_name": "Edit", "tool_input": {"file_path": "/x/tests/t.py"}}'
+    history = FakeHistory(Diffs(log=None, worktree=WEAKENED))
+    context = make_context({}, env={"CLAUDE_PROJECT_DIR": "/p"}, history=history)
 
-    assert cli.run(["hook", "test-guard"], "1", make_context({}, stdin=event)) == 0
-    assert "cannot check" in capsys.readouterr().err
+    assert cli.run(["hook", "stop-check"], "1", context) == 2
+    assert "assert f() == 1" in capsys.readouterr().err
+    assert cli.run(["hook", "stop-check"], "1", context) == 0
+    assert "assert f() == 1" in json.loads(capsys.readouterr().out)["systemMessage"]
+
+
+def test_stop_after_a_blocked_stop_does_not_block(capsys: pytest.CaptureFixture[str]) -> None:
+    history = FakeHistory(Diffs(log="", worktree=WEAKENED))
+    stdin = '{"stop_hook_active": true}'
+    context = make_context({}, env={"CLAUDE_PROJECT_DIR": "/p"}, stdin=stdin, history=history)
+
+    assert cli.run(["hook", "stop-check"], "1", context) == 0
+    assert "assert f() == 1" in capsys.readouterr().out
 
 
 def test_stop_check_without_project_dir_is_skipped(capsys: pytest.CaptureFixture[str]) -> None:

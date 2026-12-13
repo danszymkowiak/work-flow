@@ -1,54 +1,78 @@
-"""Git queries through the ``git`` command."""
+"""Git queries for the test guard, through the ``git`` command."""
 
-import os
 import subprocess
 from pathlib import Path
 
+from work_flow.application.guard_tests import Diffs
+from work_flow.domain.test_guard import PATHSPECS
 
-def _git(cwd: str, *args: str) -> subprocess.CompletedProcess[str] | None:
-    try:
-        return subprocess.run(  # noqa: S603 - fixed git arguments, no shell
-            ["git", "-C", cwd, *args],  # noqa: S607 - git is found on PATH by design
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-    except FileNotFoundError:
-        return None
+_DIFF = ("-w", "-U0", "-M", "--no-color", "--no-ext-diff", "--no-textconv")
+_REPORTED = Path("work-flow") / "reported"
 
 
-class GitRepository:
-    """Answers the test guard's questions with git and the local disk."""
+class GitHistory:
+    """Reads unpushed changes with git; keeps reported findings in ``.git/work-flow``."""
 
-    def real_path(self, path: str) -> str:
-        """Return ``path`` with symlinks resolved."""
-        return os.path.realpath(path)
+    def __init__(self, git: str | None) -> None:
+        """Run ``git`` (a full path, or ``None`` when git was not found)."""
+        self._git = git
 
-    def root_of(self, path: str) -> str | None:
-        """Return the root of the git repository holding ``path``, or ``None``."""
-        start = Path(path).parent
-        while not start.is_dir() and start != start.parent:
-            start = start.parent
-        result = _git(str(start), "rev-parse", "--show-toplevel")
-        if result is None or result.returncode != 0:
+    def _run(self, cwd: str, *args: str) -> str | None:
+        if self._git is None:
             return None
-        return result.stdout.strip()
-
-    def exists_on_base(self, root: str, base: str, path: str) -> bool | None:
-        """Whether ``path`` exists on ``base``; ``None`` if the base cannot be found."""
-        verify = _git(root, "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}")
-        if verify is None or verify.returncode != 0:
-            return None
-        found = _git(root, "cat-file", "-e", f"{base}:{path}")
-        return found is not None and found.returncode == 0
-
-    def read_current(self, path: str) -> str | None:
-        """Return the file's current text, or ``None`` if it does not exist."""
         try:
-            return Path(path).read_text(encoding="utf-8", errors="replace")
-        except FileNotFoundError:
+            result = subprocess.run(  # noqa: S603 - fixed git arguments, no shell
+                [self._git, "-C", cwd, "-c", "core.quotePath=false", *args],
+                capture_output=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+        except OSError:
             return None
+        return result.stdout if result.returncode == 0 else None
 
-    def exists(self, path: str) -> bool:
-        """Whether the file exists now."""
-        return Path(path).exists()
+    def diffs(self, project_dir: str, base: str) -> Diffs | None:
+        """Return the unpushed commits' and the working tree's changes to test files."""
+        if self._run(project_dir, "rev-parse", "--verify", "--quiet", "HEAD") is None:
+            return None
+        start = next(
+            (
+                ref
+                for ref in ("@{upstream}", base)
+                if self._run(project_dir, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
+            ),
+            None,
+        )
+        log = None
+        if start is not None:
+            log = self._run(
+                project_dir, "log", "-p", *_DIFF, "--reverse", "--format=%x00",
+                f"{start}..HEAD", "--", *PATHSPECS,
+            )  # fmt: skip
+        worktree = self._run(project_dir, "diff", *_DIFF, "HEAD", "--", *PATHSPECS)
+        return None if worktree is None else Diffs(log, worktree)
+
+    def _store(self, project_dir: str) -> Path | None:
+        git_dir = self._run(project_dir, "rev-parse", "--absolute-git-dir")
+        return None if git_dir is None else Path(git_dir.strip()) / _REPORTED
+
+    def reported(self, project_dir: str) -> frozenset[str]:
+        """Return the keys of findings already reported."""
+        store = self._store(project_dir)
+        try:
+            return frozenset() if store is None else frozenset(store.read_text().split())
+        except OSError:
+            return frozenset()
+
+    def record(self, project_dir: str, keys: frozenset[str]) -> None:
+        """Add these keys to the reported findings; a failure to write is ignored."""
+        store = self._store(project_dir)
+        if store is None:
+            return
+        try:
+            store.parent.mkdir(parents=True, exist_ok=True)
+            with store.open("a", encoding="utf-8") as file:
+                file.writelines(f"{key}\n" for key in sorted(keys))
+        except OSError:
+            return

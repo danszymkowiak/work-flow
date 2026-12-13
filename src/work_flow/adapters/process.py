@@ -16,7 +16,7 @@ def find_bash() -> str:
     """
     if os.name == "nt":
         path = os.environ.get("PATH", "")
-        git = find_on_path(path, "git.exe")
+        git = find_git()
         if git is not None:
             for root in Path(git).resolve().parents[1:3]:
                 for bash in (root / "bin" / "bash.exe", root / "usr" / "bin" / "bash.exe"):
@@ -28,6 +28,13 @@ def find_bash() -> str:
         if on_path is not None:
             return on_path
     return "bash"
+
+
+def find_git() -> str | None:
+    """Return git to run: on Windows its full path from PATH (never the checked repository)."""
+    if os.name == "nt":
+        return find_on_path(os.environ.get("PATH", ""), "git.exe")
+    return "git"
 
 
 # Folders that hold the WSL launcher (bash.exe) rather than a real bash.
@@ -88,8 +95,10 @@ def _kill_tree(pid: int) -> None:
     if hasattr(os, "killpg"):
         os.killpg(pid, signal.SIGKILL)
     else:
+        system = os.environ.get("SYSTEMROOT") or r"C:\Windows"
+        taskkill = str(Path(system) / "System32" / "taskkill.exe")
         subprocess.run(  # noqa: S603 - fixed command, pid from our own child
-            ["taskkill", "/F", "/T", "/PID", str(pid)],  # noqa: S607 - a Windows system tool
+            [taskkill, "/F", "/T", "/PID", str(pid)],
             capture_output=True,
             check=False,
         )

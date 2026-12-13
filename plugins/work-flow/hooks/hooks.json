@@ -1,14 +1,14 @@
 {
-  "description": "work-flow guardrails: the test guard blocks edits that weaken existing tests; the stop check runs scripts/check.sh --fast before a session finishes",
+  "description": "work-flow guardrails: the stop check runs scripts/check.sh --fast and the test guard before a session finishes; the push guard asks the user before a push that weakens existing tests",
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Edit|Write|MultiEdit",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
             "shell": "bash",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/work-flow\" hook test-guard",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/work-flow\" hook push-guard",
             "timeout": 30
           }
         ]

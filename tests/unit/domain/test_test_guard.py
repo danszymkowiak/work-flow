@@ -1,165 +1,229 @@
-from hypothesis import assume, given
+from hypothesis import given
 from hypothesis import strategies as st
 
 from work_flow.domain.test_guard import (
-    OVERRIDE_PATH,
-    Verdict,
-    decide,
-    edited_text,
-    is_pure_addition,
+    Finding,
+    Kind,
+    Review,
+    is_push,
     is_test_path,
-    repo_relative,
+    on_push,
+    on_stop,
+    review,
 )
 
 
-def test_test_paths() -> None:
-    assert is_test_path("tests/unit/test_x.py")
-    assert is_test_path("pkg/tests/helpers.py")
-    assert is_test_path("src/test_thing.py")
-    assert is_test_path("src/thing_test.py")
-    assert not is_test_path("src/thing.py")
-    assert not is_test_path("src/testing.py")
-    assert not is_test_path("src/test_thing.txt")
+def diff(path: str, *lines: str, old: str | None = None, new: str | None = None) -> str:
+    """One file's diff as ``git diff -U0`` prints it; ``old``/``new`` override the headers."""
+    old = f"a/{path}" if old is None else old
+    new = f"b/{path}" if new is None else new
+    body = "\n".join(lines)
+    return f"diff --git a/{path} b/{path}\n--- {old}\n+++ {new}\n@@ -1 +1 @@ def f():\n{body}\n"
 
 
-def test_adding_lines_is_a_pure_addition() -> None:
-    assert is_pure_addition("a\nb\n", "a\nnew\nb\nmore\n")
+def commits(*diffs: str) -> str:
+    """A ``git log -p --format=%x00`` stream with one commit per diff."""
+    return "".join(f"\x00\n\n{d}" for d in diffs)
 
 
-def test_changing_or_removing_a_line_is_not() -> None:
-    assert not is_pure_addition("a\nb\n", "a\nB\n")
-    assert not is_pure_addition("a\nb\n", "a\n")
+def test_changed_expected_value_is_a_finding() -> None:
+    result = review("", diff("tests/test_a.py", "-    assert f() == 1", "+    assert f() == 2"))
+
+    assert result.findings == (Finding("tests/test_a.py", Kind.REMOVED, "assert f() == 1"),)
 
 
-def test_reordering_lines_is_not_a_pure_addition() -> None:
-    assert not is_pure_addition("a\nb\n", "b\na\n")
+def test_inserting_a_new_test_function_is_no_finding() -> None:
+    added = diff("tests/test_a.py", "+", "+", "+def test_b():", "+    assert g() == 2")
+
+    assert review("", added) == Review((), ())
 
 
-lines = st.lists(st.text(alphabet="abc ", max_size=3), max_size=6)
+def test_blank_and_import_lines_may_be_removed() -> None:
+    removed = diff("tests/test_a.py", "-", "-import os", "-from x import y", "-   ")
+
+    assert review("", removed).findings == ()
 
 
-@given(lines, lines)
-def test_inserting_lines_anywhere_is_always_a_pure_addition(
-    old: list[str], extra: list[str]
-) -> None:
-    middle = len(old) // 2
-    new = old[:middle] + extra + old[middle:]
-
-    assert is_pure_addition("\n".join(old), "\n".join(new))
+def test_non_test_files_are_ignored() -> None:
+    assert review("", diff("src/a.py", "-x = 1")) == Review((), ())
 
 
-@given(lines)
-def test_dropping_a_line_is_never_a_pure_addition(old: list[str]) -> None:
-    before, after = "\n".join(old), "\n".join(old[1:])
-    assume(before.splitlines() != after.splitlines())
-
-    assert not is_pure_addition(before, after)
-
-
-def test_edit_replaces_the_first_match_in_the_current_file() -> None:
-    edit = {"old_string": "a", "new_string": "ab"}
-
-    assert edited_text("Edit", edit, "a\na\n") == "ab\na\n"
-
-
-def test_edit_with_replace_all_replaces_every_match() -> None:
-    edit = {"old_string": "a", "new_string": "b", "replace_all": True}
-
-    assert edited_text("Edit", edit, "a\na\n") == "b\nb\n"
-
-
-def test_multiedit_applies_edits_in_order() -> None:
-    edits = {
-        "edits": [{"old_string": "a", "new_string": "b"}, {"old_string": "b\n", "new_string": ""}]
-    }
-
-    assert edited_text("MultiEdit", edits, "a\nc\n") == "c\n"
-
-
-def test_write_returns_the_new_content() -> None:
-    assert edited_text("Write", {"content": "new"}, "old") == "new"
-    assert edited_text("Write", {"content": "new"}, None) == "new"
-
-
-def test_edited_text_is_none_when_unknown() -> None:
-    edit = {"old_string": "x", "new_string": "y"}
-    assert edited_text("Read", {}, "x") is None
-    assert edited_text("Edit", edit, None) is None
-    assert edited_text("Edit", edit, "no match") is None
-    assert edited_text("Edit", {"old_string": 1}, "x") is None
-    assert edited_text("MultiEdit", {"edits": "x"}, "x") is None
-    assert edited_text("MultiEdit", {"edits": [1]}, "x") is None
-    assert edited_text("Write", {}, None) is None
-
-
-def test_a_mid_line_edit_that_changes_an_existing_line_is_not_a_pure_addition() -> None:
-    before = "    assert total == 10\n"
-    edit = {"old_string": "total == 10", "new_string": "True or \\\ntotal == 10"}
-    after = edited_text("Edit", edit, before)
-
-    assert after is not None
-    assert not is_pure_addition(before, after)
-
-
-def test_repo_relative_paths() -> None:
-    assert repo_relative("/repo/tests/test_a.py", "/repo") == "tests/test_a.py"
-    assert repo_relative("/elsewhere/test_a.py", "/repo") is None
-    assert repo_relative("/repo", "/repo") is None
-
-
-def test_repo_relative_handles_windows_paths_from_claude_and_git() -> None:
-    assert repo_relative("C:\\repo\\tests\\test_a.py", "C:/repo") == "tests/test_a.py"
-    assert repo_relative("c:\\repo\\tests\\test_a.py", "C:/repo") == "tests/test_a.py"
-    assert repo_relative("\\\\?\\C:\\repo\\tests\\test_a.py", "C:/repo") == "tests/test_a.py"
-
-
-def test_repo_relative_ignores_case_differences_in_the_root_but_keeps_the_rest() -> None:
-    assert repo_relative("/Users/x/Repo/tests/Test_A.py", "/Users/x/repo") == "tests/Test_A.py"
-
-
-def test_non_test_file_is_allowed() -> None:
-    assert decide("src/a.py", on_base=True, override=False, additions_only=False) == Verdict(
-        allow=True
+def test_test_committed_earlier_on_the_branch_and_weakened_later_is_found() -> None:
+    log = commits(
+        diff("tests/test_a.py", "+def test_a():", "+    assert f() == 1", old="/dev/null"),
+        diff("tests/test_a.py", "-    assert f() == 1", "+    assert f() == 2"),
     )
 
-
-def test_override_allows() -> None:
-    assert decide("tests/t.py", on_base=True, override=True, additions_only=False).allow
+    assert [f.text for f in review(log, "").findings] == ["assert f() == 1"]
 
 
-def test_unknown_base_allows_with_a_warning() -> None:
-    verdict = decide("tests/t.py", on_base=None, override=False, additions_only=False)
+def test_restoring_a_removed_line_later_clears_the_finding() -> None:
+    log = commits(diff("tests/test_a.py", "-    assert f() == 1"))
+    worktree = diff("tests/test_a.py", "+    assert f() == 1")
 
-    assert verdict.allow
-    assert verdict.message is not None
-
-
-def test_new_test_file_is_allowed() -> None:
-    assert decide("tests/t.py", on_base=False, override=False, additions_only=False).allow
+    assert review(log, worktree).findings == ()
 
 
-def test_additions_to_a_base_test_are_allowed() -> None:
-    assert decide("tests/t.py", on_base=True, override=False, additions_only=True).allow
+def test_moving_a_line_within_one_change_is_no_finding() -> None:
+    moved = diff("tests/test_a.py", "+    assert f() == 1", "-    assert f() == 1")
+
+    assert review("", moved).findings == ()
 
 
-def test_changing_a_base_test_is_blocked_with_the_override_explained() -> None:
-    verdict = decide("tests/t.py", on_base=True, override=False, additions_only=False)
+def test_line_added_then_removed_on_the_branch_is_a_finding() -> None:
+    log = commits(diff("tests/test_a.py", "+    assert f() == 1"))
+
+    assert review(log, diff("tests/test_a.py", "-    assert f() == 1")).findings != ()
+
+
+def test_added_skips_and_xfails_are_findings() -> None:
+    skips = [
+        "+@pytest.mark.skip(reason='x')",
+        "+@pytest.mark.skipif(True, reason='x')",
+        "+@pytest.mark.xfail",
+        "+    pytest.skip('later')",
+        "+    pytest.xfail('later')",
+        "+@unittest.skip('x')",
+    ]
+    result = review("", diff("tests/test_a.py", *skips))
+
+    assert [f.kind for f in result.findings] == [Kind.SKIP] * len(skips)
+
+
+def test_deleted_test_file_is_one_finding() -> None:
+    deleted = diff("tests/test_a.py", "-def test_a():", "-    assert 1", new="/dev/null")
+
+    assert review("", deleted).findings == (Finding("tests/test_a.py", Kind.DELETED, ""),)
+
+
+def test_deleted_then_recreated_file_is_no_deletion() -> None:
+    log = commits(diff("tests/test_a.py", "-x", new="/dev/null"))
+    worktree = diff("tests/test_a.py", "+x", old="/dev/null")
+
+    assert review(log, worktree).findings == ()
+
+
+def test_path_with_a_space_and_quoted_path_are_read_from_the_headers() -> None:
+    spaced = diff("tests/sp ace.py", "-x", old="a/tests/sp ace.py\t", new="/dev/null")
+    quoted = diff('tests/q"t.py', "-y", old='"a/tests/q\\"t.py"', new='"b/tests/q\\"t.py"')
+
+    paths = [f.path for f in review("", spaced + quoted).findings]
+
+    assert paths == ["tests/sp ace.py", 'tests/q"t.py']
+
+
+def test_lines_that_look_like_headers_inside_a_hunk_are_lines() -> None:
+    result = review("", diff("tests/test_a.py", "--- a/other.py", "+++ b/other.py"))
+
+    assert result.findings == (Finding("tests/test_a.py", Kind.REMOVED, "-- a/other.py"),)
+
+
+def test_config_changes_that_deselect_tests_are_flags_only() -> None:
+    changes = (
+        diff("pyproject.toml", '+addopts = "-k not slow"', "+name = 'x'")
+        + diff("setup.cfg", "-fail_under = 90", "+fail_under = 10")
+        + diff("scripts/check.sh", "+pytest --deselect tests/test_a.py::test_a")
+        + diff("tests/conftest.py", "+collect_ignore = ['test_b.py']")
+    )
+
+    result = review("", changes)
+
+    assert [f.path for f in result.flags] == [
+        "pyproject.toml",
+        "setup.cfg",
+        "setup.cfg",
+        "scripts/check.sh",
+        "tests/conftest.py",
+    ]
+    assert all(f.kind is Kind.CONFIG for f in result.flags)
+    assert result.findings == ()
+
+
+def test_findings_are_listed_once() -> None:
+    weakened = diff("tests/test_a.py", "-    assert f() == 1")
+
+    assert len(review(commits(weakened), weakened).findings) == 1
+
+
+@given(st.text(alphabet=st.characters(blacklist_categories=["Cs"]), max_size=40))
+def test_review_never_fails_on_odd_text(text: str) -> None:
+    review(text, text)
+
+
+def test_test_paths() -> None:
+    assert is_test_path("tests/a.json")
+    assert is_test_path("pkg/test_a.py")
+    assert is_test_path("a_test.py")
+    assert is_test_path("conftest.py")
+    assert not is_test_path("src/testing.py")
+    assert not is_test_path("pyproject.toml")
+
+
+FINDING = Finding("tests/test_a.py", Kind.REMOVED, "assert f() == 1")
+FLAG = Finding("pyproject.toml", Kind.CONFIG, 'addopts = "-x"')
+
+
+def test_stop_blocks_on_a_new_finding_and_records_it() -> None:
+    verdict, record = on_stop(Review((FINDING,), (FLAG,)), reported=frozenset(), active=False)
 
     assert not verdict.allow
-    assert verdict.message is not None
-    assert OVERRIDE_PATH in verdict.message
+    assert "assert f() == 1" in (verdict.message or "")
+    assert "restore these lines" in (verdict.message or "")
+    assert record == frozenset({FINDING.key})
 
 
-def test_repo_relative_cuts_the_root_by_its_own_length() -> None:
-    assert repo_relative("/home/straße/tests/test_a.py", "/home/STRASSE") is None
-    assert repo_relative("/home/STRASSE/tests/test_a.py", "/home/strasse") == "tests/test_a.py"
+def test_stop_only_flags_findings_already_reported() -> None:
+    reported = frozenset({FINDING.key})
+    verdict, record = on_stop(Review((FINDING,), (FLAG,)), reported=reported, active=False)
+
+    assert verdict.allow
+    assert "assert f() == 1" in (verdict.notice or "")
+    assert 'addopts = "-x"' in (verdict.notice or "")
+    assert record == frozenset()
 
 
-def test_changing_only_the_quote_style_of_a_line_is_not_a_pure_addition() -> None:
-    assert not is_pure_addition('assert r == "don\u2019t"\n', 'assert r == "don\'t"\n')
+def test_stop_never_blocks_a_second_time_in_a_row() -> None:
+    verdict, record = on_stop(Review((FINDING,), ()), reported=frozenset(), active=True)
+
+    assert verdict.allow
+    assert "assert f() == 1" in (verdict.notice or "")
+    assert record == frozenset({FINDING.key})
 
 
-def test_an_edit_that_matches_only_through_curly_quotes_is_unknown() -> None:
-    edit = {"old_string": 'msg = "hi"\n', "new_string": 'msg = "hi"\nmore = 1\n'}
+def test_stop_with_nothing_found_says_nothing() -> None:
+    verdict, _ = on_stop(Review((), ()), reported=frozenset(), active=False)
 
-    assert edited_text("Edit", edit, "msg = \u201chi\u201d\n") is None
+    assert verdict.allow
+    assert verdict.notice is None
+
+
+def test_push_with_findings_or_flags_asks_with_them() -> None:
+    reason = on_push(Review((FINDING,), (FLAG,)))
+
+    assert reason is not None
+    assert "tests/test_a.py" in reason
+    assert "pyproject.toml" in reason
+
+
+def test_push_with_nothing_found_does_not_ask() -> None:
+    assert on_push(Review((), ())) is None
+
+
+def test_finding_keys_differ_by_text() -> None:
+    other = Finding("tests/test_a.py", Kind.REMOVED, "assert f() == 2")
+
+    assert FINDING.key != other.key
+    assert FINDING.key == Finding(FINDING.path, FINDING.kind, FINDING.text).key
+
+
+def test_push_commands() -> None:
+    assert is_push("git push")
+    assert is_push("cd x && git -C repo push -u origin main")
+    assert not is_push("git status && echo push")
+    assert not is_push("ls")
+
+
+def test_badly_quoted_path_is_read_as_is() -> None:
+    broken = diff("tests/x.py", "-y", old='"a/tests/x\\"', new='"b/tests/x\\"')
+
+    assert [f.path for f in review("", broken).findings] == ["tests/x\\"]

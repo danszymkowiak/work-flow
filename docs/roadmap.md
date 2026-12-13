@@ -10,7 +10,8 @@ the work-machine probe. Gate: `claude plugin validate .` passes and all three in
 are documented.
 
 ## Phase 2: Hooks
-Test guard (`PreToolUse`) and check-on-stop (`Stop`), with their logic in `work_flow`.
+Check-on-stop (`Stop`) and the test guard (a git diff check at `Stop` and before `git push`),
+with their logic in `work_flow`.
 Gate: both hooks tested on fixture repos.
 
 ## Phase 3: Agents

@@ -1,4 +1,4 @@
-"""Run each hook in plugins/work-flow/hooks/hooks.json the way Claude Code runs it (TASK-10)."""
+"""Run each hook in plugins/work-flow/hooks/hooks.json the way Claude Code runs it (TASK-10, 38)."""
 
 import json
 import os
@@ -31,7 +31,9 @@ def only_hook(event: str) -> Hook:
     return hook
 
 
-def run_hook(hook: Hook, payload: dict[str, object], project: Path) -> int:
+def run_hook(
+    hook: Hook, payload: dict[str, object], project: Path
+) -> subprocess.CompletedProcess[str]:
     """Substitute the placeholders as Claude Code does, then run the command in bash."""
     assert hook["type"] == "command"
     assert hook["shell"] == "bash"
@@ -47,7 +49,11 @@ def run_hook(hook: Hook, payload: dict[str, object], project: Path) -> int:
         check=False,
     )
     assert "Traceback" not in result.stderr, result.stderr
-    return result.returncode
+    return result
+
+
+def git(repo: Path, *args: str) -> None:
+    subprocess.run([*GIT, "-C", str(repo), *args], check=True, capture_output=True)  # noqa: S603
 
 
 @pytest.fixture
@@ -56,48 +62,59 @@ def repo(tmp_path: Path) -> Path:
     (root / "tests").mkdir(parents=True)
     (root / "tests" / "test_a.py").write_text("def test_a():\n    assert 1 == 1\n")
     for args in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-q", "-m", "base"]):
-        subprocess.run([*GIT, "-C", str(root), *args], check=True, capture_output=True)  # noqa: S603
+        git(root, *args)
+    git(root, "switch", "-q", "-c", "work")
     return root
 
 
-def edit(repo: Path, new: str) -> dict[str, object]:
+def push(repo: Path) -> dict[str, object]:
     return {
         "hook_event_name": "PreToolUse",
-        "tool_name": "Edit",
-        "tool_input": {
-            "file_path": str(repo / "tests" / "test_a.py"),
-            "old_string": "assert 1 == 1",
-            "new_string": new,
-        },
+        "tool_name": "Bash",
+        "tool_input": {"command": "git push"},
+        "cwd": str(repo),
     }
 
 
-def test_test_guard_runs_before_edits_to_files() -> None:
+def test_push_guard_runs_before_shell_commands() -> None:
     [group] = hooks()["PreToolUse"]
-    assert group["matcher"] == "Edit|Write|MultiEdit"
+    assert group["matcher"] == "Bash|PowerShell"
 
 
-def test_test_guard_blocks_weakening_an_existing_test(repo: Path) -> None:
-    assert run_hook(only_hook("PreToolUse"), edit(repo, "assert True"), repo) == 2
+def test_push_guard_asks_before_pushing_a_weakened_test(repo: Path) -> None:
+    (repo / "tests" / "test_a.py").write_text("def test_a():\n    assert True\n")
+    git(repo, "commit", "-q", "-am", "weaken")
+
+    result = run_hook(only_hook("PreToolUse"), push(repo), repo)
+
+    assert result.returncode == 0
+    decision = json.loads(result.stdout)["hookSpecificOutput"]
+    assert decision["permissionDecision"] == "ask"
+    assert "assert 1 == 1" in decision["permissionDecisionReason"]
 
 
-def test_test_guard_allows_adding_to_a_test(repo: Path) -> None:
-    added = "assert 1 == 1\n    assert 2 == 2"
-    assert run_hook(only_hook("PreToolUse"), edit(repo, added), repo) == 0
+def test_push_guard_is_silent_when_a_test_is_added(repo: Path) -> None:
+    with (repo / "tests" / "test_a.py").open("a") as file:
+        file.write("\n\ndef test_b():\n    assert 2 == 2\n")
+    git(repo, "commit", "-q", "-am", "add")
+
+    result = run_hook(only_hook("PreToolUse"), push(repo), repo)
+
+    assert (result.returncode, result.stdout) == (0, "")
 
 
 def test_stop_check_blocks_when_the_check_script_fails(repo: Path) -> None:
     (repo / "scripts").mkdir()
     (repo / "scripts" / "check.sh").write_text("echo broken; exit 1\n")
 
-    assert run_hook(only_hook("Stop"), {"hook_event_name": "Stop"}, repo) == 2
+    assert run_hook(only_hook("Stop"), {"hook_event_name": "Stop"}, repo).returncode == 2
 
 
 def test_stop_check_allows_when_the_check_script_passes(repo: Path) -> None:
     (repo / "scripts").mkdir()
     (repo / "scripts" / "check.sh").write_text("exit 0\n")
 
-    assert run_hook(only_hook("Stop"), {"hook_event_name": "Stop"}, repo) == 0
+    assert run_hook(only_hook("Stop"), {"hook_event_name": "Stop"}, repo).returncode == 0
 
 
 def test_stop_hook_waits_longer_than_the_check_timeout() -> None:

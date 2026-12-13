@@ -30,7 +30,7 @@ def build_context() -> cli.Context:
         filesystem=filesystem.LocalFilesystem(),
         plugin_root=PLUGIN_ROOT,
         read_stdin=sys.stdin.read,
-        repository=git.GitRepository(),
+        history=git.GitHistory(process.find_git()),
         check_runner=process.ProcessRunner(process.find_bash()),
     )
 
