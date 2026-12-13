@@ -1,6 +1,6 @@
 # 0021. A reason in `.work-flow/test-reasons` lets a justified test change pass the stop check
 
-- **Status:** Accepted
+- **Status:** Superseded by [0023](0023-test-guard-reasons-fail-closed.md)
 - **Date:** 2026-12-13
 - **Source:** TASK-63; feedback from an endlesstask trial in another project, 2026-12-13, and this repo's own run the same day
 

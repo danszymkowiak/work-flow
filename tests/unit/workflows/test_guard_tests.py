@@ -147,3 +147,31 @@ def test_an_unreadable_reasons_file_is_a_warning_at_stop_only() -> None:
     assert verdict.allow
     assert "is a symlink" in (verdict.message or "")
     assert warning is None  # push reads the committed file
+
+
+def test_a_failed_read_at_the_base_clears_nothing_at_stop_or_push_with_a_warning() -> None:
+    entry = f"{weakened_key()} the task changed f\n"
+    reasons = Reasons(worktree=entry, committed=entry, base=None)
+
+    verdict = guard_stop("/p", "main", FakeHistory(Diffs("", WEAKENED, reasons=reasons)))
+    reason, warning = guard_push("/p", "main", FakeHistory(Diffs(WEAKENED, "", reasons=reasons)))
+
+    assert not verdict.allow
+    assert "reasons are ignored" in (verdict.message or "")
+    assert reason is not None
+    assert "the task changed f" not in reason
+    assert "reasons are ignored" in (warning or "")
+
+
+def test_a_failed_read_at_head_clears_nothing_at_push_with_a_warning() -> None:
+    entry = f"{weakened_key()} the task changed f\n"
+    reasons = Reasons(worktree=entry, committed=None)
+
+    reason, warning = guard_push("/p", "main", FakeHistory(Diffs(WEAKENED, "", reasons=reasons)))
+    verdict = guard_stop("/p", "main", FakeHistory(Diffs("", WEAKENED, reasons=reasons)))
+
+    assert reason is not None
+    assert "the task changed f" not in reason
+    assert "HEAD" in (warning or "")
+    assert verdict.allow  # stop reads the working tree, not HEAD
+    assert "HEAD" not in (verdict.message or "")

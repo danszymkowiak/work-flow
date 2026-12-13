@@ -324,6 +324,83 @@ def test_git_grep_reads_test_definitions_like_the_guard(tmp_path: Path) -> None:
     assert sorted(listed) == sorted(f"{i}.py" for i, (_, defines) in enumerate(TEST_DEFINITION_LINES) if defines)
 
 
+def test_reasons_file_absent_at_the_base_reads_as_empty_without_a_warning(repo: Path) -> None:
+    reasons(repo).write_text("on the branch\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "reason")
+
+    diffs = history().diffs(str(repo / "tests"), "main")
+
+    assert diffs is not None
+    assert (diffs.reasons.committed, diffs.reasons.base) == ("on the branch\n", "")
+    assert diffs.reasons.warning is None
+    assert "reasons are ignored" not in (guard_stop(str(repo), "main", history()).message or "")
+
+
+@posix_only
+@pytest.mark.parametrize("kind", ["symlink", "folder"])
+def test_a_committed_symlink_or_folder_at_the_reasons_path_reads_as_failed(repo: Path, kind: str) -> None:
+    git(repo, "switch", "-q", "main")
+    if kind == "symlink":
+        reasons(repo).symlink_to("../src.py")
+    else:
+        (reasons(repo) / "entry").parent.mkdir()
+        (reasons(repo) / "entry").write_text("anything\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", f"{kind} reasons")
+    git(repo, "switch", "-q", "-c", "next")
+    (repo / "tests" / "test_a.py").write_text(TEST.replace("1", "2"))
+
+    diffs = history().diffs(str(repo), "main")
+    verdict = guard_stop(str(repo), "main", history())
+
+    assert diffs is not None
+    assert (diffs.reasons.committed, diffs.reasons.base) == (None, None)
+    assert "at the guard's base" in (verdict.message or "")
+
+
+def test_a_submodule_at_the_reasons_path_reads_as_absent(repo: Path) -> None:
+    done = subprocess.run(  # noqa: S603 - fixed command in a test
+        [find_git() or "git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+    )
+    head = done.stdout.strip()
+    git(repo, "switch", "-q", "main")
+    git(repo, "update-index", "--add", "--cacheinfo", f"160000,{head},{REASONS_PATH}")
+    git(repo, "commit", "-q", "-m", "gitlink at the reasons path")
+    git(repo, "switch", "-q", "-c", "next")
+
+    diffs = history().diffs(str(repo), "main")
+
+    assert diffs is not None
+    assert (diffs.reasons.committed, diffs.reasons.base) == ("", "")
+    assert "reasons are ignored" not in (guard_stop(str(repo), "main", history()).message or "")
+
+
+@posix_only
+@pytest.mark.parametrize("failing", ['*" ls-tree "*" main "*', '*" show main:"*'])
+def test_a_failed_read_of_the_reasons_file_at_the_base_is_none_and_warns(
+    repo: Path, tmp_path: Path, failing: str
+) -> None:
+    git(repo, "switch", "-q", "main")
+    reasons(repo).write_text("at base\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "base reasons")
+    git(repo, "switch", "-q", "-c", "next")
+    (repo / "tests" / "test_a.py").write_text(TEST.replace("1", "2"))
+    real = find_git()
+    # Real git, except that one step reading the file at main fails as on a broken object.
+    git_path = fake_git(tmp_path, f'case "$*" in {failing}) exit 128 ;; esac\nexec "{real}" "$@"')
+
+    diffs = GitHistory(git_path).diffs(str(repo), "main")
+    verdict = guard_stop(str(repo), "main", GitHistory(git_path))
+
+    assert diffs is not None
+    assert diffs.log is not None  # the log step still worked
+    assert diffs.reasons.base is None
+    assert diffs.reasons.committed == "at base\n"
+    assert "reasons are ignored" in (verdict.message or "")
+
+
 @posix_only
 @pytest.mark.parametrize(("status", "listed"), [(0, {"a/test_b.py"}), (1, {"a/test_b.py"}), (2, set())])
 def test_grep_listing_is_read_on_exit_0_or_1_only(repo: Path, tmp_path: Path, status: int, listed: set[str]) -> None:

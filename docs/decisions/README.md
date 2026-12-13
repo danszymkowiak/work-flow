@@ -38,5 +38,6 @@ To add one, copy the section headings from any existing ADR, take the next numbe
 | [0018](0018-test-guard-notice-once-skips-on-new-tests.md) | The test guard shows each notice once, and skips on new tests are no findings | Superseded by 0019 |
 | [0019](0019-test-guard-judges-test-named-files-that-hold-tests.md) | The test guard judges a test-named file only when it holds tests, and flags `collect_ignore` only in test config | Superseded by 0020 |
 | [0020](0020-test-guard-exempts-comments-docstrings-and-caller-keeping-signatures.md) | The test guard reads one line of context and exempts comments, docstrings and caller-keeping signatures | Superseded by 0021 |
-| [0021](0021-test-guard-reasons-file.md) | A reason in `.work-flow/test-reasons` lets a justified test change pass the stop check | Accepted |
+| [0021](0021-test-guard-reasons-file.md) | A reason in `.work-flow/test-reasons` lets a justified test change pass the stop check | Superseded by 0023 |
 | [0022](0022-session-start-warns-on-a-stale-vendored-runtime.md) | A SessionStart hook warns when a project's vendored runtime differs from the plugin's | Accepted |
+| [0023](0023-test-guard-reasons-fail-closed.md) | The test guard ignores every reason when it cannot read the reasons file at a commit | Accepted |

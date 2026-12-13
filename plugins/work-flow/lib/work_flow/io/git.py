@@ -13,6 +13,8 @@ _DIFF = (
     "--src-prefix=a/", "--dst-prefix=b/", "--no-relative",
 )  # fmt: skip
 _REPORTED = Path("work-flow") / "reported"
+_REGULAR_FILE = ("100644", "100755")  # ls-tree modes; a symlink is 120000, a folder 040000
+_GITLINK = "160000"
 
 
 class _Git:
@@ -94,16 +96,33 @@ class GitHistory(_Git):
     def _reasons(self, project_dir: str, base: str) -> Reasons:
         """Read the reasons file in the working tree, at HEAD and at ``base``.
 
-        A version missing from a commit reads as ``""``. Without upstream or base, ``base`` is
-        HEAD, as only the working tree is checked.
+        A version missing from a commit reads as ``""``, one git failed to read as ``None``.
+        Without upstream or base, ``base`` is HEAD, as only the working tree is checked.
         """
         worktree, warning = self._worktree_reasons(project_dir)
         return Reasons(
             worktree=worktree,
-            committed=self._run(project_dir, "show", f"HEAD:{REASONS_PATH}") or "",
-            base=self._run(project_dir, "show", f"{base}:{REASONS_PATH}") or "",
+            committed=self._committed_reasons(project_dir, "HEAD"),
+            base=self._committed_reasons(project_dir, base),
             warning=warning,
         )
+
+    def _committed_reasons(self, project_dir: str, rev: str) -> str | None:
+        """Read the reasons file at ``rev``: ``""`` if it holds no such file, ``None`` if unreadable.
+
+        ``ls-tree`` lists nothing for a missing path and fails only on a real error, so the two
+        are told apart without reading git's messages. Like the working tree's file, a symlink or
+        a folder there is unreadable; a submodule there holds no file.
+        """
+        listed = self._run(project_dir, "ls-tree", "--full-tree", rev, "--", REASONS_PATH)
+        if listed is None:
+            return None
+        mode = listed.split(" ", 1)[0]
+        if mode in ("", _GITLINK):
+            return ""
+        if mode not in _REGULAR_FILE:
+            return None
+        return self._run(project_dir, "show", f"{rev}:{REASONS_PATH}")
 
     def _worktree_reasons(self, project_dir: str) -> tuple[str, str | None]:
         """Read the working tree's reasons file, not following a symlink; ``""`` if missing.
