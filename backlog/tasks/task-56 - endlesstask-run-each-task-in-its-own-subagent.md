@@ -1,13 +1,14 @@
 ---
 id: TASK-56
 title: 'endlesstask: run each task in its own subagent'
-status: In Progress
+status: To Do
 assignee: []
 created_date: '2026-12-13 09:13'
-updated_date: '2026-12-13 12:01'
+updated_date: '2026-12-13 12:02'
 labels: []
 milestone: m-6
-dependencies: []
+dependencies:
+  - TASK-58
 ordinal: 61000
 ---
 
