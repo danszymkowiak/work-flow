@@ -4,13 +4,13 @@ title: 'Setup skill: cover the sandbox, an old python3 and existing README/.giti
 status: To Do
 assignee: []
 created_date: '2026-12-13 07:19'
-updated_date: '2026-12-13 09:48'
+updated_date: '2026-12-13 21:44'
 labels: []
 milestone: m-6
 dependencies:
   - TASK-42
   - TASK-43
-  - TASK-58
+  - TASK-73
 ordinal: 44000
 ---
 
@@ -46,4 +46,6 @@ Absorbed item A4 of the personal-finances feedback (2026-12-13): end-of-file-fix
 From TASK-42: during the sandbox trial (#5), confirm the placeholder's form with stat -c %F .mcp.json .claude/settings.json (scaffold.py expects a character device); if it differs, fix _is_sandbox_placeholder.
 
 Done and committed: criteria 1-4, 6, 7 (SKILL.md runs scaffold.py via uv run --python <version> --no-project; sandbox-off steps named; blocked placeholders: delete the empty leftover and rerun with the sandbox off; step 7 stages with git add . minus .mcp.json and .claude/settings.json; existing-repo README/.gitignore steps; template pre-commit excludes; template CLAUDE.md Sandbox section). Checked in a bwrap stand-in (read-only / and HOME, read-only .git/hooks, .mcp.json, .claude/): commit, make check, check.sh --fast pass when ~/.cache/uv is writable; every uv run fails when it is not. In bwrap, binding /dev/null over a missing path leaves an empty read-only regular file on the real disk, which outside the sandbox scaffold.py lists as skipped (SKILL.md step 3 says to delete it). Open: #5, the trial in a real sandboxed session (this run was not sandboxed). To confirm there: stat -c %F .mcp.json .claude/settings.json; find . -type c (is settings.local.json also covered?); whether ~/.cache/uv is writable; whether all of .claude/ or only the settings files are read-only (could narrow the pre-commit exclude). Template gitignore's lib/ hides .claude/work-flow/lib: TASK-46.1.
+
+Deferred: waits on TASK-73
 <!-- SECTION:NOTES:END -->

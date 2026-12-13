@@ -1,10 +1,10 @@
 ---
 id: TASK-58
 title: 'Inbox: questions for the user'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-13 09:48'
-updated_date: '2026-12-13 12:13'
+updated_date: '2026-12-13 21:45'
 labels:
   - inbox
 dependencies: []
@@ -45,5 +45,25 @@ TASK-56: criterion #3 asks for a trial of /work-flow:endlesstask on examples/sam
 created: 2026-12-13 12:13
 ---
 TASK-50: criterion #4 is a trial of /work-flow:inbox with AskUserQuestion (two separate questions, answers recorded, inbox Done), which needs you. Options: (a) run /work-flow:inbox on this inbox (TASK-58) as the trial, (b) a sample_repo copy with two planted questions. I recommend (a) because these questions need answers anyway; it then answers this very question last (say the trial counts if it worked).
+---
+
+created: 2026-12-13 21:44
+---
+Answer to TASK-44: (a), the user runs the trial in a sandboxed session; later, waits on TASK-73.
+---
+
+created: 2026-12-13 21:44
+---
+Answer to TASK-46.3: (a), keep pathlib forbidden in the template and leave this repo's contract as is.
+---
+
+created: 2026-12-13 21:44
+---
+Answer to TASK-56: (a), count the 2026-12-13 runs on this repo (b3b21f8 to bdc8b5d, and TASK-61 to TASK-72) as the trial for #3.
+---
+
+created: 2026-12-13 21:45
+---
+Answer to TASK-50: (a), the /work-flow:inbox session of 2026-12-13 on this inbox (4 questions, one AskUserQuestion call each, answers recorded, inbox Done) counts as the trial for #4.
 ---
 <!-- COMMENTS:END -->
