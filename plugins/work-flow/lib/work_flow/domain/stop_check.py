@@ -35,7 +35,7 @@ def parse_timeout(raw: str | None) -> tuple[int, str | None]:
     """Return the timeout in seconds from the environment value, and a warning if invalid."""
     if raw is None:
         return DEFAULT_TIMEOUT, None
-    if raw.isdigit() and int(raw) > 0:
+    if raw.isdecimal() and int(raw) > 0:
         return int(raw), None
     return DEFAULT_TIMEOUT, (
         f"check on stop: WORK_FLOW_STOP_TIMEOUT={raw!r} is not a positive number of seconds; "

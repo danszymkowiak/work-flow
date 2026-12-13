@@ -211,6 +211,17 @@ def test_push_with_findings_or_flags_asks_with_them() -> None:
     assert "pyproject.toml" in reason
 
 
+def test_push_lists_a_removed_line_in_a_file_that_also_has_a_config_flag() -> None:
+    """Kills 1f96e304c7df: only a deleted file folds its removed lines into one line."""
+    removed = Finding("tests/conftest.py", Kind.REMOVED, "assert fixture_ok()")
+    flag = Finding("tests/conftest.py", Kind.CONFIG, "collect_ignore = ['test_b.py']")
+
+    reason = on_push(Review((removed,), (flag,)))
+
+    assert reason is not None
+    assert "assert fixture_ok()" in reason
+
+
 def test_push_with_nothing_found_does_not_ask() -> None:
     assert on_push(Review((), ())) is None
 

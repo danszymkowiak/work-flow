@@ -93,4 +93,18 @@ def test_other_dotfiles_need_no_reference() -> None:
 
 
 def test_a_markdown_file_outside_docs_decisions_is_no_reference() -> None:
-    assert check(branch(paths=("requirements.txt", "README.md"))) != ()
+    [problem] = check(branch(paths=("requirements.txt", "README.md")))
+
+    assert problem.startswith("decision check: requirements.txt changed")
+
+
+def test_pyproject_is_named_first_then_the_files_in_branch_order() -> None:
+    """Kills the changed.insert(0, ...) to 1 and to -1 mutants."""
+    after = BASE.replace('["requests>=2"]', '["requests>=2", "httpx"]')
+
+    [problem] = check(branch(after, paths=("pyproject.toml", "requirements.txt", ".importlinter")))
+
+    assert problem.startswith(
+        "decision check: pyproject.toml (dependencies or import contracts), requirements.txt, "
+        ".importlinter changed without a decision reference."
+    )

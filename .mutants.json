@@ -46,7 +46,7 @@
       "change": "- @dataclass(frozen=True)\n+ @dataclass(frozen=False)",
       "module": "src/work_flow/workflows/denylist_check.py",
       "operator": "core/ReplaceTrueWithFalse",
-      "reason": "frozen=True only blocks assignment, and no code assigns to these fields"
+      "reason": "instances are never assigned to after creation nor hashed (frozen with eq is what makes them hashable)"
     },
     "05ec37f1d208": {
       "change": "- def _plugin_hooks(raw: bytes | None) -> HookTable:\n+ def _plugin_hooks(raw: bytes - None) -> HookTable:",
@@ -300,12 +300,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "1f96e304c7df": {
-      "change": "- deleted = {f.path for f in findings if f.kind is Kind.DELETED}\n+ deleted = {f.path for f in findings if f.kind <= Kind.DELETED}",
-      "module": "src/work_flow/domain/test_guard.py",
-      "operator": "core/ReplaceComparisonOperator_Is_LtE",
-      "reason": "only CONFIG ('config changed') sorts below 'file deleted', and CONFIG findings are flags, never in the findings listed"
-    },
     "1fafe4deefeb": {
       "change": "- def parse_timeout(raw: str | None) -> tuple[int, str | None]:\n+ def parse_timeout(raw: str // None) -> tuple[int, str | None]:",
       "module": "src/work_flow/domain/stop_check.py",
@@ -388,7 +382,7 @@
       "change": "- @dataclass(frozen=True)\n+ @dataclass(frozen=False)",
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceTrueWithFalse",
-      "reason": "frozen=True only blocks assignment, and no code assigns to these fields"
+      "reason": "the key (no line number) covers the decorators of Finding, Review and Verdict; it survives on Review and Verdict, whose instances are never assigned to or hashed; Finding is hashed as a Counter key, so on Finding this change fails the tests"
     },
     "29449b5cb6b7": {
       "change": "- def _header_path(raw: str) -> str | None:\n+ def _header_path(raw: str) -> str + None:",
@@ -808,7 +802,7 @@
       "change": "- @dataclass(frozen=True)\n+ @dataclass(frozen=False)",
       "module": "src/work_flow/workflows/guard_tests.py",
       "operator": "core/ReplaceTrueWithFalse",
-      "reason": "frozen=True only blocks assignment, and no code assigns to these fields"
+      "reason": "instances are never assigned to after creation nor hashed (frozen with eq is what makes them hashable)"
     },
     "5598a5e8d80b": {
       "change": "- def _watched(text: str | None) -> list[object]:\n+ def _watched(text: str & None) -> list[object]:",
@@ -832,7 +826,7 @@
       "change": "- @dataclass(frozen=True)\n+ @dataclass(frozen=False)",
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceTrueWithFalse",
-      "reason": "frozen=True only blocks assignment, and no code assigns to these fields"
+      "reason": "instances are never assigned to after creation nor hashed (frozen with eq is what makes them hashable)"
     },
     "58ca53623937": {
       "change": "- def diffs(self, project_dir: str, base: str) -> Diffs | None:\n+ def diffs(self, project_dir: str, base: str) -> Diffs / None:",
@@ -1126,7 +1120,7 @@
       "change": "- @dataclass(frozen=True)\n+ @dataclass(frozen=False)",
       "module": "src/work_flow/entrypoints/cli.py",
       "operator": "core/ReplaceTrueWithFalse",
-      "reason": "frozen=True only blocks assignment, and no code assigns to these fields"
+      "reason": "instances are never assigned to after creation nor hashed (frozen with eq is what makes them hashable)"
     },
     "789d8fd0922c": {
       "change": "- def check_decisions(root: str, base: str, reader: BranchReader) -> tuple[str, ...] | None:\n+ def check_decisions(root: str, base: str, reader: BranchReader) -> tuple[str, ...] >> None:",
@@ -1602,12 +1596,6 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "9f78ad45e690": {
-      "change": "- changed.insert(0, f\"{PYPROJECT} (dependencies or import contracts)\")\n+ changed.insert( 1, f\"{PYPROJECT} (dependencies or import contracts)\")",
-      "module": "src/work_flow/domain/decision_check.py",
-      "operator": "core/NumberReplacer",
-      "reason": "changes only the order of the file names in the message"
-    },
     "9fe6f1038594": {
       "change": "- def branch(self, root: str, base: str) -> Branch | None:\n+ def branch(self, root: str, base: str) -> Branch >> None:",
       "module": "src/work_flow/io/git.py",
@@ -1738,7 +1726,7 @@
       "change": "- @dataclass(frozen=True)\n+ @dataclass(frozen=False)",
       "module": "src/work_flow/domain/denylist.py",
       "operator": "core/ReplaceTrueWithFalse",
-      "reason": "frozen=True only blocks assignment, and no code assigns to these fields"
+      "reason": "instances are never assigned to after creation nor hashed (frozen with eq is what makes them hashable)"
     },
     "b06df854348a": {
       "change": "- def branch(self, root: str, base: str) -> Branch | None:\n+ def branch(self, root: str, base: str) -> Branch % None:",
@@ -1896,17 +1884,11 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "bf559b053239": {
-      "change": "- changed.insert(0, f\"{PYPROJECT} (dependencies or import contracts)\")\n+ changed.insert( -1, f\"{PYPROJECT} (dependencies or import contracts)\")",
-      "module": "src/work_flow/domain/decision_check.py",
-      "operator": "core/NumberReplacer",
-      "reason": "changes only the order of the file names in the message"
-    },
     "c05ff210a6e5": {
       "change": "- if criteria and _CHECKBOX.search(criteria.group(1)):\n+ if criteria and _CHECKBOX.search(criteria.group( 0)):",
       "module": "src/work_flow/domain/backlog_lint.py",
       "operator": "core/NumberReplacer",
-      "reason": "group(0) adds only the --- or AC marker lines, which the field and checkbox patterns never match"
+      "reason": "Backlog.md always writes a newline after <!-- AC:BEGIN -->, so no criterion shares the marker's line; on such files group(0) adds only the marker lines, which the checkbox pattern never matches"
     },
     "c087504ec3a6": {
       "change": "- def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str | None:\n+ def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str ^ None:",
@@ -1966,7 +1948,7 @@
       "change": "- @dataclass(frozen=True)\n+ @dataclass(frozen=False)",
       "module": "src/work_flow/domain/decision_check.py",
       "operator": "core/ReplaceTrueWithFalse",
-      "reason": "frozen=True only blocks assignment, and no code assigns to these fields"
+      "reason": "instances are never assigned to after creation nor hashed (frozen with eq is what makes them hashable)"
     },
     "c87ee05e24ba": {
       "change": "- def _problem(path: str, text: str) -> str | None:\n+ def _problem(path: str, text: str) -> str * None:",
@@ -2074,7 +2056,7 @@
       "change": "- @dataclass(frozen=True)\n+ @dataclass(frozen=False)",
       "module": "src/work_flow/domain/stop_check.py",
       "operator": "core/ReplaceTrueWithFalse",
-      "reason": "frozen=True only blocks assignment, and no code assigns to these fields"
+      "reason": "instances are never assigned to after creation nor hashed (frozen with eq is what makes them hashable)"
     },
     "d15afec6225c": {
       "change": "- def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str | None]:\n+ def guard_push(project_dir: str, base: str, history: History) -> tuple[str ** None, str | None]:",

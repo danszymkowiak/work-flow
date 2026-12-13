@@ -97,6 +97,7 @@ def run_source(*args: str, env: dict[str, str] | None = None) -> subprocess.Comp
         text=True,
         check=False,
         env=env,
+        stdin=subprocess.DEVNULL,
     )
 
 

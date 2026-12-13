@@ -1,3 +1,4 @@
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -52,6 +53,14 @@ def test_tail_keeps_at_most_the_last_lines(lines: list[str]) -> None:
 
     assert len(tail(text).splitlines()) <= TAIL_LINES
     assert tail(text) == "\n".join(text.splitlines()[-TAIL_LINES:])
+
+
+@pytest.mark.parametrize("raw", ["\u00b2", "\u2460"])
+def test_parse_timeout_warns_on_digits_int_cannot_read(raw: str) -> None:
+    seconds, warning = parse_timeout(raw)
+
+    assert seconds == 120
+    assert warning is not None
 
 
 def test_parse_timeout() -> None:
