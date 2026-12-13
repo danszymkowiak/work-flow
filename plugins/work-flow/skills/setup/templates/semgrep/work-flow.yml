@@ -57,14 +57,43 @@ rules:
     languages: [python]
     severity: WARNING
     message: >-
-      .get(key, default) on configuration hides a missing or misspelt key behind a default,
-      so the program runs with a value nobody chose. Index the key (`config["key"]`) so a
-      missing key fails loudly, or declare the default once in a pydantic model.
-    patterns:
-      - pattern: $CONFIG.get($KEY, $DEFAULT)
-      - metavariable-regex:
-          metavariable: $CONFIG
-          regex: (?i).*(config|settings|conf|cfg|options|params)$
+      .get(key, default) on configuration or a parsed document hides a missing or misspelt key
+      behind a default, so the program runs with a value nobody chose. Index the key
+      (`config["key"]`) so a missing key fails loudly, or declare the default once in a
+      pydantic model. If the key is optional by contract (an API field, a pagination cursor),
+      say so in a comment and silence this line with
+      `# nosemgrep: work-flow-config-get-default`.
+    # Matches .get(key, default) on a value named like configuration, or on a document parsed by
+    # json.load, json.loads, tomllib.load, tomllib.loads or yaml.safe_load (or a table taken
+    # out of one). Symbolic propagation follows a variable back to the parse call that set it.
+    # Limits:
+    # - Within one function only: a document returned by a helper is not traced.
+    # - A subscript chain written out in one expression is followed at any depth; split across
+    #   variables, only through two subscripts.
+    # - Only those parse calls, spelled as module.function: `from json import loads`,
+    #   yaml.load, tomli and resp.json() are not traced.
+    # - The name match is not followed into values taken from the variable, so a merged copy
+    #   of a config table (`merged = {**config["a"], **x}`) is not flagged.
+    options:
+      symbolic_propagation: true
+    pattern-either:
+      - patterns:
+          - pattern: $CONFIG.get($KEY, $DEFAULT)
+          - metavariable-regex:
+              metavariable: $CONFIG
+              regex: (?i).*(config|settings|conf|cfg|options|params)$
+      - patterns:
+          - pattern: $DOCUMENT.get($KEY, $DEFAULT)
+          - metavariable-pattern:
+              metavariable: $DOCUMENT
+              patterns:
+                - pattern-either:
+                    - pattern: $PARSE(...)
+                    - pattern: $PARSE(...)[...]
+                    - pattern: $PARSE(...)[...][...]
+                - metavariable-regex:
+                    metavariable: $PARSE
+                    regex: ^(json\.loads?|tomllib\.loads?|yaml\.safe_load)$
 
   - id: work-flow-mock-unit-under-test
     languages: [python]

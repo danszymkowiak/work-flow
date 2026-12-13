@@ -1,6 +1,10 @@
 # Fixtures for `semgrep --test`: each rule has lines it must flag (ruleid) and must not (ok).
+import json
+import tomllib
 from unittest import mock
 from unittest.mock import patch
+
+import yaml
 
 from prices import load
 
@@ -61,6 +65,82 @@ def cached(cache, key):
 def window_strict(config):
     # ok: work-flow-config-get-default
     return config["return_window"]
+
+
+def hooks_of(raw):
+    document = json.loads(raw)
+    # ruleid: work-flow-config-get-default
+    return document.get("hooks", {})
+
+
+def project_of(path):
+    with open(path, "rb") as file:
+        data = tomllib.load(file)
+    # ruleid: work-flow-config-get-default
+    return data["tool"].get("ruff", {})
+
+
+def lookup_of(path):
+    with open(path) as file:
+        loaded = yaml.safe_load(file)
+    tables = loaded["tables"]
+    # ruleid: work-flow-config-get-default
+    return tables.get("prices", "daily")
+
+
+def hooks_from_file(path):
+    with open(path) as file:
+        document = json.load(file)
+    # ruleid: work-flow-config-get-default
+    return document.get("hooks", {})
+
+
+def ruff_line_length(path):
+    with open(path, "rb") as file:
+        # ruleid: work-flow-config-get-default
+        return tomllib.load(file)["tool"]["ruff"].get("line-length", 88)
+
+
+def ruff_section(path):
+    with open(path, "rb") as file:
+        ruff = tomllib.load(file)["tool"]["ruff"]
+    # ruleid: work-flow-config-get-default
+    return ruff.get("line-length", 88)
+
+
+def merged_window(config, overrides):
+    merged = {**config["windows"], **overrides}
+    # ok: work-flow-config-get-default
+    return merged.get("return_window", 1)
+
+
+def lint_select(raw):
+    # ruleid: work-flow-config-get-default
+    return json.loads(raw)["tool"]["ruff"]["lint"].get("select", [])
+
+
+def lint_ignore(raw):
+    document = json.loads(raw)
+    tool = document["tool"]
+    ruff = tool["ruff"]
+    lint = ruff["lint"]
+    # A limit: split across variables, the chain is followed through two subscripts only.
+    # ok: work-flow-config-get-default
+    return lint.get("ignore", [])
+
+
+def counted(words):
+    counts = {}
+    for word in words:
+        # ok: work-flow-config-get-default
+        counts[word] = counts.get(word, 0) + 1
+    return counts
+
+
+def document_strict(raw):
+    document = json.loads(raw)
+    # ok: work-flow-config-get-default
+    return document["hooks"]
 
 
 def test_daily_returns_mocked(prices):
