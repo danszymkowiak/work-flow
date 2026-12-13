@@ -61,3 +61,7 @@ def test_parse_timeout() -> None:
     assert seconds == 120
     assert warning is not None
     assert parse_timeout("0")[1] is not None
+
+
+def test_one_second_is_a_valid_timeout() -> None:
+    assert parse_timeout("1") == (1, None)

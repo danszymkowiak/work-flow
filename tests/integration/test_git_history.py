@@ -1,3 +1,4 @@
+import os
 import subprocess
 from pathlib import Path
 
@@ -144,3 +145,55 @@ def test_works_from_a_subfolder_and_with_noprefix_diff_config(repo: Path) -> Non
     assert diffs is not None
     found = review(diffs.log or "", diffs.worktree).findings
     assert [(f.path, f.kind) for f in found] == [("tests/test_a.py", Kind.REMOVED)]
+
+
+def fake_git(folder: Path, body: str) -> str:
+    """A git stand-in: a shell script that sees git's arguments as ``$@``."""
+    script = folder / "fake-git"
+    script.write_text(f"#!/bin/sh\n{body}\n")
+    script.chmod(0o755)
+    return str(script)
+
+
+posix_only = pytest.mark.skipif(os.name == "nt", reason="the fake git is a shell script")
+
+
+@posix_only
+def test_git_killed_by_a_signal_counts_as_failed(repo: Path, tmp_path: Path) -> None:
+    git_path = fake_git(tmp_path, "kill -9 $$")
+
+    assert GitHistory(git_path).diffs(str(repo), "main") is None
+
+
+@posix_only
+def test_branch_is_none_when_reading_the_messages_fails(repo: Path, tmp_path: Path) -> None:
+    git_path = fake_git(
+        tmp_path, 'case "$*" in *" log "*) exit 1 ;; *merge-base*) echo abc ;; esac; exit 0'
+    )
+
+    assert GitBranch(git_path).branch(str(repo), "main") is None
+
+
+def test_unrunnable_git_reads_as_failed(repo: Path, tmp_path: Path) -> None:
+    assert GitHistory(str(tmp_path / "no-git")).diffs(str(repo), "main") is None
+
+
+def test_unreadable_store_reads_as_nothing_reported(repo: Path) -> None:
+    (repo / ".git" / "work-flow" / "reported").mkdir(parents=True)
+
+    assert history().reported(str(repo)) == frozenset()
+
+
+def test_unwritable_store_is_ignored(repo: Path) -> None:
+    (repo / ".git" / "work-flow").write_text("not a folder")
+
+    history().record(str(repo), frozenset({"a"}))
+
+    assert history().reported(str(repo)) == frozenset()
+
+
+def test_records_add_up(repo: Path) -> None:
+    history().record(str(repo), frozenset({"a"}))
+    history().record(str(repo), frozenset({"b"}))
+
+    assert history().reported(str(repo)) == frozenset({"a", "b"})

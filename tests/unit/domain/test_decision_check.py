@@ -82,3 +82,15 @@ def test_new_or_removed_pyproject_compares_against_nothing() -> None:
 
 def test_unreadable_pyproject_counts_as_changed() -> None:
     assert check(branch(after="[project")) != ()
+
+
+def test_text_files_outside_requirements_need_no_reference() -> None:
+    assert check(branch(paths=("docs/notes.txt", "tests/data.txt"))) == ()
+
+
+def test_other_dotfiles_need_no_reference() -> None:
+    assert check(branch(paths=(".gitignore",))) == ()
+
+
+def test_a_markdown_file_outside_docs_decisions_is_no_reference() -> None:
+    assert check(branch(paths=("requirements.txt", "README.md"))) != ()

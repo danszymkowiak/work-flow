@@ -230,3 +230,37 @@ def test_removing_our_hooks_does_not_add_a_hooks_key_that_was_never_there() -> N
 
     assert SETTINGS_PATH not in actions
     assert actions[MANIFEST_PATH].kind is Kind.UPDATE
+
+
+def test_owned_copy_is_updated_whichever_way_the_content_sorts() -> None:
+    synced = apply_actions({}, plan_sync(PLUGIN, {}))
+
+    actions = by_path(plan_sync({**PLUGIN, "agents/reviewer.md": b"a"}, synced))
+
+    assert actions[".claude/agents/reviewer.md"] == Action(
+        Kind.UPDATE, ".claude/agents/reviewer.md", b"a"
+    )
+
+
+def test_equal_content_is_compared_by_value_not_identity() -> None:
+    synced = apply_actions({}, plan_sync(PLUGIN, {}))
+    copy = bytes(bytearray(b"reviewer"))
+
+    owned = by_path(plan_sync(PLUGIN, {**synced, ".claude/agents/reviewer.md": copy}))
+    unowned = by_path(plan_sync(PLUGIN, {".claude/agents/reviewer.md": copy}))
+
+    assert ".claude/agents/reviewer.md" not in owned
+    assert ".claude/agents/reviewer.md" not in unowned
+
+
+def test_apply_writes_an_update() -> None:
+    actions = (Action(Kind.UPDATE, "a", b"new"),)
+
+    assert apply_actions({"a": b"old"}, actions) == {"a": b"new"}
+
+
+def test_settings_are_written_with_two_space_indent_and_a_final_newline() -> None:
+    content = by_path(plan_sync(PLUGIN, {}))[SETTINGS_PATH].content
+    assert content is not None
+
+    assert content == (json.dumps(json.loads(content), indent=2) + "\n").encode()

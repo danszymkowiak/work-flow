@@ -1,5 +1,6 @@
 """The plugin runs the vendored copy of work_flow with nothing installed (TASK-4)."""
 
+import os
 import shutil
 import subprocess
 import sys
@@ -86,3 +87,51 @@ def test_bash_launcher_finds_a_python_and_runs_the_plugin(installed_plugin: Path
 
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == f"work-flow {work_flow.__version__}"
+
+
+def run_source(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    """Run this checkout's ``wiring.main`` with real command-line arguments."""
+    return subprocess.run(  # noqa: S603 - fixed command in a test
+        [sys.executable, "-c", "from work_flow.wiring import main; main()", *args],
+        capture_output=True,
+        text=True,
+        check=False,
+        env=env,
+    )
+
+
+def test_main_runs_the_command_named_on_the_command_line(tmp_path: Path) -> None:
+    result = run_source("sync", "--target", str(tmp_path), "--plugin", str(PLUGIN), "--dry-run")
+
+    assert result.returncode == 0, result.stderr
+    assert "would create: .claude/skills/write-task/SKILL.md" in result.stdout
+
+
+def test_main_runs_a_hook_named_on_the_command_line() -> None:
+    env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
+
+    result = run_source("hook", "stop-check", env=env)
+
+    assert result.returncode == 0, result.stderr
+    assert "CLAUDE_PROJECT_DIR is not set" in result.stderr
+
+
+def test_a_copy_under_lib_finds_the_plugin_folder_above_it(tmp_path: Path) -> None:
+    plugin = tmp_path / "plugin"
+    shutil.copytree(
+        REPO / "src" / "work_flow",
+        plugin / "lib" / "work_flow",
+        ignore=shutil.ignore_patterns("__pycache__"),
+    )
+    code = (
+        f"import sys; sys.path.insert(0, {str(plugin / 'lib')!r}); "
+        "from work_flow import wiring; print(wiring.PLUGIN_ROOT)"
+    )
+
+    # -S, so the checkout's installed package does not shadow the copy.
+    result = subprocess.run(  # noqa: S603 - fixed command in a test
+        [sys.executable, "-S", "-c", code], capture_output=True, text=True, check=False
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert Path(result.stdout.strip()) == plugin.resolve()

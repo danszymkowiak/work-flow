@@ -260,3 +260,39 @@ def test_removing_a_skip_added_on_the_branch_clears_it_and_is_no_finding() -> No
 
 def test_removing_an_existing_skip_is_no_finding() -> None:
     assert review("", diff("tests/test_a.py", "-@pytest.mark.skip")).findings == ()
+
+
+def test_a_tests_folder_below_the_root_holds_tests() -> None:
+    assert is_test_path("pkg/tests/helpers.py")
+
+
+def test_skip_words_outside_config_files_are_no_flag() -> None:
+    worktree = diff("docs/notes.md", "+addopts can skip tests") + diff("src/app.py", "+skip = 1")
+
+    assert review("", worktree).flags == ()
+
+
+def test_one_of_two_identical_removed_lines_restored_is_still_a_finding() -> None:
+    worktree = diff("tests/test_a.py", "-    assert ok()", "-    assert ok()", "+    assert ok()")
+
+    assert review("", worktree).findings == (
+        Finding("tests/test_a.py", Kind.REMOVED, "assert ok()"),
+    )
+
+
+def test_header_lines_of_a_pure_rename_are_not_read_as_changed_lines() -> None:
+    rename = (
+        "diff --git a/tests/test_old.py b/tests/test_skip.py\nsimilarity index 100%\n"
+        "rename from tests/test_old.py\nrename to tests/test_skip.py\n"
+    )
+
+    assert review("", diff("pyproject.toml", "+name = 'x'") + rename).flags == ()
+
+
+def test_renaming_another_file_onto_a_deleted_test_file_does_not_restore_it() -> None:
+    deleted = diff("tests/test_b.py", "-def test_b():", "-    assert b()", new="/dev/null")
+    renamed = diff("tests/test_b.py", "-def test_c():", "+def test_c2():", old="a/tests/test_c.py")
+
+    result = review(commits(deleted, renamed), "")
+
+    assert Finding("tests/test_b.py", Kind.DELETED, "") in result.findings

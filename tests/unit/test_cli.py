@@ -21,9 +21,11 @@ class FakeHistory:
         self.found = found
         self.keys: frozenset[str] = frozenset()
         self.dirs: list[str] = []
+        self.bases: list[str] = []
 
     def diffs(self, project_dir: str, base: str) -> Diffs | None:
         self.dirs.append(project_dir)
+        self.bases.append(base)
         return self.found
 
     def reported(self, project_dir: str) -> frozenset[str]:
@@ -261,3 +263,30 @@ def test_decision_check_passes_a_clean_branch() -> None:
 def test_decision_check_without_a_base_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.run(["decision-check", "--base", "nope"], "1", make_context({})) == 2
     assert "cannot compare . with nope" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("argv", [["sync"], ["decision-check"]])
+def test_a_missing_required_option_is_a_usage_error(argv: list[str]) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        cli.run(argv, "1", make_context({}))
+
+    assert exit_info.value.code == 2
+
+
+def test_push_guard_compares_against_the_base_branch_from_the_environment() -> None:
+    history = FakeHistory()
+    stdin = json.dumps({"tool_input": {"command": "git push"}, "cwd": "/p"})
+    env = {"WORK_FLOW_BASE_BRANCH": "origin/dev"}
+
+    cli.run(["hook", "push-guard"], "1", make_context({}, env=env, stdin=stdin, history=history))
+
+    assert history.bases == ["origin/dev"]
+
+
+def test_stop_check_compares_against_the_base_branch_from_the_environment() -> None:
+    history = FakeHistory()
+    env = {"CLAUDE_PROJECT_DIR": "/p", "WORK_FLOW_BASE_BRANCH": "origin/dev"}
+
+    cli.run(["hook", "stop-check"], "1", make_context({}, env=env, history=history))
+
+    assert history.bases == ["origin/dev"]

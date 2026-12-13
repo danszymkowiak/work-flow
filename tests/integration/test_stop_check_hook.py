@@ -1,10 +1,13 @@
+import os
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from work_flow import wiring
+from work_flow.domain.stop_check import Outcome
 from work_flow.entrypoints import cli
+from work_flow.io.process import ProcessRunner
 
 pytestmark = pytest.mark.integration
 
@@ -53,3 +56,12 @@ def test_missing_script_allows_with_a_note(
 def test_timeout_allows_with_a_note(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert run_hook(project(tmp_path, "sleep 30 & sleep 30\n"), timeout="1") == 0
     assert "timed out after 1 s" in capsys.readouterr().err
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX signals")
+def test_script_killed_by_a_signal_fails(tmp_path: Path) -> None:
+    script = project(tmp_path, "kill -9 $$\n") / "scripts" / "check.sh"
+
+    run = ProcessRunner().run(str(script), str(tmp_path), 10)
+
+    assert run.outcome is Outcome.FAILED
