@@ -38,6 +38,7 @@ class ScaffoldTest(unittest.TestCase):
         assert (self.dest / "src" / "my_tool" / "wiring.py").is_file()
         assert 'description = "Does x"' in self.text("pyproject.toml")
         assert (self.dest / ".gitignore").is_file()
+        assert (self.dest / ".semgrepignore").is_file()
 
     def test_python_version_defaults_to_3_14_and_can_be_chosen(self) -> None:
         self.run_files("--python", "3.13")

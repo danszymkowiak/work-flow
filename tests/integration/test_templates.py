@@ -133,35 +133,56 @@ def test_backlog_lint_without_work_flow_exits_2(sample: Path) -> None:
     assert "WORK_FLOW_LIB" in result.stderr
 
 
-@pytest.mark.skipif(
-    not (shutil.which("git") and shutil.which("make") and os.name == "posix"),
-    reason="needs git, make and a POSIX shell",
-)
-def test_a_fresh_clone_of_a_scaffolded_project_passes_backlog_lint(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+@pytest.fixture
+def scaffolded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A freshly scaffolded project in a new git repository, with nothing staged."""
     # The developer's own git config (signing, hooks, global excludes) must not decide this.
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
-    project, clone, bin_dir = tmp_path / "project", tmp_path / "clone", tmp_path / "bin"
+    project = tmp_path / "project"
     args = ["--project", "p", "--description", "P.", "--author", "A", "--email", "a@x.invalid"]
     subprocess.run(  # noqa: S603 - fixed command in a test
         [sys.executable, str(SETUP / "scaffold.py"), "files", str(project), *args],
         check=True,
         capture_output=True,
     )
-    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(project)]
-    subprocess.run([*git, "init", "-q"], check=True)  # noqa: S603
-    subprocess.run([*git, "add", "-A"], check=True)  # noqa: S603
-    subprocess.run([*git, "commit", "-q", "-m", "scaffold"], check=True)  # noqa: S603
-    subprocess.run(["git", "clone", "-q", str(project), str(clone)], check=True)  # noqa: S603, S607
-    # Stands in for uv, so the test needs no network: `uv run python X` runs X with this Python.
+    git(project, "init", "-q")
+    return project
+
+
+def git(repo: Path, *args: str) -> None:
+    command = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(repo), *args]
+    subprocess.run(command, check=True)  # noqa: S603 - fixed command in a test
+
+
+def fake_uv(bin_dir: Path, *command: str) -> dict[str, str]:
+    """Stands in for uv, so a test needs no network: `uv run X ARGS` runs `COMMAND ARGS`.
+
+    Returns the environment (without WORK_FLOW_LIB) with the fake first on PATH.
+    """
     bin_dir.mkdir()
     uv = bin_dir / "uv"
-    uv.write_text(f'#!/bin/sh\nshift 2\nexec "{sys.executable}" -I -S "$@"\n')
+    quoted = " ".join(f'"{part}"' for part in command)
+    uv.write_text(f'#!/bin/sh\nshift 2\nexec {quoted} "$@"\n')
     uv.chmod(0o755)
     env = {k: v for k, v in os.environ.items() if k != "WORK_FLOW_LIB"}
     env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
+    return env
+
+
+@pytest.mark.skipif(
+    not (shutil.which("git") and shutil.which("make") and os.name == "posix"),
+    reason="needs git, make and a POSIX shell",
+)
+def test_a_fresh_clone_of_a_scaffolded_project_passes_backlog_lint(
+    scaffolded: Path, tmp_path: Path
+) -> None:
+    clone = tmp_path / "clone"
+    git(scaffolded, "add", "-A")
+    git(scaffolded, "commit", "-q", "-m", "scaffold")
+    subprocess.run(["git", "clone", "-q", str(scaffolded), str(clone)], check=True)  # noqa: S603, S607
+    # `uv run python X` runs X with this Python.
+    env = fake_uv(tmp_path / "bin", sys.executable, "-I", "-S")
 
     result = subprocess.run(  # noqa: S603
         ["make", "-C", str(clone), "backlog-lint"],  # noqa: S607
@@ -358,3 +379,55 @@ def test_claude_md_template_lists_what_needs_the_sandbox_off() -> None:
 
     for needs_it_off in ("make setup", "pre-commit install", "git commit", ".mcp.json"):
         assert needs_it_off in section, needs_it_off
+
+
+def semgrepignore_entries() -> list[str]:
+    lines = (TEMPLATES / "semgrepignore").read_text().splitlines()
+    return [line.strip() for line in lines if line.strip() and not line.startswith("#")]
+
+
+def test_semgrepignore_replaces_the_defaults_without_skipping_tests() -> None:
+    entries = semgrepignore_entries()
+
+    assert not any(e.strip("/").startswith("tests") for e in entries), entries
+    # semgrep's defaults for large and generated folders, then work-flow's own non-code folders.
+    defaults = {".git/", ".venv/", ".env/", ".tox/", ".semgrep/", "node_modules/", "vendor/"}
+    assert defaults | {"build/", "dist/"} | {".claude/", "backlog/", "docs/"} <= set(entries)
+
+
+@pytest.mark.skipif(
+    not (shutil.which("semgrep") and shutil.which("git") and shutil.which("bash")),
+    reason="needs semgrep (a dev dependency), git and bash",
+)
+def test_semgrep_on_a_scaffolded_project_flags_a_violation_in_tests(
+    scaffolded: Path, tmp_path: Path
+) -> None:
+    (scaffolded / "tests" / "test_x.py").write_text(
+        "from unittest import mock\n\nfrom p import wiring\n\n\n"
+        "def test_x():\n"
+        '    with mock.patch.object(wiring, "main"):\n'
+        "        wiring.main()\n"
+    )
+    # In a git repository semgrep scans the files git knows, minus .semgrepignore or its defaults.
+    git(scaffolded, "add", "-A")
+    semgrep = shutil.which("semgrep")
+    assert semgrep is not None
+    # `uv run semgrep X` runs this semgrep on X.
+    env = fake_uv(tmp_path / "bin", semgrep)
+    makefile = (scaffolded / "Makefile").read_text().splitlines()
+    scan = makefile[makefile.index("semgrep:") + 1].split()
+
+    result = subprocess.run(  # noqa: S603 - the scaffolded Makefile's own scan
+        ["bash", *scan, "--json"],  # noqa: S607
+        capture_output=True,
+        text=True,
+        cwd=scaffolded,
+        env=env,
+        check=False,
+    )
+
+    assert result.returncode == 1, result.stderr
+    findings = json.loads(result.stdout)["results"]
+    assert [(f["path"], f["check_id"].rsplit(".", 1)[-1]) for f in findings] == [
+        ("tests/test_x.py", "work-flow-mock-unit-under-test")
+    ]

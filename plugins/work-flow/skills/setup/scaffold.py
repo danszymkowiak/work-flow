@@ -30,7 +30,11 @@ TEMPLATES = HERE / "templates"
 CI = HERE / "ci"
 RUNTIME = HERE.parent.parent / "lib" / "work_flow"
 # Stored under other names so git and tools do not apply them to the skill's own folder.
-RENAMES = {"gitignore": ".gitignore", "pyproject.toml.tmpl": "pyproject.toml"}
+RENAMES = {
+    "gitignore": ".gitignore",
+    "semgrepignore": ".semgrepignore",
+    "pyproject.toml.tmpl": "pyproject.toml",
+}
 LICENSE_MARK = "  # work-flow: license"
 SETTINGS = ".claude/settings.json"
 DEFINITION_OF_DONE = [

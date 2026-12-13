@@ -25,7 +25,7 @@ off; the scaffolded `CLAUDE.md` lists them for later sessions. If a `uv` command
 
 | Area | Files |
 |---|---|
-| Tooling | `pyproject.toml` (ruff with the extra rules, mypy strict, pytest on 8 xdist workers, branch coverage 100% on the core, vulture, import-linter contracts), `.python-version`, `Makefile` (every check), `scripts/check.sh` (wrapper; `--fast` for the stop hook), `scripts/semgrep.sh` (semgrep with its state in a temp folder, for the sandbox), `.pre-commit-config.yaml`, `vulture_whitelist.py`, `semgrep/` |
+| Tooling | `pyproject.toml` (ruff with the extra rules, mypy strict, pytest on 8 xdist workers, branch coverage 100% on the core, vulture, import-linter contracts), `.python-version`, `Makefile` (every check), `scripts/check.sh` (wrapper; `--fast` for the stop hook), `scripts/semgrep.sh` (semgrep with its state in a temp folder, for the sandbox), `.semgrepignore` (replaces semgrep's defaults, which skip `tests/`), `.pre-commit-config.yaml`, `vulture_whitelist.py`, `semgrep/` |
 | Code | `src/<pkg>/` layers: `domain`, `workflows`, `io`, `entrypoints`, `wiring.py`; `tests/unit`, `tests/integration`, `tests/conftest.py` (Hypothesis profiles), `tests/timing.py` (a unit test over 1 s fails) |
 | CI | GitHub: `.github/workflows/ci.yml`, `.github/dependabot.yml`. Bitbucket: `bitbucket-pipelines.yml` with the pull request checks (diff-cover, size warning, decision check) |
 | Claude | `CLAUDE.md`, `.claude/settings.json` (auto memory, the work-flow plugin, commit critic hook), `.claude/commit-critic.md`, `.claude/rules/`, `.mcp.json` (Backlog's MCP server), `.claude/work-flow/lib` (the work-flow runtime for `scripts/backlog_lint.py` and `scripts/decision_check.py`) |

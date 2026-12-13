@@ -1,0 +1,15 @@
+# Replaces semgrep's built-in ignore list, which skips tests/ and so the rules for tests.
+# Keeps its defaults for large and generated folders, without tests/, and adds work-flow's
+# own non-code folders (.claude/, backlog/, docs/).
+.git/
+.venv/
+.env/
+.tox/
+.semgrep/
+node_modules/
+vendor/
+build/
+dist/
+.claude/
+backlog/
+docs/
