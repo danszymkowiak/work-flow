@@ -11,7 +11,7 @@ pytestmark = pytest.mark.integration
 
 SKILLS = Path(__file__).resolve().parents[2] / "plugins/work-flow/skills"
 VENDORED = ["brainstorming", "writing-plans", "test-driven-development", "executing-plans"]
-MANUAL_ONLY = ["hello", "simplify", "mutants", "endlesstask", "setup", *VENDORED]
+MANUAL_ONLY = ["hello", "simplify", "mutants", "endlesstask", "inbox", "setup", *VENDORED]
 MODEL_INVOCABLE = ["write-task", "brainteam", "debrief"]
 
 
@@ -478,7 +478,7 @@ def test_tdd_one_second_rule_names_free_text_generation_and_its_remedy() -> None
 
 def forbids(text: str, action: str) -> bool:
     """Some clause of the text puts the action under "do not" or "never"."""
-    return re.search(rf"\b(?:do not|never)\b[^.;:]*\b{re.escape(action)}\b", text) is not None
+    return re.search(rf"\b(?i:do not|never)\b[^.;:]*\b{re.escape(action)}\b", text) is not None
 
 
 def endlesstask_brief() -> tuple[str, str, str]:
@@ -568,3 +568,127 @@ def test_endlesstask_stashes_untracked_files_and_pops_the_stash_on_resume() -> N
     assert re.search(
         r"If the notes name a stash[^.]*`git stash pop[^.]*before handing the task over", start
     )
+
+
+def inbox_step(number: int) -> str:
+    return skill_step("inbox", "Steps", number)
+
+
+def endlesstask_question_form() -> str:
+    ask = skill_step("endlesstask", "When a task is blocked", 2)
+    found = re.search(r'--comment "(TASK-<n>: [^"]*)"', ask)
+    assert found is not None
+    return found.group(1)
+
+
+def endlesstask_later_dep() -> str:
+    deferred = endlesstask_section("When a task is blocked").split("**Answer: later.**", 1)[1]
+    found = re.search(r"`backlog task edit <id> --dep [^`]*`", deferred)
+    assert found is not None
+    return found.group(0)
+
+
+def test_inbox_reads_questions_in_the_endlesstask_form_and_answers_in_any_form() -> None:
+    sort = inbox_step(2)
+
+    assert sort.startswith("**Sort the comments.**")
+    assert f"`{endlesstask_question_form()}`" in sort
+    assert states(
+        sort, "Any later comment that names `TASK-<n>` and asks nothing itself counts as its answer"
+    )
+    assert "`Answer to TASK-<n>: <answer>`" in sort
+    assert "`Answer to TASK-<n> (<short question>): <answer>`" in sort
+    assert "more than one question" in sort
+    other = [s for s in sentences(sort) if "neither asks nor answers" in s]
+    assert len(other) == 1, other
+    for action in ("asked about", "holds the inbox open"):
+        assert forbids(other[0], action), action
+    assert "is listed once" in other[0]
+    assert "FYI" not in (SKILLS / "inbox" / "SKILL.md").read_text(encoding="utf-8")
+
+
+def test_inbox_asks_one_question_per_call_after_context_implications_and_recommendation() -> None:
+    ask = inbox_step(3)
+
+    assert ask.startswith("**Take the open questions one at a time,**")
+    context = ask.index("**Context:**")
+    implications = ask.index("**Implications:**")
+    recommendation = ask.index("**Recommendation:**")
+    call = ask.index("**Ask:**")
+    assert context < implications < recommendation < call
+    assert "the blocked task" in ask[context:implications]
+    assert "what was done" in ask[context:implications]
+    assert "each option" in ask[implications:recommendation]
+    asking = ask[call:]
+    assert asks_or_waits(asking)
+    assert states(asking, "one AskUserQuestion call with exactly one question")
+    assert forbids(asking, "put two questions in one call")
+    choices = [s for s in sentences(asking) if "The choices are" in s]
+    assert len(choices) == 1, choices
+    assert "**Later**" in choices[0]
+    assert "`(Recommended)`" in choices[0]
+
+
+def test_inbox_records_each_answer_with_the_endlesstask_comment_command() -> None:
+    record = inbox_step(4)
+    endlesstask = skill_step("endlesstask", "When a task is blocked", 2)
+
+    assert record.startswith("**Record the answer**")
+    assert "backlog task edit <inbox-id> --comment" in endlesstask
+    assert '`backlog task edit <inbox-id> --comment "Answer to TASK-<n>: <answer>"`' in record
+    assert "--append-notes" in record.split("--comment", 1)[1]
+    assert states(record, "before the next question")
+    assert states(record, "A **Later** answer is recorded by step 5 only")
+
+
+def test_inbox_hands_a_later_answer_to_the_endlesstask_owner_flow() -> None:
+    later = inbox_step(5)
+
+    assert later.startswith("**A Later answer**")
+    assert "**Answer: later**" in later
+    ask_first = later.index("AskUserQuestion")
+    create = later.index("-l owner")
+    assert ask_first < create
+    assert "what the user will do" in later[:create]
+    assert "`.task.dependencies`" in later
+    assert "drop the inbox id" in later
+    assert endlesstask_later_dep() in later
+    assert "`Answer to TASK-<n>: later, waits on TASK-<owner>.`" in later
+    assert len(re.findall(r"--comment", later)) == 1
+
+
+def test_endlesstask_works_a_task_already_deferred_once_instead_of_deferring_it_again() -> None:
+    take = skill_step("endlesstask", "The loop", 2)
+    later = inbox_step(5)
+
+    marker = "`waits on TASK-<owner>`"
+    assert marker in take
+    assert "waits on TASK-<owner>" in later
+    after = take.split(marker, 1)[1].split(". ", 1)[0]
+    assert "go-ahead" in after
+    assert "the task is worked" in after
+    deferred = endlesstask_section("When a task is blocked").split("**Answer: later.**", 1)[1]
+    assert '--append-notes "Deferred: waits on TASK-<owner>"' in deferred
+
+
+def test_endlesstask_points_the_user_at_the_inbox_skill() -> None:
+    inbox = endlesstask_section("The inbox task")
+    end = skill_step("endlesstask", "Report", 2)
+
+    assert "`/work-flow:inbox`" in inbox
+    assert "one line on answering: run `/work-flow:inbox`" in end
+
+
+def test_inbox_checks_the_waiting_tasks_before_it_marks_the_inbox_done() -> None:
+    close = inbox_step(6)
+
+    assert close.startswith("**Close the inbox.**")
+    dependents = close.index("Dependents")
+    done = close.index("`backlog task edit <inbox-id> -s Done`")
+    assert dependents < done
+    assert "no question in the inbox" in close[:done]
+    assert re.search(r"\bask the user\b[^.]*\beach\b", close[:done], re.IGNORECASE)
+    assert forbids(close, "mark it Done over them")
+    assert states(close, "every question has an answer")
+    assert states(close, "every task waiting on it becomes ready for the next endlesstask run")
+    assert forbids(close, "mark it Done")

@@ -30,7 +30,8 @@ The run leans on what the work-flow plugin provides instead of prose rules:
 - Find it: `backlog task list -l inbox -s "To Do" --plain`. None: create it when the first
   question comes up.
 - Questions go in as comments: `backlog task edit <inbox-id> --comment "<text>"`. The user
-  answers in its comments (the same `--comment`) and marks it Done. Every task that waits on it becomes
+  answers with `/work-flow:inbox`, or by hand in its comments (the same `--comment`), and
+  marks it Done. Every task that waits on it becomes
   ready again. The next question after that opens a new inbox.
 
 ## The loop
@@ -44,7 +45,9 @@ The run leans on what the work-flow plugin provides instead of prose rules:
 2. Take the first remaining task, in the listed (priority) order. `backlog task view <id>
    --plain`: read the description, acceptance criteria, notes and comments. If it waited on
    an earlier inbox, read that inbox's comments for the answer. If the answer is that it
-   waits until later, follow **Answer: later** below and go to 1.
+   waits until later, follow **Answer: later** below and go to 1, unless the answer or the
+   task's notes already name `waits on TASK-<owner>`: then it was deferred once, the owner
+   task being Done is the go-ahead, and the task is worked.
 3. `backlog task edit <id> -s "In Progress"`. If the notes hold no `Base:` line yet, record
    where the task starts, so it survives summarization and a resume after a block:
    `backlog task edit <id> --append-notes "Base: $(git rev-parse HEAD)"`. If the notes name a
@@ -128,7 +131,9 @@ does>" -l owner` and the steps in its description. Then repoint the waiting task
 owner task. `--dep` *replaces* the dependencies, so read the existing ones first
 (`backlog task view <id> --json`, `.task.dependencies`), drop the inbox id, and pass the
 other dependencies together with the owner task instead of the inbox:
-`backlog task edit <id> --dep <other-ids>,<owner-id> -s "To Do"`. The owner task is skipped
+`backlog task edit <id> --dep <other-ids>,<owner-id> -s "To Do"`, then
+`backlog task edit <id> --append-notes "Deferred: waits on TASK-<owner>"`, so the task is
+not deferred again when it comes back. The owner task is skipped
 by step 1; marking it Done makes the waiting task ready again.
 
 ## Report
@@ -143,7 +148,8 @@ When nothing is ready:
    - stashes left behind;
    - the debrief's report: the memory files it touched and the deletions it proposes;
    - if Python modules changed, a proposal to run `/work-flow:mutants`;
-   - one line on answering: comment on the inbox task, then mark it Done.
+   - one line on answering: run `/work-flow:inbox`, or comment on the inbox task and mark it
+     Done.
 
 ## Rules for the whole run
 | Situation | What to do |
