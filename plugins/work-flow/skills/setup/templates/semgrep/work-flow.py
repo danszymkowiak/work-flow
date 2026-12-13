@@ -81,3 +81,67 @@ def test_daily_returns_with_fake_reader(prices):
     with mock.patch.object(load, "read_csv", return_value=prices):
         result = load.daily_returns(prices)
     assert len(result) == len(prices)
+
+
+def test_daily_returns_mocked_in_assert(prices):
+    # ruleid: work-flow-mock-unit-under-test
+    with patch.object(load, "daily_returns", return_value=[0.0]):
+        assert load.daily_returns(prices) == [0.0]
+
+
+def test_daily_returns_mocked_in_nested_assert(prices):
+    # ruleid: work-flow-mock-unit-under-test
+    with mock.patch.object(load, "daily_returns", return_value=[0.0]):
+        assert len(load.daily_returns(prices)) == 1
+
+
+def test_daily_returns_real_after_patch(prices):
+    # ok: work-flow-mock-unit-under-test
+    with patch.object(load, "daily_returns", return_value=[0.0]):
+        pass
+    assert load.daily_returns(prices) == []
+
+
+def test_daily_returns_other_call_in_assert(prices):
+    # ok: work-flow-mock-unit-under-test
+    with patch.object(load, "read_csv", return_value=prices):
+        assert load.daily_returns(prices) == []
+
+
+def test_daily_returns_mocked_under_if(prices):
+    # ruleid: work-flow-mock-unit-under-test
+    with patch.object(load, "daily_returns", return_value=[0.0]):
+        if prices:
+            assert load.daily_returns(prices) == [0.0]
+
+
+def test_daily_returns_mocked_under_for(prices):
+    # ruleid: work-flow-mock-unit-under-test
+    with patch.object(load, "daily_returns", return_value=[0.0]):
+        for price in prices:
+            load.daily_returns([price])
+
+
+def test_daily_returns_mocked_in_nested_with(prices):
+    # ruleid: work-flow-mock-unit-under-test
+    with patch.object(load, "daily_returns", return_value=[0.0]):
+        with open("prices.csv") as handle:
+            load.daily_returns(handle)
+
+
+def test_daily_returns_mocked_as_fake(prices):
+    # ruleid: work-flow-mock-unit-under-test
+    with patch.object(load, "daily_returns", return_value=[0.0]) as fake:
+        assert load.daily_returns(prices) == fake.return_value
+
+
+def test_daily_returns_mocked_with_other_manager(prices):
+    # ruleid: work-flow-mock-unit-under-test
+    with patch.object(load, "daily_returns", return_value=[0.0]), open("prices.csv"):
+        assert load.daily_returns(prices) == [0.0]
+
+
+def test_fake_daily_returns_only(prices):
+    # ok: work-flow-mock-unit-under-test
+    with patch.object(load, "daily_returns", return_value=[0.0]) as fake:
+        fake.assert_called_once()

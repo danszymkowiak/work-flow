@@ -73,12 +73,22 @@ rules:
       This test patches the function it then calls, so it tests the mock, not the code; it
       passes even if the real function is broken. Patch only the collaborators at the edge
       (I/O, clock, network) and call the real function.
-    pattern-either:
-      - pattern: |
-          with $MOCK.patch.object($MODULE, "$NAME", ...):
-              ...
-              $MODULE.$NAME(...)
-      - pattern: |
-          with patch.object($MODULE, "$NAME", ...):
-              ...
-              $MODULE.$NAME(...)
+    # The call may sit anywhere in the with body (a statement, an assignment, inside an assert),
+    # so the body is matched as a whole and searched for the call.
+    patterns:
+      - pattern-either:
+          - pattern: |
+              with $MOCK.patch.object($MODULE, "$NAME", ...):
+                  $...BODY
+          - pattern: |
+              with patch.object($MODULE, "$NAME", ...):
+                  $...BODY
+          - pattern: |
+              with $MOCK.patch.object($MODULE, "$NAME", ...) as $FAKE:
+                  $...BODY
+          - pattern: |
+              with patch.object($MODULE, "$NAME", ...) as $FAKE:
+                  $...BODY
+      - metavariable-pattern:
+          metavariable: $...BODY
+          pattern: $MODULE.$NAME(...)

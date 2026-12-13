@@ -3,9 +3,10 @@ id: TASK-52
 title: >-
   semgrep rule work-flow-mock-unit-under-test: match the call anywhere in the
   with body
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-13 09:11'
+updated_date: '2026-12-13 11:14'
 labels: []
 milestone: m-6
 dependencies: []
@@ -20,8 +21,8 @@ The rule matches $MODULE.$NAME(...) only as a bare statement inside with patch.o
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 templates/semgrep/work-flow.py has a # ruleid: case with the call inside an assert under patch.object
-- [ ] #2 make check passes (it runs semgrep --test on the template rules)
+- [x] #1 templates/semgrep/work-flow.py has a # ruleid: case with the call inside an assert under patch.object
+- [x] #2 make check passes (it runs semgrep --test on the template rules)
 <!-- AC:END -->
 
 ## Definition of Done
@@ -30,3 +31,9 @@ The rule matches $MODULE.$NAME(...) only as a bare statement inside with patch.o
 - [ ] #2 claude plugin validate . passes (once the plugin manifests exist)
 - [ ] #3 No firm-specific content (boundary rules in docs/vision.md)
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+work-flow-mock-unit-under-test matches the whole with patch.object(...) block (with or without 'as fake', any number of managers) and looks for $MODULE.$NAME(...) anywhere in its body via metavariable-pattern, so calls inside asserts, if/for and nested with are flagged; findings stay on the with line. Fixtures for each form plus ok cases (call after the block, a different patched function, assertions on the mock only).
+<!-- SECTION:FINAL_SUMMARY:END -->
