@@ -1,3 +1,4 @@
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -10,7 +11,7 @@ pytestmark = pytest.mark.integration
 
 SKILLS = Path(__file__).resolve().parents[2] / "plugins/work-flow/skills"
 VENDORED = ["brainstorming", "writing-plans", "test-driven-development", "executing-plans"]
-MANUAL_ONLY = ["hello", "simplify", "mutants", *VENDORED]
+MANUAL_ONLY = ["hello", "simplify", "mutants", "endlesstask", *VENDORED]
 MODEL_INVOCABLE = ["write-task", "brainteam", "debrief"]
 
 
@@ -110,3 +111,27 @@ def test_mutants_documents_its_state_file_and_triage_outcomes() -> None:
     assert "survivors.py accept" in text
     assert "backlog task create" in text
     assert "~/.claude/skills" not in text
+
+
+def test_endlesstask_names_only_plugin_pieces_that_exist() -> None:
+    text = (SKILLS / "endlesstask" / "SKILL.md").read_text(encoding="utf-8")
+    plugin = SKILLS.parent
+    named = set(re.findall(r"work-flow:([a-z-]+)", text))
+    hooks = (plugin / "hooks" / "hooks.json").read_text(encoding="utf-8")
+
+    assert {"reviewer", "write-task", "brainteam", "debrief", "mutants"} <= named
+    for name in named:
+        assert (SKILLS / name / "SKILL.md").is_file() or (
+            plugin / "agents" / f"{name}.md"
+        ).is_file()
+    for hook in re.findall(r"`([a-z-]+)` \| hook", text):
+        assert f"hook {hook}" in hooks, hook
+    assert "~/.claude/skills" not in text
+
+
+def test_endlesstask_keeps_the_inbox_rules() -> None:
+    text = (SKILLS / "endlesstask" / "SKILL.md").read_text(encoding="utf-8")
+
+    assert "Never AskUserQuestion, never wait for a reply." in text
+    assert "Make the task wait on the inbox." in text
+    assert "Pushing is an inbox question." in text
