@@ -1,10 +1,10 @@
 ---
 id: TASK-25
 title: Trial the templates on the sample repo
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-12 10:34'
-updated_date: '2026-12-13 06:48'
+updated_date: '2026-12-13 07:11'
 labels: []
 milestone: m-4
 dependencies:
@@ -45,3 +45,9 @@ Apply the templates to a fresh copy of examples/sample_repo by running the setup
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-13 (endlesstask): not started; waits on TASK-41 (drop like TASK-19, or run; criterion #3 names a denylist hook the templates lack).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Dropped at the user's request (2026-12-13, inbox TASK-41): the setup was verified end to end on freshly scaffolded repos during TASK-30 and TASK-40, and the user edits the plugin as they use it. Acceptance criteria left unchecked on purpose.
+<!-- SECTION:FINAL_SUMMARY:END -->
