@@ -4,6 +4,7 @@ title: 'Setup skill: cover the sandbox, an old python3 and existing README/.giti
 status: To Do
 assignee: []
 created_date: '2026-12-13 07:19'
+updated_date: '2026-12-13 09:11'
 labels: []
 milestone: m-6
 dependencies:
@@ -25,6 +26,8 @@ A test-project trial found setup steps that fail in Claude Code's sandbox or on 
 - [ ] #3 Same check passes: SKILL.md says to write blocked placeholders outside the sandbox and step 7 no longer uses git add -A
 - [ ] #4 Same check passes: the Existing repository section covers README.md and .gitignore
 - [ ] #5 Trial: /work-flow:setup on a fresh folder inside the sandbox reaches make check passing
+- [ ] #6 Template .pre-commit-config.yaml excludes .mcp.json and .claude/ from trailing-whitespace and end-of-file-fixer; test_templates.py checks it
+- [ ] #7 The scaffold's CLAUDE.md (or CONTRIBUTING.md) lists the make targets and hooks that need the sandbox off; test_templates.py checks the section exists
 <!-- AC:END -->
 
 ## Definition of Done
@@ -33,3 +36,9 @@ A test-project trial found setup steps that fail in Claude Code's sandbox or on 
 - [ ] #2 claude plugin validate . passes (once the plugin manifests exist)
 - [ ] #3 No firm-specific content (boundary rules in docs/vision.md)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Absorbed item A4 of the personal-finances feedback (2026-12-13): end-of-file-fixer fails opening the sandbox-protected .mcp.json and .claude/settings.json, so every commit ran unsandboxed.
+<!-- SECTION:NOTES:END -->
