@@ -129,7 +129,8 @@ def test_lines_that_look_like_headers_inside_a_hunk_are_lines() -> None:
 
 
 def test_an_empty_line_inside_a_hunk_is_skipped() -> None:
-    changed = diff("tests/test_a.py", "-    assert f() == 1", "", "+    assert f() == 1")
+    # Split at the empty line, the skip would sit apart from the new test it decorates.
+    changed = diff("tests/test_a.py", "+@pytest.mark.skip", "", "+def test_b():", "+    pass")
 
     assert review("", changed).findings == ()
 
@@ -429,21 +430,23 @@ def test_header_lines_of_a_pure_rename_are_not_read_as_changed_lines() -> None:
     assert review("", diff("pyproject.toml", "+name = 'x'") + rename).flags == ()
 
 
+def deleted_test_b() -> str:
+    return diff("tests/test_b.py", "-def test_b():", "-    assert b()", new="/dev/null")
+
+
 def test_renaming_another_file_onto_a_deleted_test_file_does_not_restore_it() -> None:
-    deleted = diff("tests/test_b.py", "-def test_b():", "-    assert b()", new="/dev/null")
     renamed = diff("tests/test_b.py", "-def test_c():", "+def test_c2():", old="a/tests/test_c.py")
 
-    result = review(commits(deleted, renamed), "")
+    result = review(commits(deleted_test_b(), renamed), "")
 
     assert Finding("tests/test_b.py", Kind.DELETED, "") in result.findings
 
 
 def skip_where_a_deleted_test_file_was() -> Review:
     """A test file deleted, then another renamed onto its path with a skip added."""
-    deleted = diff("tests/test_b.py", "-def test_b():", "-    assert b()", new="/dev/null")
     renamed = diff("tests/test_b.py", "+@pytest.mark.skip", " def test_c():", old="a/tests/test_c.py")
 
-    return review(commits(deleted, renamed), "")
+    return review(commits(deleted_test_b(), renamed), "")
 
 
 def test_a_skip_added_where_a_deleted_test_file_was_is_listed() -> None:
@@ -651,6 +654,7 @@ def test_hunk_boundaries_and_context_lines_split_hunks_in_every_file_of_a_diff()
     assert [f.path for f in review("", worktree).findings] == ["tests/test_b.py", "tests/test_c.py"]
 
 
+# The long test names are deliberate: their lengths make mutants of _indent's arithmetic change the result.
 @pytest.mark.parametrize(
     ("lines", "kinds"),
     [
@@ -689,11 +693,12 @@ def test_change_to_a_test_named_source_file_without_tests_is_no_finding() -> Non
     assert review("", changed, without_tests=frozenset({GUARD})) == Review((), ())
 
 
-def test_test_named_file_without_tests_still_counts_in_a_tests_folder() -> None:
-    changed = diff("tests/test_a.py", "-    assert f() == 1")
+@pytest.mark.parametrize("path", ["tests/test_a.py", "pkg/tests/test_a.py"])
+def test_test_named_file_without_tests_still_counts_in_a_tests_folder(path: str) -> None:
+    changed = diff(path, "-    assert f() == 1")
 
-    assert review("", changed, without_tests=frozenset({"tests/test_a.py"})).findings == (
-        Finding("tests/test_a.py", Kind.REMOVED, "assert f() == 1"),
+    assert review("", changed, without_tests=frozenset({path})).findings == (
+        Finding(path, Kind.REMOVED, "assert f() == 1"),
     )
 
 
@@ -711,15 +716,8 @@ def test_test_named_file_with_tests_outside_a_tests_folder_is_a_test_file() -> N
     assert review("", changed).findings == (Finding("pkg/test_a.py", Kind.REMOVED, "assert f() == 1"),)
 
 
-def test_test_named_file_without_tests_still_counts_in_a_nested_tests_folder() -> None:
-    changed = diff("pkg/tests/test_a.py", "-    assert f() == 1")
-
-    assert review("", changed, without_tests=frozenset({"pkg/tests/test_a.py"})).findings == (
-        Finding("pkg/tests/test_a.py", Kind.REMOVED, "assert f() == 1"),
-    )
-
-
-def test_skip_on_a_new_test_in_a_star_test_file_is_no_finding() -> None:
+def test_skip_on_a_new_test_in_a_file_named_before_conftest_is_no_finding() -> None:
+    # app_test.py sorts before conftest.py, so a name comparison in place of equality would misjudge it.
     added = diff("tests/app_test.py", "+@pytest.mark.skip", "+def test_b():", "+    pass")
 
     assert review("", added).findings == ()
@@ -1066,6 +1064,8 @@ def test_test_kept_in_one_commit_then_removed_and_re_added_with_a_skip_is_a_find
 
 
 def test_a_skip_on_a_def_line_does_not_count_as_removing_that_test() -> None:
+    # The nested one-liner is judged as a skip (it is not a new top-level test); its def line
+    # must not mark test_x as removed, or the skip on the really new test_x would count.
     added = diff(
         "tests/test_a.py",
         "+def helper():",

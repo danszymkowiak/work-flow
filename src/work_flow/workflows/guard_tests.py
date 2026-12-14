@@ -72,7 +72,7 @@ def _review(
         return None, {}, "test guard: no git repository or no commit; tests not checked"
     # Push reads the committed file, so the working tree's warning is for the stop only.
     warnings = [None if push else diffs.reasons.warning]
-    if diffs.log is None:
+    if diffs.log is None:  # first: it says how much was checked at all
         warnings.insert(0, f"test guard: no upstream and no {base}; uncommitted changes only were checked")
     files = diffs.reasons
     text = files.committed if push else files.worktree

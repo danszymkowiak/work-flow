@@ -155,7 +155,7 @@ def test_the_no_upstream_warning_comes_before_the_reasons_file_warning() -> None
     verdict = guard_stop("/p", "origin/main", FakeHistory(Diffs(log=None, worktree="", reasons=reasons)))
 
     message = verdict.message or ""
-    assert 0 <= message.index("uncommitted changes only") < message.index("is a symlink")
+    assert message.index("uncommitted changes only") < message.index("is a symlink")
 
 
 def test_a_failed_read_at_the_base_clears_nothing_at_stop_or_push_with_a_warning() -> None:
