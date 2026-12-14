@@ -149,6 +149,15 @@ def test_an_unreadable_reasons_file_is_a_warning_at_stop_only() -> None:
     assert warning is None  # push reads the committed file
 
 
+def test_the_no_upstream_warning_comes_before_the_reasons_file_warning() -> None:
+    reasons = Reasons(warning="test guard: .work-flow/test-reasons is a symlink; reasons ignored")
+
+    verdict = guard_stop("/p", "origin/main", FakeHistory(Diffs(log=None, worktree="", reasons=reasons)))
+
+    message = verdict.message or ""
+    assert 0 <= message.index("uncommitted changes only") < message.index("is a symlink")
+
+
 def test_a_failed_read_at_the_base_clears_nothing_at_stop_or_push_with_a_warning() -> None:
     entry = f"{weakened_key()} the task changed f\n"
     reasons = Reasons(worktree=entry, committed=entry, base=None)

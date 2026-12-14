@@ -1,10 +1,28 @@
 {
   "accepted": {
+    "0087aef236eb": {
+      "change": "- def _committed_reasons(self, project_dir: str, rev: str) -> str | None:\n+ def _committed_reasons(self, project_dir: str, rev: str) -> str / None:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "00f9cad4e141": {
+      "change": "- [(f\"{i < only}{_dump(a)}\", d) for i, (a, d) in enumerate(zip(positional, defaults, strict=True))],\n+ [(f\"{i != only}{_dump(a)}\", d) for i, (a, d) in enumerate(zip(positional, defaults, strict=True))],",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Lt_NotEq",
+      "reason": "negation of i == only, which marks the same old/new mismatches as i < only: both differ below the old length exactly when the positional-only counts differ and the smaller is below it"
+    },
     "01a544bc1862": {
       "change": "- def _load_manifest(raw: bytes | None) -> _Manifest:\n+ def _load_manifest(raw: bytes // None) -> _Manifest:",
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "01ef6b88e7c8": {
+      "change": "- return [f for f in findings if f.kind is not Kind.REMOVED or f.path not in deleted]\n+ return [f for f in findings if f.kind != Kind.REMOVED or f.path not in deleted]",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_IsNot_NotEq",
+      "reason": "enum members are singletons, so is and == agree"
     },
     "0203a9fa2cca": {
       "change": "- def _review(project_dir: str, base: str, history: History) -> tuple[Review | None, str | None]:\n+ def _review(project_dir: str, base: str, history: History) -> tuple[Review % None, str | None]:",
@@ -30,11 +48,35 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "030cbe8db62d": {
+      "change": "- def _dump(node: ast.AST | None) -> str:\n+ def _dump(node: ast.AST * None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "0366a32e11eb": {
+      "change": "- def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] | None = None) -> str:\n+ def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] >> None = None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "039ece3319bb": {
       "change": "- def _store(self, project_dir: str) -> Path | None:\n+ def _store(self, project_dir: str) -> Path * None:",
       "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "04f205f52fc4": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review | None, dict[str, str], str ** None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "05928707d256": {
+      "change": "- if raw.isdecimal() and int(raw) > 0:\n+ if raw.isdecimal() and int(raw) != 0:",
+      "module": "src/work_flow/domain/stop_check.py",
+      "operator": "core/ReplaceComparisonOperator_Gt_NotEq",
+      "reason": "equivalent: isdecimal() means int(raw) >= 0, so > 0 and != 0 agree"
     },
     "05ad0395c3b7": {
       "change": "- def parse_timeout(raw: str | None) -> tuple[int, str | None]:\n+ def parse_timeout(raw: str | None) -> tuple[int, str // None]:",
@@ -54,11 +96,29 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "061387302333": {
+      "change": "- type _Signature = ast.FunctionDef | ast.AsyncFunctionDef\n+ type _Signature = ast.FunctionDef // ast.AsyncFunctionDef",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
+      "reason": "type alias value: evaluated lazily (PEP 695) and only when __value__ is read, which nothing does; _Signature is used only in annotations, which type checking (mypy strict, the 3.13 CI job) owns, not a test"
+    },
+    "06532111b4e1": {
+      "change": "- type _Signature = ast.FunctionDef | ast.AsyncFunctionDef\n+ type _Signature = ast.FunctionDef ** ast.AsyncFunctionDef",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
+      "reason": "type alias value: evaluated lazily (PEP 695) and only when __value__ is read, which nothing does; _Signature is used only in annotations, which type checking (mypy strict, the 3.13 CI job) owns, not a test"
+    },
     "06cbe454ec58": {
       "change": "- files: list[tuple[str | None, str | None, list[str]]] = []\n+ files: list[tuple[str % None, str | None, list[str]]] = []",
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "0712a7632365": {
+      "change": "- elif i in harmless and sign == \"-\":\n+ elif i in harmless and sign >= \"-\":",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_GtE",
+      "reason": "sign is '+' or '-', and '+' sorts below '-', so >= '-' matches only '-'"
     },
     "071a2d14f6c3": {
       "change": "- def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str | None:\n+ def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str & None:",
@@ -90,11 +150,23 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "09cc6a9436aa": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str * None, plugin_stamp: str, refresh: str) -> str | None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "0a966deff35e": {
       "change": "- def _plugin_hooks(raw: bytes | None) -> HookTable:\n+ def _plugin_hooks(raw: bytes ^ None) -> HookTable:",
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "0ae0e85ceb87": {
+      "change": "- type _Signature = ast.FunctionDef | ast.AsyncFunctionDef\n+ type _Signature = ast.FunctionDef - ast.AsyncFunctionDef",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
+      "reason": "type alias value: evaluated lazily (PEP 695) and only when __value__ is read, which nothing does; _Signature is used only in annotations, which type checking (mypy strict, the 3.13 CI job) owns, not a test"
     },
     "0b879904c645": {
       "change": "- def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str | None]:\n+ def guard_push(project_dir: str, base: str, history: History) -> tuple[str + None, str | None]:",
@@ -108,6 +180,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "0c3417889e20": {
+      "change": "- def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr | None]]]:\n+ def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr * None]]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "0c3a236a5207": {
       "change": "- def diffs(self, project_dir: str, base: str) -> Diffs | None:\n+ def diffs(self, project_dir: str, base: str) -> Diffs + None:",
       "module": "src/work_flow/io/git.py",
@@ -118,6 +196,18 @@
       "change": "- def _review(project_dir: str, base: str, history: History) -> tuple[Review | None, str | None]:\n+ def _review(project_dir: str, base: str, history: History) -> tuple[Review + None, str | None]:",
       "module": "src/work_flow/workflows/guard_tests.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "0e4d2845c7c7": {
+      "change": "- def dumped(params: list[tuple[str, ast.expr | None]]) -> list[tuple[str, str]]:\n+ def dumped(params: list[tuple[str, ast.expr << None]]) -> list[tuple[str, str]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "0ece7bfe0639": {
+      "change": "- def _dump(node: ast.AST | None) -> str:\n+ def _dump(node: ast.AST & None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "0ecfc3d19d3b": {
@@ -150,6 +240,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "1221e2af13c2": {
+      "change": "- found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] | None = None\n+ found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] >> None = None",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "12bb92c1eba1": {
       "change": "- def parse_timeout(raw: str | None) -> tuple[int, str | None]:\n+ def parse_timeout(raw: str - None) -> tuple[int, str | None]:",
       "module": "src/work_flow/domain/stop_check.py",
@@ -174,6 +270,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "1437917137d9": {
+      "change": "- def _dump(node: ast.AST | None) -> str:\n+ def _dump(node: ast.AST >> None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "143e1fee6155": {
       "change": "- def _plugin_hooks(raw: bytes | None) -> HookTable:\n+ def _plugin_hooks(raw: bytes & None) -> HookTable:",
       "module": "src/work_flow/domain/sync.py",
@@ -185,6 +287,12 @@
       "module": "src/work_flow/domain/stop_check.py",
       "operator": "core/ReplaceComparisonOperator_Gt_NotEq",
       "reason": "raw.isdigit() rules out negatives, so != 0 and > 0 agree"
+    },
+    "151f42e46527": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review | None, dict[str, str], str * None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "152abdfc35e7": {
       "change": "- def _files(diff: str) -> list[tuple[str | None, str | None, list[str]]]:\n+ def _files(diff: str) -> list[tuple[str % None, str | None, list[str]]]:",
@@ -210,6 +318,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Div",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "16539e6a2f0c": {
+      "change": "- def dumped(params: list[tuple[str, ast.expr | None]]) -> list[tuple[str, str]]:\n+ def dumped(params: list[tuple[str, ast.expr - None]]) -> list[tuple[str, str]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "17a4c8e4b83f": {
       "change": "- def read_text_if_exists(path: Path) -> str | None:\n+ def read_text_if_exists(path: Path) -> str + None:",
       "module": "src/work_flow/io/filesystem.py",
@@ -220,6 +334,24 @@
       "change": "- def find_git() -> str | None:\n+ def find_git() -> str >> None:",
       "module": "src/work_flow/io/process.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "17d70593a644": {
+      "change": "- def _worktree_reasons(self, project_dir: str) -> tuple[str, str | None]:\n+ def _worktree_reasons(self, project_dir: str) -> tuple[str, str & None]:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "188fd228a76b": {
+      "change": "- def _literal(node: ast.expr | None) -> bool:\n+ def _literal(node: ast.expr ** None) -> bool:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "18b55e9882e8": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review | None, dict[str, str], str // None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "18e338876ba2": {
@@ -238,6 +370,12 @@
       "change": "- def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str | None:\n+ def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str / None:",
       "module": "src/work_flow/io/process.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "1ac627b397a2": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str & None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "1b1db4b60399": {
@@ -276,6 +414,18 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "1ca4699a2b18": {
+      "change": "- type _Signature = ast.FunctionDef | ast.AsyncFunctionDef\n+ type _Signature = ast.FunctionDef ^ ast.AsyncFunctionDef",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "type alias value: evaluated lazily (PEP 695) and only when __value__ is read, which nothing does; _Signature is used only in annotations, which type checking (mypy strict, the 3.13 CI job) owns, not a test"
+    },
+    "1cc863377964": {
+      "change": "- [(f\"{i < only}{_dump(a)}\", d) for i, (a, d) in enumerate(zip(positional, defaults, strict=True))],\n+ [(f\"{i < only}{_dump(a)}\", d) for i, (a, d) in enumerate(zip(positional, defaults, strict=False))],",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceTrueWithFalse",
+      "reason": "defaults is padded with None to the length of positional, so the zip's lengths always match and strict changes nothing"
+    },
     "1ce9be560445": {
       "change": "- if len(raw) > 1 and raw[0] == raw[-1] == '\"':\n+ if len(raw) > 1 and raw[0] == raw[-1] <= '\"':",
       "module": "src/work_flow/domain/test_guard.py",
@@ -293,6 +443,18 @@
       "module": "src/work_flow/io/process.py",
       "operator": "core/ReplaceComparisonOperator_NotEq_Gt",
       "reason": "equivalent: os.name is only 'posix' or 'nt' on supported CPython, and 'posix' > 'nt', so > behaves as !="
+    },
+    "1d7f5fbf0987": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str >> None, plugin_stamp: str, refresh: str) -> str | None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "1dde5f27d0e3": {
+      "change": "- def _signature(text: str) -> _Signature | None:\n+ def _signature(text: str) -> _Signature ** None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "1f7de5630336": {
       "change": "- def _plan_manifest(raw: bytes | None, old: _Manifest, new: _Manifest) -> list[Action]:\n+ def _plan_manifest(raw: bytes << None, old: _Manifest, new: _Manifest) -> list[Action]:",
@@ -318,6 +480,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "203c59b79f4d": {
+      "change": "- def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] | None = None) -> str:\n+ def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] ^ None = None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "205bddd69a84": {
       "change": "- if len(raw) > 1 and raw[0] == raw[-1] == '\"':\n+ if len(raw) > 1 and raw[0] >= raw[-1] == '\"':",
       "module": "src/work_flow/domain/test_guard.py",
@@ -336,11 +504,29 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "21475770fb5e": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review | None, dict[str, str], str / None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "224885bfa07d": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review | None, dict[str, str], str >> None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "22612e828e6f": {
       "change": "- def diffs(self, project_dir: str, base: str) -> Diffs | None:\n+ def diffs(self, project_dir: str, base: str) -> Diffs << None:",
       "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "22c0d09458dd": {
+      "change": "- if i in harmless and sign == \"+\" and not _SKIP.search(text):\n+ if i in harmless and sign <= \"+\" and not _SKIP.search(text):",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_LtE",
+      "reason": "sign is '+' or '-', and '-' sorts above '+', so <= '+' matches only '+'"
     },
     "2334679f7c9f": {
       "change": "- store.parent.mkdir(parents=True, exist_ok=True)\n+ store.parent.mkdir(parents=False, exist_ok=True)",
@@ -354,10 +540,28 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Div",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "244a96b3a8d0": {
+      "change": "- found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] | None = None\n+ found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] // None = None",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "2554d99c5c20": {
       "change": "- def branch(self, root: str, base: str) -> Branch | None:\n+ def branch(self, root: str, base: str) -> Branch + None:",
       "module": "src/work_flow/workflows/check_decisions.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "25beb1f2e890": {
+      "change": "- and not (line[0] == \"+\" and _SKIP.search(line))\n+ and not (line[0] <= \"+\" and _SKIP.search(line))",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_LtE",
+      "reason": "sign is '+' or '-', and '-' sorts above '+', so <= '+' matches only '+'"
+    },
+    "25db7a48a877": {
+      "change": "- def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr | None]]]:\n+ def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr ** None]]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "261577804c01": {
@@ -383,6 +587,24 @@
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceTrueWithFalse",
       "reason": "the key (no line number) covers the decorators of Finding, Review and Verdict; it survives on Review and Verdict, whose instances are never assigned to or hashed; Finding is hashed as a Counter key, so on Finding this change fails the tests"
+    },
+    "27ec4300042c": {
+      "change": "- ) -> str | None:\n+ ) -> str / None:",
+      "module": "src/work_flow/workflows/check_runtime.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "287521e40e8c": {
+      "change": "- def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr | None]]]:\n+ def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr << None]]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "293e32664435": {
+      "change": "- def _literal(node: ast.expr | None) -> bool:\n+ def _literal(node: ast.expr * None) -> bool:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "29449b5cb6b7": {
       "change": "- def _header_path(raw: str) -> str | None:\n+ def _header_path(raw: str) -> str + None:",
@@ -438,6 +660,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "2c60ef0bc679": {
+      "change": "- def dumped(params: list[tuple[str, ast.expr | None]]) -> list[tuple[str, str]]:\n+ def dumped(params: list[tuple[str, ast.expr >> None]]) -> list[tuple[str, str]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "2c81962be520": {
       "change": "- files: list[tuple[str | None, str | None, list[str]]] = []\n+ files: list[tuple[str - None, str | None, list[str]]] = []",
       "module": "src/work_flow/domain/test_guard.py",
@@ -449,6 +677,12 @@
       "module": "src/work_flow/workflows/guard_tests.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "2cdad4a88dc8": {
+      "change": "- for f, n in (removed + pending).items()\n+ for f, n in (removed | pending).items()",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_Add_BitOr",
+      "reason": "counts are never negative (pending is decremented only while positive), so the sum and the max of two counts are positive together"
     },
     "2d3af7fe461c": {
       "change": "- files: list[tuple[str | None, str | None, list[str]]] = []\n+ files: list[tuple[str | None, str - None, list[str]]] = []",
@@ -462,6 +696,12 @@
       "operator": "core/ReplaceComparisonOperator_Eq_GtE",
       "reason": "sign is '+' or '-', and '+' sorts below '-', so >= '-' matches only '-'"
     },
+    "2d7fd15d6763": {
+      "change": "- def _committed_reasons(self, project_dir: str, rev: str) -> str | None:\n+ def _committed_reasons(self, project_dir: str, rev: str) -> str % None:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "2efc2b883545": {
       "change": "- def find_git() -> str | None:\n+ def find_git() -> str & None:",
       "module": "src/work_flow/io/process.py",
@@ -472,6 +712,18 @@
       "change": "- def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str | None]:\n+ def guard_push(project_dir: str, base: str, history: History) -> tuple[str / None, str | None]:",
       "module": "src/work_flow/workflows/guard_tests.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "3046e1c4b90c": {
+      "change": "- elif files and not in_header and line[:1] == \" \":\n+ elif files and not in_header and line[:1] >= \" \":",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_GtE",
+      "reason": "inside a hunk git prints only ' ', '+', '-' and '\\ No newline at end of file' lines; read as a line, that marker ends its side, so it splits no run, and could only restore a removed line reading 'No newline at end of file'"
+    },
+    "3062e8626f6d": {
+      "change": "- def dumped(params: list[tuple[str, ast.expr | None]]) -> list[tuple[str, str]]:\n+ def dumped(params: list[tuple[str, ast.expr ** None]]) -> list[tuple[str, str]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "309133c342a1": {
@@ -492,6 +744,18 @@
       "operator": "core/ReplaceComparisonOperator_Eq_LtE",
       "reason": "only top-level names sorting before '.claude-plugin' differ ('.a\u2026', '.b\u2026', '.claude'); plugins have none (manifest layout)"
     },
+    "32bb35559597": {
+      "change": "- def dumped(params: list[tuple[str, ast.expr | None]]) -> list[tuple[str, str]]:\n+ def dumped(params: list[tuple[str, ast.expr ^ None]]) -> list[tuple[str, str]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "32d646463782": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review // None, dict[str, str], str | None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "32ec679e2ddc": {
       "change": "- def diffs(self, project_dir: str, base: str) -> Diffs | None:\n+ def diffs(self, project_dir: str, base: str) -> Diffs / None:",
       "module": "src/work_flow/workflows/guard_tests.py",
@@ -503,6 +767,12 @@
       "module": "src/work_flow/domain/stop_check.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "337acc3ff979": {
+      "change": "- project_dir: str, base: str, history: History, *, push: bool\n+ project_dir: str, base: str, history: History, /, push: bool",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_Mul_Div",
+      "reason": "equivalent: both callers pass project_dir, base and history positionally and push by keyword, so the parameter kinds change no call"
     },
     "337c198dd797": {
       "change": "- def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str | None]:\n+ def guard_push(project_dir: str, base: str, history: History) -> tuple[str - None, str | None]:",
@@ -528,10 +798,22 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "37b5af48ea3b": {
+      "change": "- harmless = prose | _kept_signatures(lines, prose) if judge else set()\n+ harmless = prose ^ _kept_signatures(lines, prose) if judge else set()",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "_kept_signatures skips the lines in prose, so the two sets are disjoint and ^ equals |"
+    },
     "37c086ac062a": {
       "change": "- def find_on_path(path: str, name: str = \"bash.exe\") -> str | None:\n+ def find_on_path(path: str, name: str = \"bash.exe\") -> str + None:",
       "module": "src/work_flow/io/process.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "380918a4d548": {
+      "change": "- def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] | None = None) -> str:\n+ def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] % None = None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "38b65079a5bc": {
@@ -552,6 +834,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "397f9e101254": {
+      "change": "- ) -> str | None:\n+ ) -> str ^ None:",
+      "module": "src/work_flow/workflows/check_runtime.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "398c43719ae4": {
       "change": "- def branch(self, root: str, base: str) -> Branch | None:\n+ def branch(self, root: str, base: str) -> Branch ^ None:",
       "module": "src/work_flow/io/git.py",
@@ -570,6 +858,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "3a683cd723b6": {
+      "change": "- def _literal(node: ast.expr | None) -> bool:\n+ def _literal(node: ast.expr ^ None) -> bool:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "3aab0f7bf2a9": {
       "change": "- if os_name != \"nt\":\n+ if os_name is not \"nt\":",
       "module": "src/work_flow/io/process.py",
@@ -582,10 +876,40 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "3c21c0b4e3ab": {
+      "change": "- read_optional: Callable[[str], str | None],\n+ read_optional: Callable[[str], str & None],",
+      "module": "src/work_flow/workflows/check_runtime.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "3c58003e06f0": {
+      "change": "- def _dump(node: ast.AST | None) -> str:\n+ def _dump(node: ast.AST ** None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "3c630a72d7c3": {
+      "change": "- type _Signature = ast.FunctionDef | ast.AsyncFunctionDef\n+ type _Signature = ast.FunctionDef & ast.AsyncFunctionDef",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
+      "reason": "type alias value: evaluated lazily (PEP 695) and only when __value__ is read, which nothing does; _Signature is used only in annotations, which type checking (mypy strict, the 3.13 CI job) owns, not a test"
+    },
     "3cb389c6b806": {
       "change": "- def _plan_manifest(raw: bytes | None, old: _Manifest, new: _Manifest) -> list[Action]:\n+ def _plan_manifest(raw: bytes & None, old: _Manifest, new: _Manifest) -> list[Action]:",
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "3cf1cea6f5db": {
+      "change": "- if n > 0 and f.kind is Kind.REMOVED and (match := _DEF.match(f.text))\n+ if n != 0 and f.kind is Kind.REMOVED and (match := _DEF.match(f.text))",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Gt_NotEq",
+      "reason": "Counter + keeps only positive counts, so every n here is above 0"
+    },
+    "3d09c2e55fb0": {
+      "change": "- def _committed_reasons(self, project_dir: str, rev: str) -> str | None:\n+ def _committed_reasons(self, project_dir: str, rev: str) -> str << None:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "3d5342518c9f": {
@@ -624,6 +948,18 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "3f7db2e5ef46": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str * None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "3fa6b4480cd6": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str << None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "3fb2aeef10d2": {
       "change": "- if run.outcome is Outcome.TIMED_OUT:\n+ if run.outcome >= Outcome.TIMED_OUT:",
       "module": "src/work_flow/domain/stop_check.py",
@@ -636,6 +972,24 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "406752691538": {
+      "change": "- if line[0] != \"+\":\n+ if line[0] is not \"+\":",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_NotEq_IsNot",
+      "reason": "CPython caches one-character strings, so is and == agree for them"
+    },
+    "40a231c56310": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review | None, dict[str, str], str ^ None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "4100b65303b4": {
+      "change": "- def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] | None = None) -> str:\n+ def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] << None = None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "41368d57caa0": {
       "change": "- def parse_timeout(raw: str | None) -> tuple[int, str | None]:\n+ def parse_timeout(raw: str & None) -> tuple[int, str | None]:",
       "module": "src/work_flow/domain/stop_check.py",
@@ -646,6 +1000,12 @@
       "change": "- def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str | None]:\n+ def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str ^ None]:",
       "module": "src/work_flow/workflows/guard_tests.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "429467959db8": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str + None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Add",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "4305fc0babfc": {
@@ -672,6 +1032,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "447006601a01": {
+      "change": "- found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] | None = None\n+ found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] & None = None",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "45c52cc05551": {
       "change": "- def find_on_path(path: str, name: str = \"bash.exe\") -> str | None:\n+ def find_on_path(path: str, name: str = \"bash.exe\") -> str - None:",
       "module": "src/work_flow/io/process.py",
@@ -690,14 +1056,38 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "4706dda23f96": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str - None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "477d0bd62e5e": {
       "change": "- def _problem(path: str, text: str) -> str | None:\n+ def _problem(path: str, text: str) -> str // None:",
       "module": "src/work_flow/domain/backlog_lint.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "47c838456c66": {
+      "change": "- def dumped(params: list[tuple[str, ast.expr | None]]) -> list[tuple[str, str]]:\n+ def dumped(params: list[tuple[str, ast.expr / None]]) -> list[tuple[str, str]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "4827ace9ca80": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str ^ None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "4a0caf6cd10c": {
       "change": "- def _review(project_dir: str, base: str, history: History) -> tuple[Review | None, str | None]:\n+ def _review(project_dir: str, base: str, history: History) -> tuple[Review & None, str | None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "4a4358a164e2": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review & None, dict[str, str], str | None]:",
       "module": "src/work_flow/workflows/guard_tests.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
@@ -708,16 +1098,28 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
-    "4bb2af7def4d": {
-      "change": "- shown = (f for f in findings if f.kind is not Kind.REMOVED or f.path not in deleted)\n+ shown = (f for f in findings if f.kind < Kind.REMOVED or f.path not in deleted)",
+    "4be73ee7eb66": {
+      "change": "- if n > 0 and f.kind is Kind.REMOVED and (match := _DEF.match(f.text))\n+ if n >= 0 and f.kind is Kind.REMOVED and (match := _DEF.match(f.text))",
       "module": "src/work_flow/domain/test_guard.py",
-      "operator": "core/ReplaceComparisonOperator_IsNot_Lt",
-      "reason": "a deleted file's diff removes its skip lines too, which clears any added skip, so a SKIP finding never shares a path with a DELETED one"
+      "operator": "core/ReplaceComparisonOperator_Gt_GtE",
+      "reason": "Counter + keeps only positive counts, so every n here is above 0"
+    },
+    "4cea548efe19": {
+      "change": "- node = ast.parse(f\"{text} pass\").body[0]\n+ node = ast.parse(f\"{text} pass\").body[ -1]",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/NumberReplacer",
+      "reason": "a one-line header plus ' pass' parses to one statement (a compound statement cannot follow ';'), so body[-1] is body[0]"
     },
     "4dd2d10313d8": {
       "change": "- def _files(diff: str) -> list[tuple[str | None, str | None, list[str]]]:\n+ def _files(diff: str) -> list[tuple[str >> None, str | None, list[str]]]:",
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "4e62448c61b1": {
+      "change": "- found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] | None = None\n+ found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] << None = None",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "4f41c4a4186a": {
@@ -732,16 +1134,34 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "502911caeefb": {
+      "change": "- sides = {sign: _Side(text, quote) for sign in \"+-\"} if line[0] == \" \" else {}\n+ sides = {sign: _Side(text, quote) for sign in \"+-\"} if line[0] is \" \" else {}",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_Is",
+      "reason": "CPython caches one-character strings, so is and == agree for them"
+    },
     "5047c80f1d5d": {
       "change": "- def check_decisions(root: str, base: str, reader: BranchReader) -> tuple[str, ...] | None:\n+ def check_decisions(root: str, base: str, reader: BranchReader) -> tuple[str, ...] / None:",
       "module": "src/work_flow/workflows/check_decisions.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Div",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "506c6c3b18c9": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review - None, dict[str, str], str | None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "507e5698064a": {
       "change": "- def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str | None]:\n+ def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str / None]:",
       "module": "src/work_flow/workflows/guard_tests.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "512a05735d94": {
+      "change": "- read_optional: Callable[[str], str | None],\n+ read_optional: Callable[[str], str >> None],",
+      "module": "src/work_flow/workflows/check_runtime.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "5136f2dbdadf": {
@@ -792,6 +1212,18 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "533733cb00dd": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, *, reasons: Mapping[str, str] >> None = None) -> str | None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "533f1a27c65e": {
+      "change": "- read_optional: Callable[[str], str | None],\n+ read_optional: Callable[[str], str ** None],",
+      "module": "src/work_flow/workflows/check_runtime.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "550bb7917cbb": {
       "change": "- def diffs(self, project_dir: str, base: str) -> Diffs | None:\n+ def diffs(self, project_dir: str, base: str) -> Diffs * None:",
       "module": "src/work_flow/workflows/guard_tests.py",
@@ -816,11 +1248,29 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "570be21bd665": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str / None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "571b90456155": {
       "change": "- if len(raw) > 1 and raw[0] == raw[-1] == '\"':\n+ if len(raw) > 1 and raw[0] == raw[- 0] == '\"':",
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/NumberReplacer",
       "reason": "git header paths start with a/, b/ or a quote, and git quotes any name holding a quote, so a path is quoted at both ends or neither; the variants agree on every header"
+    },
+    "575ad6cf9ba9": {
+      "change": "- def _signature(text: str) -> _Signature | None:\n+ def _signature(text: str) -> _Signature % None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "5821c8b48eff": {
+      "change": "- type _Signature = ast.FunctionDef | ast.AsyncFunctionDef\n+ type _Signature = ast.FunctionDef << ast.AsyncFunctionDef",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
+      "reason": "type alias value: evaluated lazily (PEP 695) and only when __value__ is read, which nothing does; _Signature is used only in annotations, which type checking (mypy strict, the 3.13 CI job) owns, not a test"
     },
     "58237db3132d": {
       "change": "- @dataclass(frozen=True)\n+ @dataclass(frozen=False)",
@@ -828,10 +1278,22 @@
       "operator": "core/ReplaceTrueWithFalse",
       "reason": "instances are never assigned to after creation nor hashed (frozen with eq is what makes them hashable)"
     },
+    "585871a257e8": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review % None, dict[str, str], str | None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "58ca53623937": {
       "change": "- def diffs(self, project_dir: str, base: str) -> Diffs | None:\n+ def diffs(self, project_dir: str, base: str) -> Diffs / None:",
       "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "58fb1341e1e5": {
+      "change": "- def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr | None]]]:\n+ def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr % None]]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "58fc751aa45d": {
@@ -840,10 +1302,34 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "5906329c10be": {
+      "change": "- def _signature(text: str) -> _Signature | None:\n+ def _signature(text: str) -> _Signature & None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "593882fc848d": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str * None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "59a99089eb3f": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str & None, plugin_stamp: str, refresh: str) -> str | None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "5a31fdb59d03": {
       "change": "- def on_push(found: Review) -> str | None:\n+ def on_push(found: Review) -> str >> None:",
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "5a4a4b67ec3a": {
+      "change": "- def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] | None = None) -> str:\n+ def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] // None = None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "5aab2f7f5a0f": {
@@ -858,10 +1344,46 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "5b353a71f0c9": {
+      "change": "- read_optional: Callable[[str], str | None],\n+ read_optional: Callable[[str], str // None],",
+      "module": "src/work_flow/workflows/check_runtime.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "5b95fbd5343f": {
+      "change": "- def _run(self, cwd: str, *args: str, ok: tuple[int, ...] = (0,)) -> str | None:\n+ def _run(self, cwd: str, *args: str, ok: tuple[int, ...] = (0,)) -> str % None:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "5bc4f69b228f": {
       "change": "- read_optional: Callable[[Path], str | None]\n+ read_optional: Callable[[Path], str % None]",
       "module": "src/work_flow/entrypoints/cli.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "5cc7aeec348b": {
+      "change": "- def dumped(params: list[tuple[str, ast.expr | None]]) -> list[tuple[str, str]]:\n+ def dumped(params: list[tuple[str, ast.expr // None]]) -> list[tuple[str, str]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "5db1ccb515d9": {
+      "change": "- type _Signature = ast.FunctionDef | ast.AsyncFunctionDef\n+ type _Signature = ast.FunctionDef + ast.AsyncFunctionDef",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "type alias value: evaluated lazily (PEP 695) and only when __value__ is read, which nothing does; _Signature is used only in annotations, which type checking (mypy strict, the 3.13 CI job) owns, not a test"
+    },
+    "5dd6f58a386f": {
+      "change": "- def _worktree_reasons(self, project_dir: str) -> tuple[str, str | None]:\n+ def _worktree_reasons(self, project_dir: str) -> tuple[str, str % None]:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "5e0f6edb9c67": {
+      "change": "- ) -> str | None:\n+ ) -> str - None:",
+      "module": "src/work_flow/workflows/check_runtime.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "5e15254a18b9": {
@@ -869,6 +1391,18 @@
       "module": "src/work_flow/io/filesystem.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "5e76e26490a3": {
+      "change": "- ) -> str | None:\n+ ) -> str * None:",
+      "module": "src/work_flow/workflows/check_runtime.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "5f6797a1454d": {
+      "change": "- [(_dump(a), d) for a, d in zip(args.kwonlyargs, args.kw_defaults, strict=True)],\n+ [(_dump(a), d) for a, d in zip(args.kwonlyargs, args.kw_defaults, strict=False)],",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceTrueWithFalse",
+      "reason": "ast.arguments holds one kw_defaults entry (None when absent) per kwonlyarg, so the zip's lengths always match and strict changes nothing"
     },
     "5f9bfd26f9cf": {
       "change": "- def find_git() -> str | None:\n+ def find_git() -> str ** None:",
@@ -882,11 +1416,35 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "6076ee23d5d3": {
+      "change": "- def _run(self, cwd: str, *args: str, ok: tuple[int, ...] = (0,)) -> str | None:\n+ def _run(self, cwd: str, *args: str, ok: tuple[int, ...] = (0,)) -> str * None:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "6119b48e6257": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, *, reasons: Mapping[str, str] ** None = None) -> str | None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "6166dd6f9d2e": {
+      "change": "- and not (line[0] == \"+\" and _SKIP.search(line))\n+ and not (line[0] >= \"+\" and _SKIP.search(line))",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_GtE",
+      "reason": "a removed def line pairs only with an added one keeping its parameters, defaults and annotations, so (short of respelling a string) its skip too, which already excludes the added line; unpaired, a removed skip line is no finding"
+    },
     "6226f15e83b0": {
       "change": "- def branch(self, root: str, base: str) -> Branch | None:\n+ def branch(self, root: str, base: str) -> Branch & None:",
       "module": "src/work_flow/workflows/check_decisions.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "623c49bf871a": {
+      "change": "- type _Signature = ast.FunctionDef | ast.AsyncFunctionDef\n+ type _Signature = ast.FunctionDef * ast.AsyncFunctionDef",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
+      "reason": "type alias value: evaluated lazily (PEP 695) and only when __value__ is read, which nothing does; _Signature is used only in annotations, which type checking (mypy strict, the 3.13 CI job) owns, not a test"
     },
     "62a5acaeb180": {
       "change": "- def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str | None:\n+ def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str << None:",
@@ -918,10 +1476,22 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "6467f228e7b8": {
+      "change": "- def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] | None = None) -> str:\n+ def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] ** None = None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "647bd43b0365": {
       "change": "- read_optional: Callable[[Path], str | None]\n+ read_optional: Callable[[Path], str ** None]",
       "module": "src/work_flow/entrypoints/cli.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "647ffada566c": {
+      "change": "- found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] | None = None\n+ found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] - None = None",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "64976f4b4b79": {
@@ -929,6 +1499,24 @@
       "module": "src/work_flow/entrypoints/cli.py",
       "operator": "core/ReplaceComparisonOperator_Is_Eq",
       "reason": "enum members are singletons, so is and == agree"
+    },
+    "64e11eb1c9da": {
+      "change": "- def _worktree_reasons(self, project_dir: str) -> tuple[str, str | None]:\n+ def _worktree_reasons(self, project_dir: str) -> tuple[str, str * None]:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "659a972bdfe8": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review ** None, dict[str, str], str | None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "65b6d7cf50b7": {
+      "change": "- def _worktree_reasons(self, project_dir: str) -> tuple[str, str | None]:\n+ def _worktree_reasons(self, project_dir: str) -> tuple[str, str << None]:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "66065ceef81a": {
       "change": "- def diffs(self, project_dir: str, base: str) -> Diffs | None:\n+ def diffs(self, project_dir: str, base: str) -> Diffs >> None:",
@@ -954,6 +1542,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "67bf28206869": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str << None, plugin_stamp: str, refresh: str) -> str | None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "67c2c0e360d9": {
       "change": "- def _load_manifest(raw: bytes | None) -> _Manifest:\n+ def _load_manifest(raw: bytes * None) -> _Manifest:",
       "module": "src/work_flow/domain/sync.py",
@@ -972,11 +1566,23 @@
       "operator": "core/ReplaceBinaryOperator_Mul_Div",
       "reason": "keyword-only * to positional-only /: every caller passes the argument by keyword, which both accept"
     },
+    "68ac987e91fb": {
+      "change": "- def check_files(paths: Sequence[str], denylist_text: str | None, read: TextReader) -> DenylistReport:\n+ def check_files(paths: Sequence[str], denylist_text: str % None, read: TextReader) -> DenylistReport:",
+      "module": "src/work_flow/workflows/denylist_check.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "69178847d457": {
       "change": "- if len(raw) > 1 and raw[0] == raw[-1] == '\"':\n+ if len(raw) > 2 and raw[0] == raw[-1] == '\"':",
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/NumberReplacer",
       "reason": "git header paths start with a/, b/ or a quote, and git quotes any name holding a quote, so a path is quoted at both ends or neither; the variants agree on every header"
+    },
+    "69e93a986e2e": {
+      "change": "- def _run(self, cwd: str, *args: str, ok: tuple[int, ...] = (0,)) -> str | None:\n+ def _run(self, cwd: str, *args: str, ok: tuple[int, ...] = (0,)) -> str & None:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "6a03b18d1b73": {
       "change": "- read_optional: Callable[[Path], str | None]\n+ read_optional: Callable[[Path], str & None]",
@@ -1014,6 +1620,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "6dfc6f5698c8": {
+      "change": "- def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] | None = None) -> str:\n+ def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] * None = None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "6e1c50f2ae9e": {
       "change": "- def __init__(self, git: str | None) -> None:\n+ def __init__(self, git: str & None) -> None:",
       "module": "src/work_flow/io/git.py",
@@ -1032,6 +1644,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "6ec3be3ba89a": {
+      "change": "- [(f\"{i < only}{_dump(a)}\", d) for i, (a, d) in enumerate(zip(positional, defaults, strict=True))],\n+ [(f\"{i is only}{_dump(a)}\", d) for i, (a, d) in enumerate(zip(positional, defaults, strict=True))],",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Lt_Is",
+      "reason": "small ints are cached, so is agrees with ==, and i == only, like i < only, differs old against new below the old length exactly when the positional-only counts differ and the smaller is below it"
+    },
     "6efb49e7af91": {
       "change": "- def _plan_settings(raw: bytes | None, old: HookTable, new: HookTable) -> list[Action]:\n+ def _plan_settings(raw: bytes & None, old: HookTable, new: HookTable) -> list[Action]:",
       "module": "src/work_flow/domain/sync.py",
@@ -1049,6 +1667,12 @@
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "7195aa4a2a0a": {
+      "change": "- and not (line[0] == \"+\" and _SKIP.search(line))\n+ and not (line[0] is \"+\" and _SKIP.search(line))",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_Is",
+      "reason": "CPython caches one-character strings, so is and == agree for them"
     },
     "71c68d06ab47": {
       "change": "- def _watched(text: str | None) -> list[object]:\n+ def _watched(text: str + None) -> list[object]:",
@@ -1086,6 +1710,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "73e044f691c4": {
+      "change": "- def _dump(node: ast.AST | None) -> str:\n+ def _dump(node: ast.AST << None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "73e9024aeb0d": {
       "change": "- def _store(self, project_dir: str) -> Path | None:\n+ def _store(self, project_dir: str) -> Path << None:",
       "module": "src/work_flow/io/git.py",
@@ -1098,10 +1728,22 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "75353fe89d14": {
+      "change": "- def check_files(paths: Sequence[str], denylist_text: str | None, read: TextReader) -> DenylistReport:\n+ def check_files(paths: Sequence[str], denylist_text: str / None, read: TextReader) -> DenylistReport:",
+      "module": "src/work_flow/workflows/denylist_check.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "757851f3da11": {
       "change": "- def _watched(text: str | None) -> list[object]:\n+ def _watched(text: str % None) -> list[object]:",
       "module": "src/work_flow/domain/decision_check.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "75fd07344bf7": {
+      "change": "- def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] | None = None) -> str:\n+ def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] & None = None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "767e991190f9": {
@@ -1121,6 +1763,12 @@
       "module": "src/work_flow/entrypoints/cli.py",
       "operator": "core/ReplaceTrueWithFalse",
       "reason": "instances are never assigned to after creation nor hashed (frozen with eq is what makes them hashable)"
+    },
+    "781c7b5f05a3": {
+      "change": "- def _signature(text: str) -> _Signature | None:\n+ def _signature(text: str) -> _Signature >> None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "789d8fd0922c": {
       "change": "- def check_decisions(root: str, base: str, reader: BranchReader) -> tuple[str, ...] | None:\n+ def check_decisions(root: str, base: str, reader: BranchReader) -> tuple[str, ...] >> None:",
@@ -1146,11 +1794,23 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "79e4d97e5fb8": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str + None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "7a255daf982d": {
       "change": "- elif sign == \"-\":\n+ elif sign is \"-\":",
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceComparisonOperator_Eq_Is",
       "reason": "CPython caches one-character strings, so is and == agree for them"
+    },
+    "7a6a36b5a20f": {
+      "change": "- found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] | None = None\n+ found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] + None = None",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "7a77a11759a2": {
       "change": "- def _problem(path: str, text: str) -> str | None:\n+ def _problem(path: str, text: str) -> str % None:",
@@ -1164,10 +1824,22 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "7b137af78a01": {
+      "change": "- def _committed_reasons(self, project_dir: str, rev: str) -> str | None:\n+ def _committed_reasons(self, project_dir: str, rev: str) -> str ^ None:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "7c589594e0e7": {
       "change": "- def destination(plugin_path: str) -> str | None:\n+ def destination(plugin_path: str) -> str + None:",
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "7d471491f47b": {
+      "change": "- def _literal(node: ast.expr | None) -> bool:\n+ def _literal(node: ast.expr - None) -> bool:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "7d6fe51662bf": {
@@ -1176,10 +1848,22 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Div",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "7d88de5f9f7e": {
+      "change": "- def _committed_reasons(self, project_dir: str, rev: str) -> str | None:\n+ def _committed_reasons(self, project_dir: str, rev: str) -> str - None:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "7d9c6d575455": {
       "change": "- read_optional: Callable[[Path], str | None]\n+ read_optional: Callable[[Path], str ^ None]",
       "module": "src/work_flow/entrypoints/cli.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "7d9de3c30df7": {
+      "change": "- ) -> str | None:\n+ ) -> str ** None:",
+      "module": "src/work_flow/workflows/check_runtime.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "7e41e349c279": {
@@ -1200,6 +1884,12 @@
       "operator": "core/ReplaceComparisonOperator_Gt_GtE",
       "reason": "git header paths start with a/, b/ or a quote, and git quotes any name holding a quote, so a path is quoted at both ends or neither; the variants agree on every header"
     },
+    "7ed79e78f183": {
+      "change": "- def check_files(paths: Sequence[str], denylist_text: str | None, read: TextReader) -> DenylistReport:\n+ def check_files(paths: Sequence[str], denylist_text: str + None, read: TextReader) -> DenylistReport:",
+      "module": "src/work_flow/workflows/denylist_check.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "7fae0fd4f56a": {
       "change": "- def stop_verdict(run: CheckRun | None, *, timeout: int) -> Verdict:\n+ def stop_verdict(run: CheckRun << None, *, timeout: int) -> Verdict:",
       "module": "src/work_flow/domain/stop_check.py",
@@ -1210,6 +1900,12 @@
       "change": "- def stop_verdict(run: CheckRun | None, *, timeout: int) -> Verdict:\n+ def stop_verdict(run: CheckRun % None, *, timeout: int) -> Verdict:",
       "module": "src/work_flow/domain/stop_check.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "806218cb2643": {
+      "change": "- def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] | None = None) -> str:\n+ def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] + None = None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Add",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "807db58803e4": {
@@ -1242,10 +1938,22 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "81eac4183336": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str ** None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "8228523ffa8f": {
       "change": "- def _files(diff: str) -> list[tuple[str | None, str | None, list[str]]]:\n+ def _files(diff: str) -> list[tuple[str | None, str - None, list[str]]]:",
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "824497405d6d": {
+      "change": "- found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] | None = None\n+ found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] ** None = None",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "82cac2e5bcff": {
@@ -1259,6 +1967,18 @@
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceComparisonOperator_Eq_Is",
       "reason": "CPython caches one-character strings, so is and == agree for them"
+    },
+    "83e520f20add": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str ** None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "83fdc7d203e3": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str - None, plugin_stamp: str, refresh: str) -> str | None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "84638f1ec0bc": {
       "change": "- if len(raw) > 1 and raw[0] == raw[-1] == '\"':\n+ if len(raw) > 1 and raw[0] == raw[-1] >= '\"':",
@@ -1302,16 +2022,46 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "860d0440186e": {
+      "change": "- ) -> str | None:\n+ ) -> str & None:",
+      "module": "src/work_flow/workflows/check_runtime.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "8630b8ffd651": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str ^ None, plugin_stamp: str, refresh: str) -> str | None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "863f85db7423": {
       "change": "- def _plan_manifest(raw: bytes | None, old: _Manifest, new: _Manifest) -> list[Action]:\n+ def _plan_manifest(raw: bytes ^ None, old: _Manifest, new: _Manifest) -> list[Action]:",
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "86b4a21556f6": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str // None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "86c06000d418": {
       "change": "- def destination(plugin_path: str) -> str | None:\n+ def destination(plugin_path: str) -> str ** None:",
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "86c5d0edd2a5": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str % None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "87144e19e39e": {
+      "change": "- def _run(self, cwd: str, *args: str, ok: tuple[int, ...] = (0,)) -> str | None:\n+ def _run(self, cwd: str, *args: str, ok: tuple[int, ...] = (0,)) -> str // None:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "876770989ff5": {
@@ -1326,10 +2076,28 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "88013e81183c": {
+      "change": "- if i in harmless and sign == \"+\" and not _SKIP.search(text):\n+ if not i in harmless and sign == \"+\" and not _SKIP.search(text):",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/AddNot",
+      "reason": "an added line without a skip becomes Finding(path, REMOVED, text) in added whether it goes to restoring or through _judge, so which branch takes it changes nothing"
+    },
     "884017e044bc": {
       "change": "- def branch(self, root: str, base: str) -> Branch | None:\n+ def branch(self, root: str, base: str) -> Branch ^ None:",
       "module": "src/work_flow/workflows/check_decisions.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "88496b950980": {
+      "change": "- def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr | None]]]:\n+ def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr & None]]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "884cd323dcb0": {
+      "change": "- read_optional: Callable[[str], str | None],\n+ read_optional: Callable[[str], str % None],",
+      "module": "src/work_flow/workflows/check_runtime.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "888562d29e2c": {
@@ -1350,6 +2118,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "8a3b90ddfb19": {
+      "change": "- pairs = (j for j in signatures if lines[j][0] == \"+\" and j not in kept)\n+ pairs = (j for j in signatures if lines[j][0] <= \"+\" and j not in kept)",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_LtE",
+      "reason": "sign is '+' or '-', and '-' sorts above '+', so <= '+' matches only '+'"
+    },
     "8a4523f929b9": {
       "change": "- def _review(project_dir: str, base: str, history: History) -> tuple[Review | None, str | None]:\n+ def _review(project_dir: str, base: str, history: History) -> tuple[Review ** None, str | None]:",
       "module": "src/work_flow/workflows/guard_tests.py",
@@ -1368,10 +2142,28 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "8b6c51ed9d15": {
+      "change": "- def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr | None]]]:\n+ def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr - None]]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "8b8c68b4cb8d": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review | None, dict[str, str], str + None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "8bce306ba4c6": {
       "change": "- def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str | None]:\n+ def guard_push(project_dir: str, base: str, history: History) -> tuple[str ^ None, str | None]:",
       "module": "src/work_flow/workflows/guard_tests.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "8c30c85697e2": {
+      "change": "- def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] | None = None) -> str:\n+ def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] / None = None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Div",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "8c75de80f5bc": {
@@ -1379,6 +2171,12 @@
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceComparisonOperator_Eq_Is",
       "reason": "CPython caches one-character strings, so is and == agree for them"
+    },
+    "8cf294e949f9": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, *, reasons: Mapping[str, str] + None = None) -> str | None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "8d26f13c1733": {
       "change": "- def _header_path(raw: str) -> str | None:\n+ def _header_path(raw: str) -> str / None:",
@@ -1390,6 +2188,18 @@
       "change": "- def _load_manifest(raw: bytes | None) -> _Manifest:\n+ def _load_manifest(raw: bytes ^ None) -> _Manifest:",
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "8db53de09124": {
+      "change": "- elif i in inside and inside[i].test and sign == \"+\" and _SKIP.search(text):\n+ elif i in inside and inside[i].test and sign is \"+\" and _SKIP.search(text):",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_Is",
+      "reason": "CPython caches one-character strings, so is and == agree for them"
+    },
+    "8dc0b0b5f1d3": {
+      "change": "- def _signature(text: str) -> _Signature | None:\n+ def _signature(text: str) -> _Signature / None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Div",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "8de949b8318f": {
@@ -1428,6 +2238,18 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "90426196bcd6": {
+      "change": "- def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr | None]]]:\n+ def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr + None]]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "906fb70d8e9d": {
+      "change": "- found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] | None = None\n+ found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] * None = None",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "9078e95e029d": {
       "change": "- def _files(diff: str) -> list[tuple[str | None, str | None, list[str]]]:\n+ def _files(diff: str) -> list[tuple[str // None, str | None, list[str]]]:",
       "module": "src/work_flow/domain/test_guard.py",
@@ -1452,6 +2274,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "933e57bb211e": {
+      "change": "- def _signature(text: str) -> _Signature | None:\n+ def _signature(text: str) -> _Signature + None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "93454ee597c0": {
       "change": "- def parse_timeout(raw: str | None) -> tuple[int, str | None]:\n+ def parse_timeout(raw: str >> None) -> tuple[int, str | None]:",
       "module": "src/work_flow/domain/stop_check.py",
@@ -1470,10 +2298,28 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "94e4caf09bd1": {
+      "change": "- if body[0].is_class and match[1] == \"def\" and not match[2].startswith(\"test\"):\n+ if body[0].is_class and match[1] >= \"def\" and not match[2].startswith(\"test\"):",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_GtE",
+      "reason": "match[1] is 'def' or 'class', and 'class' sorts below 'def', so >= 'def' matches only 'def'"
+    },
+    "953c9017286b": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, *, reasons: Mapping[str, str] ^ None = None) -> str | None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "956545da35dc": {
       "change": "- def _review(project_dir: str, base: str, history: History) -> tuple[Review | None, str | None]:\n+ def _review(project_dir: str, base: str, history: History) -> tuple[Review | None, str % None]:",
       "module": "src/work_flow/workflows/guard_tests.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "95c9edc6ac6c": {
+      "change": "- def _committed_reasons(self, project_dir: str, rev: str) -> str | None:\n+ def _committed_reasons(self, project_dir: str, rev: str) -> str >> None:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "95f4d429a91a": {
@@ -1500,6 +2346,12 @@
       "operator": "core/ReplaceComparisonOperator_Is_Eq",
       "reason": "enum members are singletons, so is and == agree"
     },
+    "977aba40da76": {
+      "change": "- def _worktree_reasons(self, project_dir: str) -> tuple[str, str | None]:\n+ def _worktree_reasons(self, project_dir: str) -> tuple[str, str ^ None]:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "979af8546492": {
       "change": "- def _files(diff: str) -> list[tuple[str | None, str | None, list[str]]]:\n+ def _files(diff: str) -> list[tuple[str / None, str | None, list[str]]]:",
       "module": "src/work_flow/domain/test_guard.py",
@@ -1517,6 +2369,24 @@
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "97f59b905630": {
+      "change": "- if n > 0 and f.kind is Kind.REMOVED and (match := _DEF.match(f.text))\n+ if n > 0 and f.kind == Kind.REMOVED and (match := _DEF.match(f.text))",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Is_Eq",
+      "reason": "enum members are singletons, so is and == agree"
+    },
+    "98bf7d287bce": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review / None, dict[str, str], str | None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "9929ff9b7e5c": {
+      "change": "- if reason is None and f.kind is Kind.REMOVED:\n+ if reason is None and f.kind == Kind.REMOVED:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Is_Eq",
+      "reason": "enum members are singletons, so is and == agree"
     },
     "9957771b328a": {
       "change": "- def on_push(found: Review) -> str | None:\n+ def on_push(found: Review) -> str ^ None:",
@@ -1554,6 +2424,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "9b4953ac7119": {
+      "change": "- def _read_lines(path: str, lines: list[str], *, judge: bool) -> _Lines:\n+ def _read_lines(path: str, lines: list[str], /, judge: bool) -> _Lines:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_Mul_Div",
+      "reason": "keyword-only * to positional-only /: every caller passes the argument by keyword, which both accept"
+    },
     "9b4a5a6c1a25": {
       "change": "- def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str | None]:\n+ def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str % None]:",
       "module": "src/work_flow/workflows/guard_tests.py",
@@ -1566,10 +2442,28 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "9c03f95bd791": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str ^ None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "9c44b043c578": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str % None, plugin_stamp: str, refresh: str) -> str | None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "9c5e151096e8": {
       "change": "- def _run(self, cwd: str, *args: str) -> str | None:\n+ def _run(self, cwd: str, *args: str) -> str * None:",
       "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "9c84db5f00dc": {
+      "change": "- def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] | None = None) -> str:\n+ def _listing(findings: tuple[Finding, ...], reasons: Mapping[Finding, str] - None = None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "9cc69a7f2478": {
@@ -1578,10 +2472,28 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "9d2f2d319e0c": {
+      "change": "- read_optional: Callable[[str], str | None],\n+ read_optional: Callable[[str], str ^ None],",
+      "module": "src/work_flow/workflows/check_runtime.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "9d8b3511bb49": {
       "change": "- def find_on_path(path: str, name: str = \"bash.exe\") -> str | None:\n+ def find_on_path(path: str, name: str = \"bash.exe\") -> str % None:",
       "module": "src/work_flow/io/process.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "9db7922f5e11": {
+      "change": "- def dumped(params: list[tuple[str, ast.expr | None]]) -> list[tuple[str, str]]:\n+ def dumped(params: list[tuple[str, ast.expr % None]]) -> list[tuple[str, str]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "9db95067af95": {
+      "change": "- def _signature(text: str) -> _Signature | None:\n+ def _signature(text: str) -> _Signature << None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "9de11ed36a6f": {
@@ -1590,16 +2502,46 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "9e635599293e": {
+      "change": "- def check_files(paths: Sequence[str], denylist_text: str | None, read: TextReader) -> DenylistReport:\n+ def check_files(paths: Sequence[str], denylist_text: str ^ None, read: TextReader) -> DenylistReport:",
+      "module": "src/work_flow/workflows/denylist_check.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "9eba3b57e87f": {
+      "change": "- def _run(self, cwd: str, *args: str, ok: tuple[int, ...] = (0,)) -> str | None:\n+ def _run(self, cwd: str, *args: str, ok: tuple[int, ...] = (0,)) -> str + None:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "9ec59e001c97": {
       "change": "- paths: Sequence[str], denylist_text: str | None, read: TextReader\n+ paths: Sequence[str], denylist_text: str & None, read: TextReader",
       "module": "src/work_flow/workflows/denylist_check.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "9f4ae63eeac2": {
+      "change": "- def _dump(node: ast.AST | None) -> str:\n+ def _dump(node: ast.AST / None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "9f6edea75220": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str // None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "9fe6f1038594": {
       "change": "- def branch(self, root: str, base: str) -> Branch | None:\n+ def branch(self, root: str, base: str) -> Branch >> None:",
       "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "a04bd1cf7880": {
+      "change": "- def _dump(node: ast.AST | None) -> str:\n+ def _dump(node: ast.AST ^ None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "a086f1c04afb": {
@@ -1644,6 +2586,18 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "a2f7f00d6050": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str / None, plugin_stamp: str, refresh: str) -> str | None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "a3c54e6dc4f7": {
+      "change": "- if lines[i][0] != \"-\":\n+ if lines[i][0] < \"-\":",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_NotEq_Lt",
+      "reason": "signatures holds only '+' and '-' lines, and '+' sorts below '-', so < '-' matches only '+'"
+    },
     "a409cc79c4ed": {
       "change": "- if action.kind is Kind.CONFLICT:\n+ if action.kind <= Kind.CONFLICT:",
       "module": "src/work_flow/entrypoints/cli.py",
@@ -1656,17 +2610,59 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "a44d1b52349d": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str - None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "a4cbcdef8d3b": {
       "change": "- def parse_timeout(raw: str | None) -> tuple[int, str | None]:\n+ def parse_timeout(raw: str % None) -> tuple[int, str | None]:",
       "module": "src/work_flow/domain/stop_check.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "a6580379480a": {
+      "change": "- elif files and not in_header and line[:1] == \" \":\n+ elif files and not in_header and line[:1] is \" \":",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_Is",
+      "reason": "CPython caches one-character strings, so is and == agree for them"
+    },
     "a6a446c0d48d": {
       "change": "- plugin_root: str, repo_root: str, filesystem: Filesystem, *, dry_run: bool\n+ plugin_root: str, repo_root: str, filesystem: Filesystem, /, dry_run: bool",
       "module": "src/work_flow/workflows/sync_plugin.py",
       "operator": "core/ReplaceBinaryOperator_Mul_Div",
       "reason": "keyword-only * to positional-only /: every caller passes the argument by keyword, which both accept"
+    },
+    "a73ecd08792f": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str % None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "a74d1003a752": {
+      "change": "- def _literal(node: ast.expr | None) -> bool:\n+ def _literal(node: ast.expr << None) -> bool:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "a783b5938767": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review | None, dict[str, str], str & None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "a79f936f69a5": {
+      "change": "- def check_files(paths: Sequence[str], denylist_text: str | None, read: TextReader) -> DenylistReport:\n+ def check_files(paths: Sequence[str], denylist_text: str - None, read: TextReader) -> DenylistReport:",
+      "module": "src/work_flow/workflows/denylist_check.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "a7da142ea8d1": {
+      "change": "- type _Signature = ast.FunctionDef | ast.AsyncFunctionDef\n+ type _Signature = ast.FunctionDef >> ast.AsyncFunctionDef",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
+      "reason": "type alias value: evaluated lazily (PEP 695) and only when __value__ is read, which nothing does; _Signature is used only in annotations, which type checking (mypy strict, the 3.13 CI job) owns, not a test"
     },
     "a9429f898950": {
       "change": "- def _plan_settings(raw: bytes | None, old: HookTable, new: HookTable) -> list[Action]:\n+ def _plan_settings(raw: bytes // None, old: HookTable, new: HookTable) -> list[Action]:",
@@ -1692,6 +2688,12 @@
       "operator": "core/NumberReplacer",
       "reason": "git header paths start with a/, b/ or a quote, and git quotes any name holding a quote, so a path is quoted at both ends or neither; the variants agree on every header"
     },
+    "aaf050642340": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str & None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "ac3052c716e8": {
       "change": "- def find_git() -> str | None:\n+ def find_git() -> str ^ None:",
       "module": "src/work_flow/io/process.py",
@@ -1716,6 +2718,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "aeda20fa45a7": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str >> None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "aef047ce2cb4": {
       "change": "- def _files(diff: str) -> list[tuple[str | None, str | None, list[str]]]:\n+ def _files(diff: str) -> list[tuple[str * None, str | None, list[str]]]:",
       "module": "src/work_flow/domain/test_guard.py",
@@ -1728,10 +2736,22 @@
       "operator": "core/ReplaceTrueWithFalse",
       "reason": "instances are never assigned to after creation nor hashed (frozen with eq is what makes them hashable)"
     },
+    "afee06e2bca4": {
+      "change": "- found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] | None = None\n+ found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] / None = None",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "b06df854348a": {
       "change": "- def branch(self, root: str, base: str) -> Branch | None:\n+ def branch(self, root: str, base: str) -> Branch % None:",
       "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "b0db0b527a3c": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, *, reasons: Mapping[str, str] * None = None) -> str | None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "b0ebaad767fe": {
@@ -1739,6 +2759,12 @@
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceUnaryOperator_USub_Not",
       "reason": "git header paths start with a/, b/ or a quote, and git quotes any name holding a quote, so a path is quoted at both ends or neither; the variants agree on every header"
+    },
+    "b1125f2549e3": {
+      "change": "- def _committed_reasons(self, project_dir: str, rev: str) -> str | None:\n+ def _committed_reasons(self, project_dir: str, rev: str) -> str // None:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "b3442cc738f2": {
       "change": "- def _review(project_dir: str, base: str, history: History) -> tuple[Review | None, str | None]:\n+ def _review(project_dir: str, base: str, history: History) -> tuple[Review | None, str * None]:",
@@ -1757,6 +2783,12 @@
       "module": "src/work_flow/io/process.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "b41212bed9e7": {
+      "change": "- if lines[i][0] != \"-\":\n+ if lines[i][0] is not \"-\":",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_NotEq_IsNot",
+      "reason": "CPython caches one-character strings, so is and == agree for them"
     },
     "b475fcc42914": {
       "change": "- def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str | None]:\n+ def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str >> None]:",
@@ -1800,6 +2832,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "b5f9aab7a55c": {
+      "change": "- def _dump(node: ast.AST | None) -> str:\n+ def _dump(node: ast.AST + None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "b6d463df028e": {
       "change": "- def _plan_manifest(raw: bytes | None, old: _Manifest, new: _Manifest) -> list[Action]:\n+ def _plan_manifest(raw: bytes / None, old: _Manifest, new: _Manifest) -> list[Action]:",
       "module": "src/work_flow/domain/sync.py",
@@ -1836,6 +2874,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "b95834c42867": {
+      "change": "- for ours, theirs in zip(_parameters(old.args), _parameters(new.args), strict=True)\n+ for ours, theirs in zip(_parameters(old.args), _parameters(new.args), strict=False)",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceTrueWithFalse",
+      "reason": "_parameters always returns two lists, so the zip's lengths always match and strict changes nothing"
+    },
     "bac5a83112a2": {
       "change": "- def diffs(self, project_dir: str, base: str) -> Diffs | None:\n+ def diffs(self, project_dir: str, base: str) -> Diffs % None:",
       "module": "src/work_flow/io/git.py",
@@ -1846,6 +2890,12 @@
       "change": "- def _plan_settings(raw: bytes | None, old: HookTable, new: HookTable) -> list[Action]:\n+ def _plan_settings(raw: bytes >> None, old: HookTable, new: HookTable) -> list[Action]:",
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "bb4a374c87b0": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str / None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Div",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "bbd037d1fcfc": {
@@ -1872,6 +2922,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "beb34db0b54b": {
+      "change": "- read_optional: Callable[[str], str | None],\n+ read_optional: Callable[[str], str - None],",
+      "module": "src/work_flow/workflows/check_runtime.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "bec8824dc06b": {
       "change": "- def _load_manifest(raw: bytes | None) -> _Manifest:\n+ def _load_manifest(raw: bytes << None) -> _Manifest:",
       "module": "src/work_flow/domain/sync.py",
@@ -1883,6 +2939,30 @@
       "module": "src/work_flow/workflows/guard_tests.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "bf3c66ad46b6": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str >> None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "bf5a0dfd5e2c": {
+      "change": "- def _dump(node: ast.AST | None) -> str:\n+ def _dump(node: ast.AST // None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "bfd29778293c": {
+      "change": "- def _signature(text: str) -> _Signature | None:\n+ def _signature(text: str) -> _Signature - None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "bff0d2cdd7b7": {
+      "change": "- if i in harmless and sign == \"+\" and not _SKIP.search(text):\n+ if i in harmless and sign is \"+\" and not _SKIP.search(text):",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_Is",
+      "reason": "CPython caches one-character strings, so is and == agree for them"
     },
     "c05ff210a6e5": {
       "change": "- if criteria and _CHECKBOX.search(criteria.group(1)):\n+ if criteria and _CHECKBOX.search(criteria.group( 0)):",
@@ -1920,6 +3000,18 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "c43cbc377dab": {
+      "change": "- def _dump(node: ast.AST | None) -> str:\n+ def _dump(node: ast.AST % None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "c462617e4457": {
+      "change": "- ) -> str | None:\n+ ) -> str << None:",
+      "module": "src/work_flow/workflows/check_runtime.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "c4cdc6da4378": {
       "change": "- def diffs(self, project_dir: str, base: str) -> Diffs | None:\n+ def diffs(self, project_dir: str, base: str) -> Diffs % None:",
       "module": "src/work_flow/workflows/guard_tests.py",
@@ -1930,6 +3022,12 @@
       "change": "- def check_decisions(root: str, base: str, reader: BranchReader) -> tuple[str, ...] | None:\n+ def check_decisions(root: str, base: str, reader: BranchReader) -> tuple[str, ...] - None:",
       "module": "src/work_flow/workflows/check_decisions.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "c5a9eeab2a26": {
+      "change": "- ) -> str | None:\n+ ) -> str + None:",
+      "module": "src/work_flow/workflows/check_runtime.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Add",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "c5cae3b19fd2": {
@@ -1943,6 +3041,18 @@
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceComparisonOperator_Is_Eq",
       "reason": "enum members are singletons, so is and == agree"
+    },
+    "c6bfc8da9c87": {
+      "change": "- def _signature(text: str) -> _Signature | None:\n+ def _signature(text: str) -> _Signature * None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "c7c5eed6f351": {
+      "change": "- [(f\"{i < only}{_dump(a)}\", d) for i, (a, d) in enumerate(zip(positional, defaults, strict=True))],\n+ [(f\"{i >= only}{_dump(a)}\", d) for i, (a, d) in enumerate(zip(positional, defaults, strict=True))],",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Lt_GtE",
+      "reason": "i >= only is the negation of i < only, and the tags are only compared old against new for equality"
     },
     "c847ce155d7e": {
       "change": "- @dataclass(frozen=True)\n+ @dataclass(frozen=False)",
@@ -1980,10 +3090,40 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "cb21a2b9810c": {
+      "change": "- def _worktree_reasons(self, project_dir: str) -> tuple[str, str | None]:\n+ def _worktree_reasons(self, project_dir: str) -> tuple[str, str ** None]:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "cb8c4e7a6ee3": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str ** None, plugin_stamp: str, refresh: str) -> str | None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "cb90701311fc": {
       "change": "- def branch(self, root: str, base: str) -> Branch | None:\n+ def branch(self, root: str, base: str) -> Branch / None:",
       "module": "src/work_flow/workflows/check_decisions.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "cc2317006122": {
+      "change": "- read_optional: Callable[[str], str | None],\n+ read_optional: Callable[[str], str << None],",
+      "module": "src/work_flow/workflows/check_runtime.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "cc355e9e55e1": {
+      "change": "- pairs = (j for j in signatures if lines[j][0] == \"+\" and j not in kept)\n+ pairs = (j for j in signatures if lines[j][0] is \"+\" and j not in kept)",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_Is",
+      "reason": "CPython caches one-character strings, so is and == agree for them"
+    },
+    "cc849991d63d": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review >> None, dict[str, str], str | None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "cc88d5ff27c3": {
@@ -2016,6 +3156,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "ce15d06f8e6d": {
+      "change": "- elif i in harmless and sign == \"-\":\n+ elif i in harmless and sign is \"-\":",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_Is",
+      "reason": "CPython caches one-character strings, so is and == agree for them"
+    },
     "cf12c14db8e1": {
       "change": "- def _review(project_dir: str, base: str, history: History) -> tuple[Review | None, str | None]:\n+ def _review(project_dir: str, base: str, history: History) -> tuple[Review ^ None, str | None]:",
       "module": "src/work_flow/workflows/guard_tests.py",
@@ -2025,6 +3171,12 @@
     "cf142d4b01d0": {
       "change": "- def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str | None:\n+ def find_git(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str ** None:",
       "module": "src/work_flow/io/process.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "cf3fcbd37dde": {
+      "change": "- def _run(self, cwd: str, *args: str, ok: tuple[int, ...] = (0,)) -> str | None:\n+ def _run(self, cwd: str, *args: str, ok: tuple[int, ...] = (0,)) -> str ** None:",
+      "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
@@ -2052,11 +3204,29 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "d078980874b4": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review * None, dict[str, str], str | None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "d118f0cb9b04": {
       "change": "- @dataclass(frozen=True)\n+ @dataclass(frozen=False)",
       "module": "src/work_flow/domain/stop_check.py",
       "operator": "core/ReplaceTrueWithFalse",
       "reason": "instances are never assigned to after creation nor hashed (frozen with eq is what makes them hashable)"
+    },
+    "d157b369f45f": {
+      "change": "- def _worktree_reasons(self, project_dir: str) -> tuple[str, str | None]:\n+ def _worktree_reasons(self, project_dir: str) -> tuple[str, str / None]:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "d157b695068c": {
+      "change": "- if i in harmless and sign == \"+\" and not _SKIP.search(text):\n+ if i in harmless and sign < \"+\" and not _SKIP.search(text):",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_Lt",
+      "reason": "an added line without a skip becomes Finding(path, REMOVED, text) in added whether it goes to restoring or through _judge, so which branch takes it changes nothing"
     },
     "d15afec6225c": {
       "change": "- def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str | None]:\n+ def guard_push(project_dir: str, base: str, history: History) -> tuple[str ** None, str | None]:",
@@ -2070,10 +3240,22 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "d2ba2d3744af": {
+      "change": "- read_optional: Callable[[str], str | None],\n+ read_optional: Callable[[str], str / None],",
+      "module": "src/work_flow/workflows/check_runtime.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "d2bfdd10e12c": {
       "change": "- def _load_manifest(raw: bytes | None) -> _Manifest:\n+ def _load_manifest(raw: bytes ** None) -> _Manifest:",
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "d35396f5f447": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str << None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "d39eb013708c": {
@@ -2112,10 +3294,22 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "d5f71c2bf203": {
+      "change": "- type _Signature = ast.FunctionDef | ast.AsyncFunctionDef\n+ type _Signature = ast.FunctionDef % ast.AsyncFunctionDef",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "type alias value: evaluated lazily (PEP 695) and only when __value__ is read, which nothing does; _Signature is used only in annotations, which type checking (mypy strict, the 3.13 CI job) owns, not a test"
+    },
     "d64f38ef331d": {
       "change": "- def _header_path(raw: str) -> str | None:\n+ def _header_path(raw: str) -> str << None:",
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "d6dcc31ac7e0": {
+      "change": "- def _worktree_reasons(self, project_dir: str) -> tuple[str, str | None]:\n+ def _worktree_reasons(self, project_dir: str) -> tuple[str, str // None]:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "d758efbbd3c8": {
@@ -2142,6 +3336,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "d83cc6d45021": {
+      "change": "- def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr | None]]]:\n+ def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr / None]]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "d849fad87ef7": {
       "change": "- def destination(plugin_path: str) -> str | None:\n+ def destination(plugin_path: str) -> str ^ None:",
       "module": "src/work_flow/domain/sync.py",
@@ -2166,6 +3366,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "dbff72908d27": {
+      "change": "- def dumped(params: list[tuple[str, ast.expr | None]]) -> list[tuple[str, str]]:\n+ def dumped(params: list[tuple[str, ast.expr * None]]) -> list[tuple[str, str]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "dc3c856ddc33": {
       "change": "- files: list[tuple[str | None, str | None, list[str]]] = []\n+ files: list[tuple[str / None, str | None, list[str]]] = []",
       "module": "src/work_flow/domain/test_guard.py",
@@ -2178,10 +3384,22 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "dca69141fd9e": {
+      "change": "- def parse_reasons(text: str, *, base: str = \"\") -> dict[str, str]:\n+ def parse_reasons(text: str, /, base: str = \"\") -> dict[str, str]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_Mul_Div",
+      "reason": "keyword-only * to positional-only /: every caller passes the argument by keyword, which both accept"
+    },
     "dd2dfd04ed02": {
       "change": "- def _plan_manifest(raw: bytes | None, old: _Manifest, new: _Manifest) -> list[Action]:\n+ def _plan_manifest(raw: bytes // None, old: _Manifest, new: _Manifest) -> list[Action]:",
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "dd6bcd48bb9d": {
+      "change": "- def _literal(node: ast.expr | None) -> bool:\n+ def _literal(node: ast.expr >> None) -> bool:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "dda8a24c9d84": {
@@ -2202,6 +3420,18 @@
       "operator": "core/ReplaceComparisonOperator_IsNot_NotEq",
       "reason": "enum members are singletons, so is and == agree"
     },
+    "de3526df3b27": {
+      "change": "- def _committed_reasons(self, project_dir: str, rev: str) -> str | None:\n+ def _committed_reasons(self, project_dir: str, rev: str) -> str + None:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "de38b1282681": {
+      "change": "- if reason is None and f.kind is Kind.REMOVED:\n+ if reason is None and f.kind <= Kind.REMOVED:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Is_LtE",
+      "reason": "<= REMOVED adds DELETED and CONFIG: a DELETED finding's fallback is its own key, already looked up, and CONFIG findings are flags, never passed here"
+    },
     "de4931077730": {
       "change": "- def parse_timeout(raw: str | None) -> tuple[int, str | None]:\n+ def parse_timeout(raw: str | None) -> tuple[int, str >> None]:",
       "module": "src/work_flow/domain/stop_check.py",
@@ -2219,6 +3449,18 @@
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceComparisonOperator_Gt_NotEq",
       "reason": "counts never go below zero (decremented only while positive), so != 0 and > 0 agree"
+    },
+    "df3ac4762ece": {
+      "change": "- def _worktree_reasons(self, project_dir: str) -> tuple[str, str | None]:\n+ def _worktree_reasons(self, project_dir: str) -> tuple[str, str - None]:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "dfc411cea161": {
+      "change": "- sides = {sign: _Side(text, quote) for sign in \"+-\"} if line[0] == \" \" else {}\n+ sides = {sign: _Side(text, quote) for sign in \"+-\"} if line[0] >= \" \" else {}",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_GtE",
+      "reason": "a hunk boundary's text is empty, so _Side(text, quote) is _Side('', ''), the same as the default _Side() that setdefault makes from {}"
     },
     "e003e8d246dc": {
       "change": "- def _files(diff: str) -> list[tuple[str | None, str | None, list[str]]]:\n+ def _files(diff: str) -> list[tuple[str | None, str * None, list[str]]]:",
@@ -2268,11 +3510,35 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "e1d0ab6602c1": {
+      "change": "- found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] | None = None\n+ found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] % None = None",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "e2a32e904b24": {
       "change": "- def branch(self, root: str, base: str) -> Branch | None:\n+ def branch(self, root: str, base: str) -> Branch << None:",
       "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "e2ca5d7087b0": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, *, reasons: Mapping[str, str] - None = None) -> str | None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "e4029f276b0a": {
+      "change": "- def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr | None]]]:\n+ def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr ^ None]]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "e49effce8845": {
+      "change": "- [(f\"{i < only}{_dump(a)}\", d) for i, (a, d) in enumerate(zip(positional, defaults, strict=True))],\n+ [(f\"{i == only}{_dump(a)}\", d) for i, (a, d) in enumerate(zip(positional, defaults, strict=True))],",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Lt_Eq",
+      "reason": "the tags are only compared old against new at one index: i == only, like i < only, differs below the old length exactly when the two positional-only counts differ and the smaller is below it (checked exhaustively for small counts)"
     },
     "e505b32e4fd0": {
       "change": "- def _load_manifest(raw: bytes | None) -> _Manifest:\n+ def _load_manifest(raw: bytes - None) -> _Manifest:",
@@ -2286,6 +3552,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "e5f53487c9a7": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, /, reasons: Mapping[str, str] | None = None) -> str | None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_Mul_Div",
+      "reason": "keyword-only * to positional-only /: every caller passes the argument by keyword, which both accept"
+    },
     "e653823bb63b": {
       "change": "- def _store(self, project_dir: str) -> Path | None:\n+ def _store(self, project_dir: str) -> Path // None:",
       "module": "src/work_flow/io/git.py",
@@ -2297,6 +3569,12 @@
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "e6ccfae8fcab": {
+      "change": "- warnings.insert(0, f\"test guard: no upstream and no {base}; uncommitted changes only were checked\")\n+ warnings.insert( -1, f\"test guard: no upstream and no {base}; uncommitted changes only were checked\")",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/NumberReplacer",
+      "reason": "equivalent: warnings always holds one element here, so insert(-1) and insert(0) both put the warning first"
     },
     "e70659664d01": {
       "change": "- def parse_timeout(raw: str | None) -> tuple[int, str | None]:\n+ def parse_timeout(raw: str | None) -> tuple[int, str << None]:",
@@ -2322,10 +3600,58 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "e90cdaaa2e1c": {
+      "change": "- def check_files(paths: Sequence[str], denylist_text: str | None, read: TextReader) -> DenylistReport:\n+ def check_files(paths: Sequence[str], denylist_text: str & None, read: TextReader) -> DenylistReport:",
+      "module": "src/work_flow/workflows/denylist_check.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "e9329b602d9f": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review | None, dict[str, str], str << None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "e99bd6480484": {
+      "change": "- elif i in inside and inside[i].test and sign == \"+\" and _SKIP.search(text):\n+ elif i in inside and inside[i].test and sign <= \"+\" and _SKIP.search(text):",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_LtE",
+      "reason": "sign is '+' or '-', and '-' sorts above '+', so <= '+' matches only '+'"
+    },
+    "e9c6dca63f78": {
+      "change": "- if n > 0 and f.kind is Kind.REMOVED and (match := _DEF.match(f.text))\n+ if n > 0 and f.kind <= Kind.REMOVED and (match := _DEF.match(f.text))",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Is_LtE",
+      "reason": "<= REMOVED adds DELETED and CONFIG: CONFIG findings never reach removed or pending, and a DELETED finding's text is empty, which _DEF never matches"
+    },
+    "ea9db9008978": {
+      "change": "- def stamp_warning(project_stamp: str | None, plugin_stamp: str, refresh: str) -> str | None:\n+ def stamp_warning(project_stamp: str + None, plugin_stamp: str, refresh: str) -> str | None:",
+      "module": "src/work_flow/domain/runtime_stamp.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "ead2a4ee01e5": {
       "change": "- def diffs(self, project_dir: str, base: str) -> Diffs | None:\n+ def diffs(self, project_dir: str, base: str) -> Diffs ^ None:",
       "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "eade63aefcd8": {
+      "change": "- is_class = match[1] == \"class\"\n+ is_class = match[1] <= \"class\"",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_LtE",
+      "reason": "match[1] is 'def' or 'class', and 'def' sorts above 'class', so <= 'class' matches only 'class'"
+    },
+    "eb433a6769d4": {
+      "change": "- read_optional: Callable[[str], str | None],\n+ read_optional: Callable[[str], str + None],",
+      "module": "src/work_flow/workflows/check_runtime.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "eb4b3f716539": {
+      "change": "- def check_files(paths: Sequence[str], denylist_text: str | None, read: TextReader) -> DenylistReport:\n+ def check_files(paths: Sequence[str], denylist_text: str * None, read: TextReader) -> DenylistReport:",
+      "module": "src/work_flow/workflows/denylist_check.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "eb576c4ed89e": {
@@ -2352,16 +3678,34 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "eb9b29c0ea6a": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review << None, dict[str, str], str | None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "ec2a7bb9b149": {
       "change": "- def _plan_manifest(raw: bytes | None, old: _Manifest, new: _Manifest) -> list[Action]:\n+ def _plan_manifest(raw: bytes ** None, old: _Manifest, new: _Manifest) -> list[Action]:",
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "ec80644be5db": {
+      "change": "- def dumped(params: list[tuple[str, ast.expr | None]]) -> list[tuple[str, str]]:\n+ def dumped(params: list[tuple[str, ast.expr & None]]) -> list[tuple[str, str]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "ed2c907e73b4": {
       "change": "- def on_push(found: Review) -> str | None:\n+ def on_push(found: Review) -> str + None:",
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "edc33c8b8a8d": {
+      "change": "- def check_files(paths: Sequence[str], denylist_text: str | None, read: TextReader) -> DenylistReport:\n+ def check_files(paths: Sequence[str], denylist_text: str >> None, read: TextReader) -> DenylistReport:",
+      "module": "src/work_flow/workflows/denylist_check.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "ef0619abe142": {
@@ -2376,10 +3720,22 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "ef5806fbcbe4": {
+      "change": "- def _signature(text: str) -> _Signature | None:\n+ def _signature(text: str) -> _Signature // None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "ef71cf825e99": {
       "change": "- def check_decisions(root: str, base: str, reader: BranchReader) -> tuple[str, ...] | None:\n+ def check_decisions(root: str, base: str, reader: BranchReader) -> tuple[str, ...] << None:",
       "module": "src/work_flow/workflows/check_decisions.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "efd3c9d16ca4": {
+      "change": "- def _committed_reasons(self, project_dir: str, rev: str) -> str | None:\n+ def _committed_reasons(self, project_dir: str, rev: str) -> str * None:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "efe8b9958ff9": {
@@ -2387,6 +3743,30 @@
       "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "f012e0ace608": {
+      "change": "- def _run(self, cwd: str, *args: str, ok: tuple[int, ...] = (0,)) -> str | None:\n+ def _run(self, cwd: str, *args: str, ok: tuple[int, ...] = (0,)) -> str << None:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_LShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "f0379d2a930d": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, *, reasons: Mapping[str, str] // None = None) -> str | None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "f092bd84436e": {
+      "change": "- def on_push(found: Review, *, reasons: Mapping[str, str] | None = None) -> str | None:\n+ def on_push(found: Review, *, reasons: Mapping[str, str] / None = None) -> str | None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Div",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "f0ba31b45ec4": {
+      "change": "- elif i in inside and inside[i].test and sign == \"+\" and _SKIP.search(text):\n+ elif i in inside and inside[i].test and sign >= \"+\" and _SKIP.search(text):",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_GtE",
+      "reason": "_new_definitions maps only added lines, so i in inside already means sign is '+'"
     },
     "f12147db57d8": {
       "change": "- def parse_timeout(raw: str | None) -> tuple[int, str | None]:\n+ def parse_timeout(raw: str | None) -> tuple[int, str & None]:",
@@ -2406,6 +3786,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "f204a4cdf9a1": {
+      "change": "- def _signature(text: str) -> _Signature | None:\n+ def _signature(text: str) -> _Signature ^ None:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "f2281279e12a": {
       "change": "- paths: Sequence[str], denylist_text: str | None, read: TextReader\n+ paths: Sequence[str], denylist_text: str << None, read: TextReader",
       "module": "src/work_flow/workflows/denylist_check.py",
@@ -2417,6 +3803,12 @@
       "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "f285b95973f9": {
+      "change": "- sides = {sign: _Side(text, quote) for sign in \"+-\"} if line[0] == \" \" else {}\n+ sides = {sign: _Side(text, quote) for sign in \"+-\"} if line[0] <= \" \" else {}",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Eq_LtE",
+      "reason": "only '@' and ' ' lines reach here, and '@' sorts above ' ', so <= ' ' matches only ' '"
     },
     "f28936666bf6": {
       "change": "- def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str | None]:\n+ def guard_push(project_dir: str, base: str, history: History) -> tuple[str | None, str ** None]:",
@@ -2442,16 +3834,34 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Mul",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "f41376121559": {
+      "change": "- def _literal(node: ast.expr | None) -> bool:\n+ def _literal(node: ast.expr + None) -> bool:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "f42a2ae0acf8": {
       "change": "- def _header_path(raw: str) -> str | None:\n+ def _header_path(raw: str) -> str - None:",
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "f48e98743f57": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review ^ None, dict[str, str], str | None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "f4a0b72ce603": {
       "change": "- def __init__(self, git: str | None) -> None:\n+ def __init__(self, git: str // None) -> None:",
       "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "f4d9bb126904": {
+      "change": "- found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] | None = None\n+ found: Review, *, reported: frozenset[str], reasons: Mapping[str, str] ^ None = None",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "f51fcaf3b1e5": {
@@ -2490,6 +3900,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_BitXor",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "f784f8dfc13b": {
+      "change": "- ) -> tuple[Review | None, dict[str, str], str | None]:\n+ ) -> tuple[Review | None, dict[str, str], str % None]:",
+      "module": "src/work_flow/workflows/guard_tests.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Mod",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "f7d2449e0423": {
       "change": "- def diffs(self, project_dir: str, base: str) -> Diffs | None:\n+ def diffs(self, project_dir: str, base: str) -> Diffs >> None:",
       "module": "src/work_flow/workflows/guard_tests.py",
@@ -2508,6 +3924,12 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "f8314afdf8c7": {
+      "change": "- def _worktree_reasons(self, project_dir: str) -> tuple[str, str | None]:\n+ def _worktree_reasons(self, project_dir: str) -> tuple[str, str >> None]:",
+      "module": "src/work_flow/io/git.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "f861dd65f537": {
       "change": "- def on_push(found: Review) -> str | None:\n+ def on_push(found: Review) -> str / None:",
       "module": "src/work_flow/domain/test_guard.py",
@@ -2519,6 +3941,18 @@
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceComparisonOperator_Gt_NotEq",
       "reason": "git header paths start with a/, b/ or a quote, and git quotes any name holding a quote, so a path is quoted at both ends or neither; the variants agree on every header"
+    },
+    "f8bee71741f2": {
+      "change": "- def _dump(node: ast.AST | None) -> str:\n+ def _dump(node: ast.AST - None) -> str:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Sub",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "f8d280324f06": {
+      "change": "- def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr | None]]]:\n+ def _parameters(args: ast.arguments) -> list[list[tuple[str, ast.expr // None]]]:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "f9396282640e": {
       "change": "- def stop_verdict(run: CheckRun | None, *, timeout: int) -> Verdict:\n+ def stop_verdict(run: CheckRun // None, *, timeout: int) -> Verdict:",
@@ -2556,16 +3990,34 @@
       "operator": "core/ReplaceBinaryOperator_BitOr_Div",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "fc10538285f3": {
+      "change": "- ) -> str | None:\n+ ) -> str >> None:",
+      "module": "src/work_flow/workflows/check_runtime.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_RShift",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "fc961cbf49b8": {
       "change": "- def on_push(found: Review) -> str | None:\n+ def on_push(found: Review) -> str & None:",
       "module": "src/work_flow/domain/test_guard.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_BitAnd",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
+    "fcaaa4cf9fa2": {
+      "change": "- def _literal(node: ast.expr | None) -> bool:\n+ def _literal(node: ast.expr // None) -> bool:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_FloorDiv",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
     "fd921bc928d1": {
       "change": "- def _plan_manifest(raw: bytes | None, old: _Manifest, new: _Manifest) -> list[Action]:\n+ def _plan_manifest(raw: bytes + None, old: _Manifest, new: _Manifest) -> list[Action]:",
       "module": "src/work_flow/domain/sync.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Add",
+      "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "fdecb378c824": {
+      "change": "- def _literal(node: ast.expr | None) -> bool:\n+ def _literal(node: ast.expr / None) -> bool:",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceBinaryOperator_BitOr_Div",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     },
     "fe03f2029ee7": {
@@ -2579,6 +4031,12 @@
       "module": "src/work_flow/io/git.py",
       "operator": "core/ReplaceBinaryOperator_BitOr_Pow",
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
+    },
+    "fe9e15860aa1": {
+      "change": "- [(f\"{i < only}{_dump(a)}\", d) for i, (a, d) in enumerate(zip(positional, defaults, strict=True))],\n+ [(f\"{i is not only}{_dump(a)}\", d) for i, (a, d) in enumerate(zip(positional, defaults, strict=True))],",
+      "module": "src/work_flow/domain/test_guard.py",
+      "operator": "core/ReplaceComparisonOperator_Lt_IsNot",
+      "reason": "small ints are cached, so is not agrees with !=, the negation of i == only, which marks the same old/new mismatches as i < only"
     },
     "fec6bdb9143c": {
       "change": "- if parent.name == \"lib\":  # <plugin>/lib/work_flow, the copy shipped in the plugin\n+ if parent.name <= \"lib\":  # <plugin>/lib/work_flow, the copy shipped in the plugin",
@@ -2599,5 +4057,5 @@
       "reason": "annotation only: not evaluated at runtime on 3.14 (PEP 649); type checking (mypy strict, the 3.13 CI job) owns it, not a test"
     }
   },
-  "last_checked": "c84bd12dcc6918eead550bea80250cdcbe61e02b"
+  "last_checked": "a537d329b4228b12e6e8a296a7ca8f7024aa3437"
 }

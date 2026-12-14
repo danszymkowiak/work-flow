@@ -128,6 +128,12 @@ def test_lines_that_look_like_headers_inside_a_hunk_are_lines() -> None:
     assert result.findings == (Finding("tests/test_a.py", Kind.REMOVED, "-- a/other.py"),)
 
 
+def test_an_empty_line_inside_a_hunk_is_skipped() -> None:
+    changed = diff("tests/test_a.py", "-    assert f() == 1", "", "+    assert f() == 1")
+
+    assert review("", changed).findings == ()
+
+
 def test_config_changes_that_deselect_tests_are_flags_only() -> None:
     changes = (
         diff("pyproject.toml", '+addopts = "-k not slow"', "+name = 'x'")
@@ -432,6 +438,27 @@ def test_renaming_another_file_onto_a_deleted_test_file_does_not_restore_it() ->
     assert Finding("tests/test_b.py", Kind.DELETED, "") in result.findings
 
 
+def skip_where_a_deleted_test_file_was() -> Review:
+    """A test file deleted, then another renamed onto its path with a skip added."""
+    deleted = diff("tests/test_b.py", "-def test_b():", "-    assert b()", new="/dev/null")
+    renamed = diff("tests/test_b.py", "+@pytest.mark.skip", " def test_c():", old="a/tests/test_c.py")
+
+    return review(commits(deleted, renamed), "")
+
+
+def test_a_skip_added_where_a_deleted_test_file_was_is_listed() -> None:
+    assert "tests/test_b.py: skip added: @pytest.mark.skip" in (on_push(skip_where_a_deleted_test_file_was()) or "")
+
+
+def test_a_deleted_files_reason_does_not_cover_a_skip_added_at_its_path() -> None:
+    reasons = {Finding("tests/test_b.py", Kind.DELETED, "").key: "merged into test_c.py"}
+
+    verdict, _ = on_stop(skip_where_a_deleted_test_file_was(), reported=frozenset(), reasons=reasons)
+
+    assert not verdict.allow
+    assert "skip added: @pytest.mark.skip" in (verdict.message or "")
+
+
 def test_stop_after_the_notice_with_the_same_findings_says_nothing() -> None:
     found = Review((FINDING,), (FLAG,))
     blocked, first = on_stop(found, reported=frozenset())
@@ -614,6 +641,45 @@ def test_context_lines_split_hunks() -> None:
     assert [f.kind for f in review("", changed).findings] == [Kind.SKIP]
 
 
+def test_hunk_boundaries_and_context_lines_split_hunks_in_every_file_of_a_diff() -> None:
+    worktree = (
+        diff("src/app.py", "+x = 1")
+        + hunks("tests/test_b.py", ("+@pytest.mark.skip",), ("+def test_b():", "+    pass"))
+        + diff("tests/test_c.py", "+@pytest.mark.skip", " def test_c():", "+def test_d():")
+    )
+
+    assert [f.path for f in review("", worktree).findings] == ["tests/test_b.py", "tests/test_c.py"]
+
+
+@pytest.mark.parametrize(
+    ("lines", "kinds"),
+    [
+        (("+def test_with_a_long_name():", '+    pytest.skip("x")'), []),
+        (("+def test_b():", "+    pass", '+    pytest.skip("x")'), []),
+        (('+def test_b(): pytest.skip("later")',), []),
+        (("+", "+def test_b(): pass", "+@pytest.mark.skip", " def test_a():"), [Kind.SKIP]),
+        (
+            (
+                " class TestA:",
+                "+    def test_new_with_a_long_na(self):",
+                "+        pass",
+                '+    @pytest.mark.skip("x")',
+                "     def test_a(self):",
+            ),
+            [Kind.SKIP],
+        ),
+        (
+            (" class TestA:", "+    def test_b(self):", "+        pass", "+@pytest.mark.skip", " def test_a():"),
+            [Kind.SKIP],
+        ),
+    ],
+)
+def test_a_new_definition_is_its_def_line_and_the_lines_indented_below_it(
+    lines: tuple[str, ...], kinds: list[Kind]
+) -> None:
+    assert [f.kind for f in review("", diff("tests/test_a.py", *lines)).findings] == kinds
+
+
 GUARD = "src/work_flow/domain/test_guard.py"
 
 
@@ -643,6 +709,34 @@ def test_test_named_file_with_tests_outside_a_tests_folder_is_a_test_file() -> N
     changed = diff("pkg/test_a.py", "-    assert f() == 1")
 
     assert review("", changed).findings == (Finding("pkg/test_a.py", Kind.REMOVED, "assert f() == 1"),)
+
+
+def test_test_named_file_without_tests_still_counts_in_a_nested_tests_folder() -> None:
+    changed = diff("pkg/tests/test_a.py", "-    assert f() == 1")
+
+    assert review("", changed, without_tests=frozenset({"pkg/tests/test_a.py"})).findings == (
+        Finding("pkg/tests/test_a.py", Kind.REMOVED, "assert f() == 1"),
+    )
+
+
+def test_skip_on_a_new_test_in_a_star_test_file_is_no_finding() -> None:
+    added = diff("tests/app_test.py", "+@pytest.mark.skip", "+def test_b():", "+    pass")
+
+    assert review("", added).findings == ()
+
+
+def test_skip_on_a_new_test_class_with_a_nested_class_is_no_finding() -> None:
+    added = diff(
+        "tests/test_a.py",
+        "+@pytest.mark.skip",
+        "+class TestB:",
+        "+    class Data:",
+        "+        x = 1",
+        "+    def test_b(self):",
+        "+        assert g()",
+    )
+
+    assert review("", added).findings == ()
 
 
 def test_collect_ignore_is_a_flag_only_in_conftest() -> None:
@@ -808,6 +902,23 @@ def test_docstring_closed_with_code_after_it_is_judged() -> None:
     ]
 
 
+def test_triple_quotes_open_and_close_a_string_by_their_count() -> None:
+    changed = hunks(
+        "tests/test_a.py",
+        ('     expected = """one line"""', "-    # note"),
+        ('-    x = """a"""', "-    # note"),
+        ('-    x = """', '-    a""" + """b', "-    # in string", '-    """', "-    # after"),
+    )
+
+    assert [f.text for f in review("", changed).findings] == [
+        'x = """a"""',
+        'x = """',
+        'a""" + """b',
+        "# in string",
+        '"""',
+    ]
+
+
 def test_line_restored_inside_a_docstring_still_clears_its_finding() -> None:
     log = commits(diff("tests/test_a.py", "-    more detail"))
     worktree = diff("tests/test_a.py", " def f():", '+    """Summary.', "+    more detail")
@@ -895,6 +1006,24 @@ def test_each_new_signature_pairs_with_one_old_one() -> None:
     assert [f.text for f in review("", changed).findings] == ["def __init__(self, a):"]
 
 
+def test_an_old_signature_pairs_with_a_new_one_shown_before_it() -> None:
+    changed = hunks("tests/test_a.py", ("+    def f(self, a, b=1):",), ("-    def f(self, a):",))
+
+    assert review("", changed).findings == ()
+
+
+def test_a_new_signature_with_a_skip_in_a_literal_default_pairs_with_no_old_one() -> None:
+    changed = diff("tests/test_a.py", "-    def f(self, a):", '+    def f(self, a, why="see pytest.skip()"):')
+
+    assert [f.kind for f in review("", changed).findings] == [Kind.REMOVED, Kind.SKIP]
+
+
+def test_making_a_parameter_positional_only_is_a_finding() -> None:
+    changed = diff("tests/test_a.py", "-    def __init__(self, a, /, b):", "+    def __init__(self, a, b, /):")
+
+    assert review("", changed).findings == (Finding("tests/test_a.py", Kind.REMOVED, "def __init__(self, a, /, b):"),)
+
+
 def test_assertion_removed_with_a_docstring_or_signature_change_is_a_finding() -> None:
     changed = hunks(
         "tests/test_a.py",
@@ -918,6 +1047,52 @@ def test_test_re_added_with_a_skip_after_a_signature_change_in_an_earlier_commit
     )
 
     assert [f.kind for f in review(log, "").findings] == [Kind.SKIP]
+
+
+def test_test_kept_in_one_commit_then_removed_and_re_added_with_a_skip_is_a_finding() -> None:
+    log = commits(
+        diff("tests/test_a.py", "-def test_old():", "+def test_old(x=None):"),
+        diff(
+            "tests/test_a.py",
+            "-def test_old(x=None):",
+            "-    assert f()",
+            "+@pytest.mark.skip",
+            "+def test_old():",
+            "+    assert f()",
+        ),
+    )
+
+    assert [f.kind for f in review(log, "").findings] == [Kind.REMOVED, Kind.SKIP]
+
+
+def test_a_skip_on_a_def_line_does_not_count_as_removing_that_test() -> None:
+    added = diff(
+        "tests/test_a.py",
+        "+def helper():",
+        '+    def test_x(): pytest.skip("x")',
+        "+",
+        "+@pytest.mark.skip",
+        "+def test_x():",
+        "+    pass",
+    )
+
+    assert [f.text for f in review("", added).findings] == ['def test_x(): pytest.skip("x")']
+
+
+def test_removing_the_skip_from_a_moved_test_in_a_later_commit_clears_it() -> None:
+    log = commits(
+        diff(
+            "tests/test_a.py",
+            "-def test_a():",
+            "-    assert f() == 1",
+            "+@pytest.mark.skip",
+            "+def test_a():",
+            "+    assert f() == 1",
+        ),
+        diff("tests/test_a.py", "-@pytest.mark.skip"),
+    )
+
+    assert review(log, "").findings == ()
 
 
 # Comment and docstring lines: no quotes, backslashes, doctest prompts or skips in their prose.

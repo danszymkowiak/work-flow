@@ -230,6 +230,14 @@ def test_manifest_missing_a_field_is_an_error(document: bytes) -> None:
         plan_sync(PLUGIN, {MANIFEST_PATH: document})
 
 
+def test_manifest_with_an_extra_field_is_still_read() -> None:
+    manifest = {"files": ["a.md"], "hooks": {}, "note": "added by hand"}
+
+    actions = by_path(plan_sync({}, {MANIFEST_PATH: json.dumps(manifest).encode(), "a.md": b"x"}))
+
+    assert actions["a.md"].kind is Kind.DELETE
+
+
 def test_non_string_hook_values_are_kept() -> None:
     hooks = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "x", "timeout": 30}]}]}}
 
