@@ -24,7 +24,7 @@ The run leans on what the work-flow plugin provides instead of prose rules:
 | `work-flow:write-task` | skill | New work found along the way becomes a task through it |
 | `work-flow:brainteam` | skill | A design choice the criteria leave open: its red-teamed recommendation goes into the inbox question |
 | `work-flow:debrief` | skill | The end of the run: records the lessons worth keeping |
-| `work-flow:mutants` | skill (manual) | The report proposes a run when modules changed |
+| `work-flow:mutants` | skill (manual) | Never run in the loop. The report proposes a run when modules changed |
 
 ## The inbox task
 - One task with the label `inbox`, title `Inbox: questions for the user`, status To Do.
@@ -49,6 +49,13 @@ The run leans on what the work-flow plugin provides instead of prose rules:
    waits until later, follow **Answer: later** below and go to 1, unless the answer or the
    task's notes already name `waits on TASK-<owner>`: then it was deferred once, the owner
    task being Done is the go-ahead, and the task is worked.
+   Mutation testing is the user's to run (see **Rules for the whole run**). A task whose
+   notes name `Mutation run: TASK-<owner>` has come back from that run: the owner task being
+   Done means the user ran it and triaged every survivor. Check off the criteria the owner
+   task lists, citing it, then go to step 6 to close the task. Otherwise, a task whose work is
+   a mutation run or a tidyup is for the user: `backlog task edit <id> --add-label owner`,
+   then go to 1. For a criterion that needs a mutation run, work the task and leave that
+   criterion unchecked; step 6 hands it to the user.
 3. `backlog task edit <id> -s "In Progress"`. If the notes hold no `Base:` line yet, record
    where the task starts, so it survives summarization and a resume after a block:
    `backlog task edit <id> --append-notes "Base: $(git rev-parse HEAD)"`. If the notes name a
@@ -78,6 +85,8 @@ The run leans on what the work-flow plugin provides instead of prose rules:
    - do not commit, push, change the status, check off criteria, write the final summary or
      ADRs, or edit other tasks; do not weaken tests, and explain any test change;
    - never AskUserQuestion: a question comes back as a blocked report;
+   - never run mutation testing (`/work-flow:mutants`, cosmic-ray, `/work-flow:tidyup`),
+     even when a criterion asks for it: report that criterion as not run;
    - list work outside the task instead of doing it;
    - the conditions of **When a task is blocked**, not its numbered steps: if one holds, stop,
      leave the working tree as it is and return the question in the inbox form;
@@ -105,7 +114,15 @@ The run leans on what the work-flow plugin provides instead of prose rules:
    review again, once. Findings still standing after the second review become tasks through
    `work-flow:write-task` and are listed in the **Report**; never fix them in a third round.
    Check off each criterion that is met (`--check-ac <n>`).
-6. This session, not the subagent: `--final-summary`, `-s Done`. If the task settled a
+6. This session, not the subagent: when a criterion is left for a mutation run (step 2),
+   skip `--final-summary` and `-s Done`, and commit the work. Then, in calls of
+   their own, create one owner task for all such criteria of the task:
+   `backlog task create "Run /work-flow:mutants for TASK-<n>" -l owner`, with a description
+   that lists the criteria and asks the user to triage every survivor before marking it Done.
+   Make the task wait on it as in **Answer: later**, with the note `Mutation run: TASK-<owner>`
+   in place of `Deferred: ...`, and commit those backlog edits. Go to 1.
+
+   Otherwise: `--final-summary`, `-s Done`. If the task settled a
    significant decision, write the ADR now (never earlier). Then a local commit in the
    project's commit style, in a Bash call of its own, separate from the backlog edits: a hook
    that blocks the commit cancels its whole call. Closing first puts the Done status in the
@@ -206,3 +223,4 @@ When nothing is ready:
 | Checks fail on work you call done | It is not done. Fix it, or block the task. |
 | The test guard flags a test you changed | Restore it. If the change is right (test data, or a rewrite a criterion asks for), add the `<key> <reason>` line its block message prints to `.work-flow/test-reasons` and commit it with the change: the stop passes and the user sees the reason at push. Otherwise block the task with the reason as the question. |
 | Push | Never during the run. Pushing is an inbox question. |
+| Mutation testing | Never run it: not `/work-flow:mutants`, not cosmic-ray, not `/work-flow:tidyup` (it ends in a mutants run), even when a task asks for it. Only the user runs it; loop step 2 hands such work to an owner task. |

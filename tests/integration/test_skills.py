@@ -1293,3 +1293,48 @@ def test_write_task_asks_about_a_contradiction_in_its_one_question_naming_the_as
     assert "contradiction" in ask[0]
     assert "naming the conflicting assertion" in ask[0]
     assert refuse.index("unchanged") < refuse.index(ask[0])
+
+
+def test_endlesstask_never_runs_mutation_testing_even_when_a_task_asks_for_it() -> None:
+    rules = endlesstask_section("Rules for the whole run")
+    row = rules.split("| Mutation testing |", 1)[1].split("\n", 1)[0]
+
+    assert "Never run it: not `/work-flow:mutants`, not cosmic-ray, not `/work-flow:tidyup`" in row
+    assert "even when a task asks for it" in row
+    assert "Only the user runs it" in row
+
+
+def test_endlesstask_brief_forbids_mutation_testing() -> None:
+    _, brief, _ = endlesstask_brief()
+
+    assert "never run mutation testing (`/work-flow:mutants`, cosmic-ray, `/work-flow:tidyup`)" in brief
+    assert "even when a criterion asks for it" in brief
+
+
+def test_endlesstask_hands_mutation_runs_to_owner_tasks() -> None:
+    take = skill_step("endlesstask", "The loop", 2)
+    mutation = take.split("Mutation testing is the user's to run", 1)[1]
+    back, rest = mutation.split("Otherwise,", 1)
+
+    assert "waits on TASK-<owner>" not in mutation
+    assert states(back, "`Mutation run: TASK-<owner>` has come back from that run")
+    assert states(back, "the owner task being Done means the user ran it and triaged every survivor")
+    assert states(back, "Check off the criteria the owner task lists, citing it, then go to step 6")
+    assert states(rest, "a task whose work is a mutation run or a tidyup is for the user")
+    assert states(rest, "`backlog task edit <id> --add-label owner`, then go to 1")
+    assert states(rest, "leave that criterion unchecked; step 6 hands it to the user")
+
+
+def test_endlesstask_step_6_hands_mutation_criteria_to_an_owner_task_before_closing() -> None:
+    done = skill_step("endlesstask", "The loop", 6)
+    handoff, close = done.split("Otherwise: ", 1)
+
+    assert handoff.startswith("This session, not the subagent: when a criterion is left for a mutation run (step 2)")
+    assert "`--final-summary`" in close
+    assert "skip `--final-summary` and `-s Done`, and commit the work" in handoff
+    assert states(handoff, "create one owner task for all such criteria of the task")
+    assert '`backlog task create "Run /work-flow:mutants for TASK-<n>" -l owner`' in handoff
+    assert states(handoff, "asks the user to triage every survivor before marking it Done")
+    assert states(handoff, "Make the task wait on it as in **Answer: later**")
+    assert "`Mutation run: TASK-<owner>`" in handoff
+    assert states(handoff, "commit those backlog edits")
