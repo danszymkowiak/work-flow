@@ -1,5 +1,8 @@
-# Fast checks on staged files only (ADR 0010). `make check` and CI run the full suite.
+# At commit: fast checks on staged files, and the unit tests the change affects (ADR 0024).
+# At push: the full unit suite. `make check` and CI run everything.
 # Ruff runs through `uv run` so its version is the one pinned in uv.lock.
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -33,3 +36,16 @@ repos:
         name: denylist
         entry: uv run work-flow denylist-check
         language: system
+      - id: test-affected
+        name: unit tests affected by the change (testmon)
+        entry: make test-affected
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: test-unit
+        name: full unit suite
+        entry: make test-unit
+        language: system
+        stages: [pre-push]
+        always_run: true
+        pass_filenames: false

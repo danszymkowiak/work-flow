@@ -611,7 +611,7 @@ class ScaffoldTest(unittest.TestCase):
     def test_xdist_and_unit_test_limit(self) -> None:
         self.run_files()
 
-        assert '"-n", "8"' in self.text("pyproject.toml")
+        assert '"-n", "auto"' in self.text("pyproject.toml")
         assert "tests.timing" in self.text("tests/conftest.py")
         assert (self.dest / "tests" / "timing.py").is_file()
 

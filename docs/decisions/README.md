@@ -27,7 +27,7 @@ To add one, copy the section headings from any existing ADR, take the next numbe
 | [0007](0007-commit-critic.md) | A commit critic reviews Claude's commits against the spec | Accepted |
 | [0008](0008-python-tooling-and-plugin-validation.md) | Python tooling, test-driven development and plugin validation | Superseded by 0010 |
 | [0009](0009-runtime-packaging-vendored-copy.md) | The plugin runs a vendored copy of the package | Superseded by 0012 |
-| [0010](0010-python-tooling-runtime-floor.md) | Python tooling with a 3.13 runtime floor | Accepted |
+| [0010](0010-python-tooling-runtime-floor.md) | Python tooling with a 3.13 runtime floor | Superseded by 0024 |
 | [0011](0011-continuous-integration-runtime-job.md) | Continuous integration with a runtime job | Accepted |
 | [0012](0012-runtime-packaging-and-hook-launcher.md) | The plugin runs a vendored copy of the package, launched from hooks | Accepted |
 | [0013](0013-work-flow-name-everywhere.md) | One name: work-flow | Accepted |
@@ -41,3 +41,4 @@ To add one, copy the section headings from any existing ADR, take the next numbe
 | [0021](0021-test-guard-reasons-file.md) | A reason in `.work-flow/test-reasons` lets a justified test change pass the stop check | Superseded by 0023 |
 | [0022](0022-session-start-warns-on-a-stale-vendored-runtime.md) | A SessionStart hook warns when a project's vendored runtime differs from the plugin's | Accepted |
 | [0023](0023-test-guard-reasons-fail-closed.md) | The test guard ignores every reason when it cannot read the reasons file at a commit | Accepted |
+| [0024](0024-python-tooling-tests-in-git-hooks.md) | Python tooling, with the tests run from git hooks | Accepted |

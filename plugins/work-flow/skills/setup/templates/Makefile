@@ -1,5 +1,5 @@
 # Single entry point for every check (ADR 0005). CI runs the same targets (ADR 0006).
-.PHONY: setup check format format-check lint types arch deadcode semgrep deps complexity backlog-lint test test-unit test-integration
+.PHONY: setup check format format-check lint types arch deadcode semgrep deps complexity backlog-lint test test-unit test-affected test-integration
 
 # Run once after cloning.
 setup:
@@ -43,6 +43,13 @@ complexity:
 # Needs the work-flow runtime in .claude/work-flow/lib (the setup skill copies it there).
 backlog-lint:
 	uv run python scripts/backlog_lint.py
+
+# The unit tests affected by what changed since testmon last ran them (the pre-commit hook). Without
+# --testmon-forceselect, -m turns testmon's selection off. testmon's tracing slows the tests, so the
+# 3 second limit is raised here; test-unit (the pre-push hook, CI) enforces it. -n 0: few tests
+# are affected, and starting a worker per CPU takes longer than running them.
+test-affected:
+	uv run pytest -m "not integration" -n 0 --testmon --testmon-forceselect -o unit_test_limit=60
 
 test-unit:
 	uv run pytest -m "not integration" --cov --cov-report=term-missing

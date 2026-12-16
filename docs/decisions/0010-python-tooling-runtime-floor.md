@@ -1,6 +1,6 @@
 # 0010. Python tooling with a 3.13 runtime floor
 
-- **Status:** Accepted
+- **Status:** Superseded by [0024](0024-python-tooling-tests-in-git-hooks.md)
 - **Date:** 2026-12-12
 - **Source:** TASK-4
 - **Supersedes:** [0008](0008-python-tooling-and-plugin-validation.md)

@@ -45,12 +45,13 @@ ignore = [
 
 [tool.mypy]
 strict = true
-python_version = "3.13"  # the oldest supported runtime (ADR 0010)
+python_version = "3.13"  # the oldest supported runtime (ADR 0024)
 files = ["src", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = ["--strict-markers", "--strict-config", "-ra", "-n", "8"]
+# One xdist worker per CPU; pytest-randomly shuffles the order (repeat one with --randomly-seed=N).
+addopts = ["--strict-markers", "--strict-config", "-ra", "-n", "auto"]
 markers = [
     "integration: touches the filesystem, network or a database",
 ]
@@ -112,6 +113,8 @@ dev = [
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
+    "pytest-randomly>=5.1.0",
+    "pytest-testmon>=2.4.2",
     "pytest-xdist>=3.9.0",
     "pyyaml>=6.0.4",
     "ruff>=0.17.7",

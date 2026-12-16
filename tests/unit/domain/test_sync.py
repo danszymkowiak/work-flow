@@ -167,7 +167,7 @@ CONTENTS = (b"", b"a", b"b")
 def trees(paths: tuple[str, ...]) -> st.SearchStrategy[dict[str, bytes]]:
     """Trees over ``paths``: byte i of one draw, modulo 4, leaves path i out (0) or picks its contents.
 
-    One byte string per tree keeps these property tests well under the 1 s limit (TASK-70); a dictionary
+    One byte string per tree keeps these property tests well under the 3 s limit (TASK-70); a dictionary
     strategy spends most of its time drawing and de-duplicating keys. Each byte is drawn on its own, so
     every path is equally likely to be present.
     """

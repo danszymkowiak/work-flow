@@ -24,6 +24,10 @@ The rules are in ADRs [0004](docs/decisions/0004-layered-architecture.md) (archi
 - **Test first.** For `domain` and `workflows`, write a failing test before the code, and use
   Hypothesis for properties of the core. Coverage of both must stay at 100% (branches).
   `io` modules get integration tests, marked `@pytest.mark.integration`.
+- **Tests in git hooks.** pytest runs on every CPU in random order (repeat an order with
+  `--randomly-seed=N`). A commit that touches Python runs the unit tests it affects
+  (`make test-affected`, pytest-testmon; the first run has no data and runs them all), and a
+  push runs the full unit suite with the coverage gate (`make test-unit`).
 - **Run `make check` before opening a pull request.** CI runs the same Makefile targets.
 - **Dead code.** If vulture flags a name that is used implicitly, add it to
   `vulture_whitelist.py` with a comment saying who uses it.

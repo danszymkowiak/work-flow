@@ -1,5 +1,5 @@
-# Single entry point for every check (ADR 0010). CI runs the same targets (ADR 0011).
-.PHONY: setup vendor vendor-check skills check format format-check lint types arch deadcode semgrep plugin templates test test-unit test-integration
+# Single entry point for every check (ADR 0024). CI runs the same targets (ADR 0011).
+.PHONY: setup vendor vendor-check skills check format format-check lint types arch deadcode semgrep plugin templates test test-unit test-affected test-integration
 
 # Run once after cloning.
 setup:
@@ -59,9 +59,16 @@ semgrep:
 templates:
 	plugins/work-flow/skills/setup/templates/scripts/semgrep.sh test plugins/work-flow/skills/setup/templates/semgrep
 
-# Plugin and marketplace manifests (ADR 0010). Needs the Claude Code CLI on PATH.
+# Plugin and marketplace manifests (ADR 0024). Needs the Claude Code CLI on PATH.
 plugin:
 	claude plugin validate .
+
+# The unit tests affected by what changed since testmon last ran them (the pre-commit hook). Without
+# --testmon-forceselect, -m turns testmon's selection off. testmon's tracing slows the tests, so the
+# 3 second limit is raised here; test-unit (the pre-push hook, CI) enforces it. -n 0: few tests
+# are affected, and starting a worker per CPU takes longer than running them.
+test-affected:
+	uv run pytest -m "not integration" -n 0 --testmon --testmon-forceselect -o unit_test_limit=60
 
 test-unit:
 	uv run pytest -m "not integration" --cov --cov-report=term-missing
