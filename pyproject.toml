@@ -45,7 +45,7 @@ ignore = [
 
 [tool.mypy]
 strict = true
-python_version = "3.13"  # the oldest supported runtime (ADR 0024)
+python_version = "3.13"  # the oldest supported runtime (ADR 0025)
 files = ["src", "tests"]
 
 [tool.pytest.ini_options]

@@ -96,7 +96,13 @@ def test_commit_runs_the_affected_tests_and_push_the_full_unit_suite(root: Path)
     assert config["default_stages"] == ["pre-commit"]
     assert (affected["entry"], affected.get("stages", ["pre-commit"])) == ("make test-affected", ["pre-commit"])
     assert (full["entry"], full["stages"]) == ("make test-unit", ["pre-push"])
-    assert full["always_run"] is True
+    # Not filtered by file type: pre-commit leaves deleted files out of the list it filters.
+    assert affected["always_run"] is full["always_run"] is True
+    assert "types" not in affected
+    # pre-commit-hooks' own manifest puts some hooks at push too, and it beats default_stages.
+    remote = [h for repo in config["repos"] if repo["repo"] != "local" for h in repo["hooks"]]
+    assert remote
+    assert all(h["stages"] == ["pre-commit"] for h in remote)
     assert affected["pass_filenames"] is full["pass_filenames"] is False
 
     makefile = (root / "Makefile").read_text()

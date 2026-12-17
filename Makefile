@@ -1,4 +1,4 @@
-# Single entry point for every check (ADR 0024). CI runs the same targets (ADR 0011).
+# Single entry point for every check (ADR 0025). CI runs the same targets (ADR 0011).
 .PHONY: setup vendor vendor-check skills check format format-check lint types arch deadcode semgrep plugin templates test test-unit test-affected test-integration
 
 # Run once after cloning.
@@ -59,7 +59,7 @@ semgrep:
 templates:
 	plugins/work-flow/skills/setup/templates/scripts/semgrep.sh test plugins/work-flow/skills/setup/templates/semgrep
 
-# Plugin and marketplace manifests (ADR 0024). Needs the Claude Code CLI on PATH.
+# Plugin and marketplace manifests (ADR 0025). Needs the Claude Code CLI on PATH.
 plugin:
 	claude plugin validate .
 

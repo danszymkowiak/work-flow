@@ -101,7 +101,9 @@ Get these from the user if they have not given them:
 `blocked by the sandbox` lines as in step 3 of the new repository. Then:
 1. Merge by hand from `<skill dir>/templates/` what the repository lacks: the `[tool.*]`
    sections of `pyproject.toml` (fill `__PACKAGE__`, `__PYTHON__`), the Makefile targets,
-   the pre-commit hooks, the `CLAUDE.md` rules and the `.claude/settings.json` keys. Keep
+   the pre-commit hooks, `pytest_plugins = ["tests.timing"]` in the repository's own
+   `tests/conftest.py` (without it `make test-affected`, and so every commit, fails on the
+   unknown option `unit_test_limit`), the `CLAUDE.md` rules and the `.claude/settings.json` keys. Keep
    the repository's own choices where they are stricter.
 2. If its package is not in the four layers, keep the import-linter contracts for the layers
    it has, and record that in an ADR rather than forcing a move.

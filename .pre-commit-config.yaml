@@ -1,4 +1,4 @@
-# At commit: fast checks on staged files, and the unit tests the change affects (ADR 0024).
+# At commit: fast checks on staged files, and the unit tests the change affects (ADR 0025).
 # At push: the full unit suite. `make check` and CI run everything.
 # Ruff runs through `uv run` so its version is the one pinned in uv.lock.
 default_install_hook_types: [pre-commit, pre-push]
@@ -6,17 +6,24 @@ default_stages: [pre-commit]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
+    # Their manifest adds pre-push to some hooks and beats default_stages, so each names its stage.
     hooks:
       - id: trailing-whitespace
+        stages: [pre-commit]
         # Historical chats are never edited, backlog files belong to the backlog CLI, and the
         # vendored superpowers skills stay byte-identical to upstream apart from the NOTICE changes.
         exclude: ^(docs/chats|backlog|plugins/work-flow/skills/(brainstorming|writing-plans|test-driven-development|executing-plans))/
       - id: end-of-file-fixer
+        stages: [pre-commit]
         exclude: ^(docs/chats|backlog|plugins/work-flow/skills/(brainstorming|writing-plans|test-driven-development|executing-plans))/
       - id: check-yaml
+        stages: [pre-commit]
       - id: check-toml
+        stages: [pre-commit]
       - id: check-merge-conflict
+        stages: [pre-commit]
       - id: check-added-large-files
+        stages: [pre-commit]
 
   - repo: local
     hooks:
@@ -40,7 +47,7 @@ repos:
         name: unit tests affected by the change (testmon)
         entry: make test-affected
         language: system
-        types: [python]
+        always_run: true  # a commit that only deletes files has no files to filter on
         pass_filenames: false
       - id: test-unit
         name: full unit suite

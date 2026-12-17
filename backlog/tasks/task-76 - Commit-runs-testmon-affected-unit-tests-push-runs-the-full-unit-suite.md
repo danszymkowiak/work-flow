@@ -4,7 +4,7 @@ title: 'Commit runs testmon-affected unit tests, push runs the full unit suite'
 status: Done
 assignee: []
 created_date: '2026-12-16 07:14'
-updated_date: '2026-12-16 08:56'
+updated_date: '2026-12-16 19:22'
 labels:
   - feature
 dependencies: []
@@ -37,6 +37,8 @@ In this repository and in the repositories the setup skill scaffolds, git hooks 
 
 <!-- SECTION:NOTES:BEGIN -->
 The commit hook runs with -n 0 (owner's decision): worker start-up took about 8 s for a handful of tests.
+
+Review fixes: the commit hook runs on every commit (a deletion-only commit was skipped), the remote hygiene hooks no longer run at push, and the setup skill says to merge the timing plugin into an existing conftest. testmon check: for 24 random functions made to raise, the tests it selected were exactly the unit tests that failed in the full suite (0 missed, 0 extra).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

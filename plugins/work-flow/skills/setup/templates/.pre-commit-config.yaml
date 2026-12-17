@@ -6,18 +6,25 @@ default_stages: [pre-commit]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
+    # Their manifest adds pre-push to some hooks and beats default_stages, so each names its stage.
     hooks:
       - id: trailing-whitespace
+        stages: [pre-commit]
         # Historical chats are never edited, backlog files belong to the backlog CLI, and
         # Claude Code's sandbox makes .mcp.json and .claude/settings.json read-only:
         # end-of-file-fixer always opens a file for writing, trailing-whitespace when it fixes one.
         exclude: ^(docs/chats/|backlog/|\.claude/|\.mcp\.json$)
       - id: end-of-file-fixer
+        stages: [pre-commit]
         exclude: ^(docs/chats/|backlog/|\.claude/|\.mcp\.json$)
       - id: check-yaml
+        stages: [pre-commit]
       - id: check-toml
+        stages: [pre-commit]
       - id: check-merge-conflict
+        stages: [pre-commit]
       - id: check-added-large-files
+        stages: [pre-commit]
 
   - repo: local
     hooks:
@@ -43,7 +50,7 @@ repos:
         name: unit tests affected by the change (testmon)
         entry: make test-affected
         language: system
-        types: [python]
+        always_run: true  # a commit that only deletes files has no files to filter on
         pass_filenames: false
       - id: test-unit
         name: full unit suite

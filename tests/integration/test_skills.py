@@ -240,6 +240,13 @@ def test_setup_covers_new_and_existing_repos_on_github_and_bitbucket() -> None:
         assert plugin in setup_step("New repository", 4), plugin
 
 
+def test_setup_merges_the_timing_plugin_into_an_existing_conftest() -> None:
+    merge = setup_step("Existing repository", 1)
+
+    assert '`pytest_plugins = ["tests.timing"]`' in merge
+    assert "`tests/conftest.py`" in merge
+
+
 def test_tdd_skill_says_how_to_speed_up_slow_tests() -> None:
     text = (SKILLS / "test-driven-development" / "SKILL.md").read_text(encoding="utf-8")
     section = text.split("### Speeding up a slow test\n", 1)[1].split("\n## ", 1)[0]
