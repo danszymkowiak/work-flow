@@ -69,7 +69,54 @@ def test_pyproject_template_has_the_import_contracts_and_test_rules() -> None:
 
     contracts = document["tool"]["importlinter"]["contracts"]
     assert {c["type"] for c in contracts} == {"layers", "forbidden", "independence"}
-    assert document["tool"]["pytest"]["ini_options"]["addopts"][-2:] == ["-n", "8"]
+    assert document["tool"]["pytest"]["ini_options"]["addopts"][-2:] == ["-n", "auto"]
+
+
+@pytest.mark.parametrize("path", [ROOT / "pyproject.toml", TEMPLATES / "pyproject.toml.tmpl"], ids=["here", "template"])
+def test_pytest_is_strict_about_markers_and_uses_every_cpu(path: Path) -> None:
+    addopts = tomllib.loads(path.read_text())["tool"]["pytest"]["ini_options"]["addopts"]
+
+    assert "--strict-markers" in addopts
+    assert addopts[-2:] == ["-n", "auto"]
+
+
+def test_this_repository_has_testmon_and_random_order() -> None:
+    dev = tomllib.loads((ROOT / "pyproject.toml").read_text())["dependency-groups"]["dev"]
+
+    assert {"pytest-testmon", "pytest-randomly", "pytest-xdist"} <= {re.split(r"[<>=]", d)[0] for d in dev}
+
+
+@pytest.mark.parametrize("root", [ROOT, TEMPLATES], ids=["here", "template"])
+def test_commit_runs_the_affected_tests_and_push_the_full_unit_suite(root: Path) -> None:
+    config = yaml.safe_load((root / ".pre-commit-config.yaml").read_text())
+    hooks = {h["id"]: h for repo in config["repos"] for h in repo["hooks"]}
+    affected, full = hooks["test-affected"], hooks["test-unit"]
+
+    assert config["default_install_hook_types"] == ["pre-commit", "pre-push"]
+    assert config["default_stages"] == ["pre-commit"]
+    assert (affected["entry"], affected.get("stages", ["pre-commit"])) == ("make test-affected", ["pre-commit"])
+    assert (full["entry"], full["stages"]) == ("make test-unit", ["pre-push"])
+    # Not filtered by file type: pre-commit leaves deleted files out of the list it filters.
+    assert affected["always_run"] is full["always_run"] is True
+    assert "types" not in affected
+    # pre-commit-hooks' own manifest puts some hooks at push too, and it beats default_stages.
+    remote = [h for repo in config["repos"] if repo["repo"] != "local" for h in repo["hooks"]]
+    assert remote
+    assert all(h["stages"] == ["pre-commit"] for h in remote)
+    at_push = [i for i, h in hooks.items() if "pre-push" in h.get("stages", config["default_stages"])]
+    assert at_push == ["test-unit"]
+    assert affected["pass_filenames"] is full["pass_filenames"] is False
+
+    makefile = (root / "Makefile").read_text()
+    recipe = makefile.split("\ntest-affected:\n", 1)[1].split("\n\n", 1)[0]
+    # Without --testmon-forceselect, -m switches testmon's selection off and every test runs.
+    for option in ('-m "not integration"', "-n 0 ", "--testmon ", "--testmon-forceselect"):
+        assert option in recipe, option
+
+
+@pytest.mark.parametrize("path", [ROOT / ".gitignore", TEMPLATES / "gitignore"], ids=["here", "template"])
+def test_testmon_data_is_ignored(path: Path) -> None:
+    assert ".testmondata*" in path.read_text().splitlines()
 
 
 def test_pyproject_template_keeps_io_clock_and_randomness_out_of_the_core() -> None:

@@ -12,7 +12,7 @@ repo they modify (Apache-2.0 for code, CC-BY-4.0 for docs).
 
 ## Code
 The rules are in ADRs [0016](docs/decisions/0016-layer-names-workflows-io-wiring.md) (architecture),
-[0010](docs/decisions/0010-python-tooling-runtime-floor.md) (tooling and tests),
+[0025](docs/decisions/0025-python-tooling-affected-tests-on-every-commit.md) (tooling and tests),
 [0011](docs/decisions/0011-continuous-integration-runtime-job.md) (CI) and [0012](docs/decisions/0012-runtime-packaging-and-hook-launcher.md) (runtime packaging). In short:
 
 - **Setup.** Install [uv](https://docs.astral.sh/uv/), make and the Claude Code CLI, then run `make setup` once
@@ -24,10 +24,15 @@ The rules are in ADRs [0016](docs/decisions/0016-layer-names-workflows-io-wiring
 - **Test first.** For `domain` and `workflows`, write a failing test before the code, and use
   Hypothesis for properties of the core. Coverage of both must stay at 100% (branches).
   Adapters get integration tests, marked `@pytest.mark.integration`.
-- **Fast tests.** pytest runs on 8 pytest-xdist workers (`-n 8` in `addopts`). A unit test that
-  takes over 1 second fails locally (`tests/timing.py`; not in CI): make it faster rather than
+- **Fast tests.** pytest runs on one pytest-xdist worker per CPU (`-n auto` in `addopts`), in
+  random order (pytest-randomly; repeat an order with `--randomly-seed=N`). A unit test that
+  takes over 3 seconds fails locally (`tests/timing.py`; not in CI): make it faster rather than
   raising the limit. The `ci` Hypothesis profile (`HYPOTHESIS_PROFILE=ci`) is for CI only; run
   locally, its larger budgets can trip the limit.
+- **Tests in git hooks.** Every commit runs the unit tests it affects
+  (`make test-affected`, pytest-testmon; the first run has no data and runs them all), and a
+  push runs the full unit suite with the coverage gate (`make test-unit`). Clones set up
+  before the pre-push hook existed need `make setup` again.
 - **Vendored copy.** The plugin runs `plugins/work-flow/lib/work_flow`, a copy of `src/work_flow`.
   After changing `src/`, run `make vendor`; `make check` fails until the copy matches. Runtime
   code must work on Python 3.13 and needs only the standard library.

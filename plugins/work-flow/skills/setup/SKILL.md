@@ -25,8 +25,8 @@ off; the scaffolded `CLAUDE.md` lists them for later sessions. If a `uv` command
 
 | Area | Files |
 |---|---|
-| Tooling | `pyproject.toml` (ruff with the extra rules, mypy strict, pytest on 8 xdist workers, branch coverage 100% on the core, vulture, import-linter contracts), `.python-version`, `Makefile` (every check), `scripts/check.sh` (wrapper; `--fast` for the stop hook), `scripts/semgrep.sh` (semgrep with its state in a temp folder, for the sandbox), `.semgrepignore` (replaces semgrep's defaults, which skip `tests/`), `.pre-commit-config.yaml`, `vulture_whitelist.py`, `semgrep/` |
-| Code | `src/<pkg>/` layers: `domain`, `workflows`, `io`, `entrypoints`, `wiring.py`; `tests/unit`, `tests/integration`, `tests/conftest.py` (Hypothesis profiles), `tests/timing.py` (a unit test over 1 s fails) |
+| Tooling | `pyproject.toml` (ruff with the extra rules, mypy strict, pytest on one xdist worker per CPU in random order, branch coverage 100% on the core, vulture, import-linter contracts), `.python-version`, `Makefile` (every check), `scripts/check.sh` (wrapper; `--fast` for the stop hook), `scripts/semgrep.sh` (semgrep with its state in a temp folder, for the sandbox), `.semgrepignore` (replaces semgrep's defaults, which skip `tests/`), `.pre-commit-config.yaml` (commit: fast checks and the affected unit tests; push: the full unit suite), `vulture_whitelist.py`, `semgrep/` |
+| Code | `src/<pkg>/` layers: `domain`, `workflows`, `io`, `entrypoints`, `wiring.py`; `tests/unit`, `tests/integration`, `tests/conftest.py` (Hypothesis profiles), `tests/timing.py` (a unit test over 3 s fails) |
 | CI | GitHub: `.github/workflows/ci.yml`, `.github/dependabot.yml`. Bitbucket: `bitbucket-pipelines.yml` with the pull request checks (diff-cover, size warning, decision check) |
 | Claude | `CLAUDE.md`, `.claude/settings.json` (auto memory, the work-flow plugin, commit critic hook), `.claude/commit-critic.md`, `.claude/rules/`, `.mcp.json` (Backlog's MCP server), `.claude/work-flow/lib` (the work-flow runtime for `scripts/backlog_lint.py` and `scripts/decision_check.py`) |
 | Governance | `README.md`, `CONTRIBUTING.md` (DCO), `LICENSE` and `LICENSE-docs` (optional), `docs/` (vision, architecture, roadmap, open-questions), ADRs 0001-0007 in `docs/decisions/` |
@@ -56,7 +56,7 @@ Get these from the user if they have not given them:
    An `error: runtime not installed` line (exit 1) means the templates were written but not the
    runtime the hooks need: fix the cause it names and rerun the same command.
 4. **Dev dependencies,** with uv so versions are current and `uv.lock` is written:
-   `uv add --dev hypothesis import-linter mypy pre-commit pytest pytest-cov pytest-xdist ruff vulture semgrep deptry xenon cosmic-ray`
+   `uv add --dev hypothesis import-linter mypy pre-commit pytest pytest-cov pytest-randomly pytest-testmon pytest-xdist ruff vulture semgrep deptry xenon cosmic-ray`
    (cosmic-ray is for `/work-flow:mutants`),
    plus `diff-cover` for Bitbucket.
 5. **Backlog with its MCP server:** `backlog init NAME --defaults --integration-mode mcp`
@@ -66,7 +66,8 @@ Get these from the user if they have not given them:
    `uv run --python <version> --no-project <skill dir>/scaffold.py backlog-dod .` to add the
    Definition of Done.
 6. **Hooks:** `uv run pre-commit autoupdate`, then `make setup`, both with the sandbox off:
-   `make setup` runs `uv run pre-commit install`, which writes `.git/hooks`, and pre-commit
+   `make setup` runs `uv run pre-commit install`, which writes the pre-commit and pre-push
+   hooks to `.git/hooks` (in a clone set up before the pre-push hook existed, run it again), and pre-commit
    keeps its hook environments in `~/.cache/pre-commit`.
 7. **Verify:** stage every file but the sandbox placeholders, which git cannot add:
    `git add . ':!.mcp.json' ':!.claude/settings.json'`, and `git add .mcp.json .claude/settings.json`
@@ -100,7 +101,9 @@ Get these from the user if they have not given them:
 `blocked by the sandbox` lines as in step 3 of the new repository. Then:
 1. Merge by hand from `<skill dir>/templates/` what the repository lacks: the `[tool.*]`
    sections of `pyproject.toml` (fill `__PACKAGE__`, `__PYTHON__`), the Makefile targets,
-   the pre-commit hooks, the `CLAUDE.md` rules and the `.claude/settings.json` keys. Keep
+   the pre-commit hooks, `pytest_plugins = ["tests.timing"]` in the repository's own
+   `tests/conftest.py` (without it `make test-affected`, and so every commit, fails on the
+   unknown option `unit_test_limit`), the `CLAUDE.md` rules and the `.claude/settings.json` keys. Keep
    the repository's own choices where they are stricter.
 2. If its package is not in the four layers, keep the import-linter contracts for the layers
    it has, and record that in an ADR rather than forcing a move.
@@ -137,6 +140,9 @@ set up before the stamp existed has none and gets no warning until its first ref
   Bitbucket pull requests).
 - **A new check** is a Makefile target plus a CI step; a pre-commit hook only if it is fast
   and per-file.
+- **Tests run from git hooks:** at commit `make test-affected`, the unit tests pytest-testmon
+  finds affected (the first run has no data, so it runs them all); at push `make test-unit`.
+  testmon follows Python code only: a test that reads a data file is caught at push.
 
 ## Common mistakes
 | Mistake | Fix |
@@ -145,6 +151,7 @@ set up before the stamp existed has none and gets no warning until its first ref
 | Running `backlog init` before scaffolding | Scaffold first |
 | `backlog init --integration-mode mcp --agent-instructions claude` | Not allowed together; `.mcp.json` and `CLAUDE.md` come from the scaffold |
 | Using the `ruff-pre-commit` mirror | Keep the local `uv run ruff` hooks, pinned once in `uv.lock` |
-| Lowering `fail_under`, raising the 1 s limit or adding `# type: ignore` to pass | Fix the code or the test |
-| Removing `-n 8` because a test fails in parallel | The test shares state; fix it |
+| Lowering `fail_under`, raising the 3 s limit or adding `# type: ignore` to pass | Fix the code or the test |
+| Removing `-n auto` because a test fails in parallel | The test shares state; fix it |
+| Passing `-p no:randomly` because a test fails in some orders | Repeat the order with `--randomly-seed=N` (pytest prints N) and fix the shared state |
 | Putting the description or other user text in Python source | Keep it in Markdown and TOML |

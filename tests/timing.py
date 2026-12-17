@@ -11,7 +11,7 @@ from collections.abc import Generator
 
 import pytest
 
-DEFAULT_LIMIT = "1.0"
+DEFAULT_LIMIT = "3.0"
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:

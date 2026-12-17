@@ -236,7 +236,31 @@ def test_setup_covers_new_and_existing_repos_on_github_and_bitbucket() -> None:
     assert "**GitHub:**" in text
     assert "**Bitbucket:**" in text
     assert "--integration-mode mcp" in text
-    assert "pytest-xdist" in text
+    for plugin in ("pytest-xdist", "pytest-testmon", "pytest-randomly"):
+        assert plugin in setup_step("New repository", 4), plugin
+
+
+def test_setup_merges_the_timing_plugin_into_an_existing_conftest() -> None:
+    merge = setup_step("Existing repository", 1)
+
+    assert '`pytest_plugins = ["tests.timing"]`' in merge
+    assert "`tests/conftest.py`" in merge
+
+
+def test_tdd_skill_says_how_to_speed_up_slow_tests() -> None:
+    text = (SKILLS / "test-driven-development" / "SKILL.md").read_text(encoding="utf-8")
+    section = text.split("### Speeding up a slow test\n", 1)[1].split("\n## ", 1)[0]
+
+    for remedy in ("--durations", "-X importtime", 'scope="session"', "importlib.import_module", "time.sleep"):
+        assert remedy in section, remedy
+
+
+def test_tdd_skill_runs_pytest_on_every_cpu_in_random_order() -> None:
+    text = (SKILLS / "test-driven-development" / "SKILL.md").read_text(encoding="utf-8")
+
+    assert "`-n auto`" in text
+    assert "-n 8" not in text
+    assert "pytest-randomly" in text
 
 
 def setup_section(text: str, heading: str) -> str:
@@ -495,8 +519,8 @@ def tdd_bullet(heading: str, lead: str) -> str:
     return " ".join(next(b for b in bullets if b.startswith(lead)).split())
 
 
-def test_tdd_one_second_rule_names_free_text_generation_and_its_remedy() -> None:
-    rule = tdd_bullet("Running Python Tests", "**A unit test over 1 second is broken.**")
+def test_tdd_three_second_rule_names_free_text_generation_and_its_remedy() -> None:
+    rule = tdd_bullet("Running Python Tests", "**A unit test over 3 seconds is broken.**")
 
     assert "`st.text()`" in rule
     assert "`st.sampled_from(...)`" in rule

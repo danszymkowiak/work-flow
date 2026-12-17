@@ -1,20 +1,30 @@
-# Fast checks on staged files only (ADR 0005). `make check` and CI run the full suite.
+# At commit: fast checks on staged files, and the unit tests the change affects (ADR 0005).
+# At push: the full unit suite. `make check` and CI run everything.
 # Ruff runs through `uv run` so its version is the one pinned in uv.lock.
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
+    # Their manifest adds pre-push to some hooks and beats default_stages, so each names its stage.
     hooks:
       - id: trailing-whitespace
+        stages: [pre-commit]
         # Historical chats are never edited, backlog files belong to the backlog CLI, and
         # Claude Code's sandbox makes .mcp.json and .claude/settings.json read-only:
         # end-of-file-fixer always opens a file for writing, trailing-whitespace when it fixes one.
         exclude: ^(docs/chats/|backlog/|\.claude/|\.mcp\.json$)
       - id: end-of-file-fixer
+        stages: [pre-commit]
         exclude: ^(docs/chats/|backlog/|\.claude/|\.mcp\.json$)
       - id: check-yaml
+        stages: [pre-commit]
       - id: check-toml
+        stages: [pre-commit]
       - id: check-merge-conflict
+        stages: [pre-commit]
       - id: check-added-large-files
+        stages: [pre-commit]
 
   - repo: local
     hooks:
@@ -36,3 +46,16 @@ repos:
         # The rules' own fixtures break them on purpose; .claude/work-flow/ is the plugin's
         # vendored copy, checked against these rules in work-flow's own repository.
         exclude: ^(semgrep/|\.claude/work-flow/)
+      - id: test-affected
+        name: unit tests affected by the change (testmon)
+        entry: make test-affected
+        language: system
+        always_run: true  # a commit that only deletes files has no files to filter on
+        pass_filenames: false
+      - id: test-unit
+        name: full unit suite
+        entry: make test-unit
+        language: system
+        stages: [pre-push]
+        always_run: true
+        pass_filenames: false

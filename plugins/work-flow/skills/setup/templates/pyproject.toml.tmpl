@@ -47,8 +47,9 @@ files = ["src", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# 8 workers always (pytest-xdist); tests/timing.py fails a unit test over 1 second.
-addopts = ["--strict-markers", "--strict-config", "-ra", "-n", "8"]
+# One xdist worker per CPU; pytest-randomly shuffles the order (repeat one with --randomly-seed=N).
+# tests/timing.py fails a unit test over 3 seconds.
+addopts = ["--strict-markers", "--strict-config", "-ra", "-n", "auto"]
 markers = [
     "integration: touches the filesystem, network or a database",
 ]

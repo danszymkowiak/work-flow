@@ -52,6 +52,7 @@ coverage.xml
 *.lcov
 .hypothesis/
 .pytest_cache/
+.testmondata*
 cover/
 
 # Translations

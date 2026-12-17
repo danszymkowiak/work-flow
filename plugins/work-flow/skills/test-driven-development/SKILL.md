@@ -208,15 +208,19 @@ Next failing test for next feature.
 
 ## Running Python Tests
 
-Two rules for Python projects:
+Three rules for Python projects:
 
-- **8 workers, always.** Every pytest run uses pytest-xdist with 8 workers (`-n 8`).
-  pytest-xdist is a dev dependency, and the project puts `-n 8` in pytest's `addopts`, so
+- **In parallel, always.** Every pytest run uses pytest-xdist with one worker per CPU (`-n auto`).
+  pytest-xdist is a dev dependency, and the project puts `-n auto` in pytest's `addopts`, so
   a bare `pytest` already runs in parallel. If the project lacks either, add them. Do not
-  pass `-p no:xdist` or `-n 0` to get around it; a test that fails only in parallel shares
+  pass `-p no:xdist` or `-n 0` to get around it (a commit hook that runs only the few
+  affected tests may use `-n 0`, to skip starting the workers); a test that fails only in parallel shares
   state it should not, and that is the bug to fix.
-- **A unit test over 1 second is broken.** The project's conftest fails any unit test
-  (not marked `integration`) that takes more than 1 s on your machine. CI (where `CI` is set)
+- **In random order, always.** pytest-randomly (a dev dependency) shuffles the tests on every
+  run. A test that fails only in some orders depends on another test: repeat the order with
+  `--randomly-seed=N` (pytest prints the seed) and fix it. Do not pass `-p no:randomly`.
+- **A unit test over 3 seconds is broken.** The project's conftest fails any unit test
+  (not marked `integration`) that takes more than 3 s on your machine. CI (where `CI` is set)
   is exempt: the limit keeps your test loop fast, not CI's. Rewrite it, do not tolerate it: a
   faster fixture, a fake instead of real I/O, or a smaller Hypothesis budget
   (`@settings(max_examples=...)`). Do not raise the limit or mark the test `integration`
@@ -225,6 +229,33 @@ Two rules for Python projects:
   Draw from a fixed pool with `st.sampled_from(...)`, or a pregenerated table of inputs,
   and list the tricky cases in it explicitly (dots, spaces, non-ASCII, placeholders, empty
   strings) so they are still covered.
+
+### Speeding up a slow test
+
+Measure first: `pytest --durations=10` lists the slowest setups and calls, and
+`python -X importtime -c "import <module>"` shows which import costs the time. Then:
+
+| Cause | Fix |
+|-------|-----|
+| A heavy library (pandas, torch) imported inside the test or the function it calls | Import it once per worker in a session fixture (below) |
+| A heavy import the code under test does not need | Remove it, or move the logic into a module that does not import the library |
+| An expensive object rebuilt for every test | Build it in a `scope="session"` or `scope="module"` fixture, only if no test mutates it; otherwise share the source data and give each test a copy |
+| `time.sleep`, retries, backoff, timeouts, polling | Pass in the clock or the delay, and use zero or a fake |
+| A subprocess to test a command line | Call its `main()` in process; keep one `integration` test for the real command |
+| Real files, network or database | A fake behind the port; `tmp_path` or `io.StringIO` where a file is the point |
+| More data than the rule needs | The smallest input that shows the behaviour |
+| One test checking many cases | `@pytest.mark.parametrize`, so xdist spreads the cases over the workers |
+
+```python
+@pytest.fixture(scope="session")
+def pd() -> ModuleType:
+    return importlib.import_module("pandas")
+```
+
+A test that takes `pd` uses the fixture instead of importing pandas. The limit times only the
+test body, so the import counts as setup, once per worker. This helps only an import that runs inside a
+test: one at the top of a test file, or of a module it imports, already runs at
+collection. Moving an import does not remove its cost, so prefer not needing it.
 
 ## Good Tests
 
@@ -319,7 +350,7 @@ Before marking work complete:
 - [ ] Watched each test fail before implementing
 - [ ] Each test failed for expected reason (feature missing, not typo)
 - [ ] Wrote minimal code to pass each test
-- [ ] All tests pass, on 8 workers, every unit test under 1 second
+- [ ] All tests pass, in parallel and random order, every unit test under 3 seconds
 - [ ] Output pristine (no errors, warnings)
 - [ ] Tests use real code (mocks only if unavoidable)
 - [ ] Edge cases and errors covered
