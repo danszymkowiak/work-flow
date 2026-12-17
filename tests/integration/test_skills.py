@@ -24,7 +24,7 @@ MANUAL_ONLY = [
     "tidyup",
     *VENDORED,
 ]
-MODEL_INVOCABLE = ["write-task", "brainteam", "debrief"]
+MODEL_INVOCABLE = ["write-task", "brainteam", "debrief", "memory-optimization"]
 
 
 @pytest.mark.parametrize("skill", MANUAL_ONLY + MODEL_INVOCABLE)
