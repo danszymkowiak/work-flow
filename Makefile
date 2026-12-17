@@ -65,7 +65,7 @@ plugin:
 
 # The unit tests affected by what changed since testmon last ran them (the pre-commit hook). Without
 # --testmon-forceselect, -m turns testmon's selection off. testmon's tracing slows the tests, so the
-# 3 second limit is raised here; test-unit (the pre-push hook, CI) enforces it. -n 0: few tests
+# 3 second limit is raised here; test-unit (the pre-push hook) enforces it; CI is exempt. -n 0: few tests
 # are affected, and starting a worker per CPU takes longer than running them.
 test-affected:
 	uv run pytest -m "not integration" -n 0 --testmon --testmon-forceselect -o unit_test_limit=60

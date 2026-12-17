@@ -103,6 +103,8 @@ def test_commit_runs_the_affected_tests_and_push_the_full_unit_suite(root: Path)
     remote = [h for repo in config["repos"] if repo["repo"] != "local" for h in repo["hooks"]]
     assert remote
     assert all(h["stages"] == ["pre-commit"] for h in remote)
+    at_push = [i for i, h in hooks.items() if "pre-push" in h.get("stages", config["default_stages"])]
+    assert at_push == ["test-unit"]
     assert affected["pass_filenames"] is full["pass_filenames"] is False
 
     makefile = (root / "Makefile").read_text()
