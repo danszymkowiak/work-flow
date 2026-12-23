@@ -1,6 +1,6 @@
 import pytest
 
-from work_flow.domain.tool_config import loosened_settings, read_mypy, read_ruff
+from work_flow.domain.tool_config import Ruff, loosened_settings, read_mypy, read_ruff
 
 
 def loosened(before: str, after: str, name: str = "pyproject.toml") -> list[str]:
@@ -49,6 +49,11 @@ def test_loosened_mypy_settings(before: str, after: str, expected: list[str]) ->
         ("", "[tool.mypy]\nignore_errors = true\n"),
         (STRICT + 'files = ["src", "tests"]\n', STRICT + 'files = ["."]\n'),
         (STRICT, STRICT + '[[tool.mypy.overrides]]\nmodule = "a"\ndisallow_any_expr = true\n'),
+        (STRICT, STRICT.replace("true", "1")),  # mypy reads 1 as true
+        ("[tool.mypy]\npretty = true\n", "[tool.mypy]\nwarn_return_any = false\n"),
+        (STRICT + 'disable_error_code = ["a", "b"]\n', STRICT + 'disable_error_code = ["b"]\n'),
+        (STRICT + 'enable_error_code = ["a"]\n', STRICT + 'enable_error_code = ["a", "b"]\n'),
+        (STRICT + 'exclude = ["a", "b"]\n', STRICT + 'exclude = ["b"]\n'),
     ],
 )
 def test_tightened_or_neutral_mypy_settings(before: str, after: str) -> None:
@@ -71,6 +76,11 @@ def override(body: str, module: str = '"lib.*"') -> str:
         (STRICT, override('disable_error_code = ["misc"]'), ["lib.*: disable_error_code adds misc"]),
         (STRICT, override('follow_imports = "skip"'), ["lib.*: follow_imports = skip"]),
         (override("disallow_any_expr = true"), STRICT, ["lib.*: disallow_any_expr is off"]),
+        (
+            override("disallow_any_expr = true"),
+            override("disallow_any_expr = false"),
+            ["lib.*: disallow_any_expr is off"],
+        ),
     ],
 )
 def test_loosened_overrides(before: str, after: str, expected: list[str]) -> None:
@@ -133,6 +143,13 @@ def ruff(body: str) -> str:
         ('select = ["E"]', 'select = ["E"]\nignore = ["E501"]', ["ignore adds E501"]),
         ('select = ["ANN401"]', 'select = ["ANN401"]\nextend-ignore = ["ANN"]', ["ignore adds ANN"]),
         ('select = ["ALL"]', 'select = ["ALL"]\nignore = ["ALL"]', ["ignore adds ALL"]),
+        ('select = ["E"]', 'select = ["E"]\nignore = ["ALL"]', ["ignore adds ALL"]),
+        ('select = ["B"]\nextend-select = ["B"]', 'select = ["E"]', ["select drops B"]),
+        (
+            'select = ["S"]',
+            'select = ["S"]\nper-file-ignores = { "a" = ["S1"] }\nextend-per-file-ignores = { "a" = ["S1"] }',
+            ["per-file-ignores for a adds S1"],
+        ),
         (
             'select = ["S"]',
             'select = ["S"]\nper-file-ignores = { "src/**" = ["S603"] }',
@@ -166,6 +183,18 @@ def test_loosened_ruff_settings(before: str, after: str, expected: list[str]) ->
         ('select = ["E"]\nignore = ["E5"]', 'select = ["E"]\nper-file-ignores = { "a" = ["E501"] }'),
         ("mccabe.max-complexity = 5", "mccabe.max-complexity = 3"),
         ("mccabe.max-complexity = 5", 'select = ["E", "F"]'),
+        ('select = ["E"]', 'select = ["E"]\nignore = ["AIR"]'),
+        ('select = ["E"]\nper-file-ignores = { "a" = ["E5"] }', 'select = ["E"]\nper-file-ignores = { "a" = ["E5"] }'),
+        (
+            'select = ["E"]\nignore = ["E5"]\nper-file-ignores = { "a" = ["E5"] }',
+            'select = ["E"]\nignore = ["E5"]\nper-file-ignores = { "a" = ["E5"] }',
+        ),
+        ("isort.lines-after-imports = 1", "isort.lines-after-imports = 2"),
+        ('exclude = ["a", "b"]', 'exclude = ["b"]'),
+        (
+            "flake8-tidy-imports.banned-api.a.msg = 'x'",
+            "flake8-tidy-imports.banned-api = { a.msg = 'x', b.msg = 'x' }",
+        ),
     ],
 )
 def test_tightened_or_neutral_ruff_settings(before: str, after: str) -> None:
@@ -176,8 +205,9 @@ def test_removing_the_ruff_settings_is_loosening() -> None:
     assert loosened(ruff('select = ["B"]'), "") == ["ruff select drops B"]
 
 
-def test_ruff_toml_and_the_old_place_for_lint_settings() -> None:
-    assert loosened('select = ["B"]\n', 'select = ["F"]\n', "ruff.toml") == ["ruff select drops B"]
+@pytest.mark.parametrize("name", ["ruff.toml", ".ruff.toml"])
+def test_ruff_toml_and_the_old_place_for_lint_settings(name: str) -> None:
+    assert loosened('select = ["B"]\n', 'select = ["F"]\n', name) == ["ruff select drops B"]
 
 
 @pytest.mark.parametrize(
@@ -207,6 +237,61 @@ def test_an_extend_that_leads_nowhere_ends(extended: str) -> None:
 
     assert found is not None
     assert found.options["extend"] == extended
+
+
+def test_extends_are_followed_to_the_end_and_the_nearest_file_wins() -> None:
+    files = {
+        "a/b/ruff.toml": 'extend = "../ruff.toml"\n[lint]\nignore = ["E1"]\n',
+        "a/ruff.toml": 'extend = "../pyproject.toml"\nline-length = 90\n[lint]\nignore = ["E2"]\n',
+        "pyproject.toml": "[tool.ruff]\nline-length = 80\npreview = true\n" + ruff('select = ["B"]'),
+    }
+
+    found = read_ruff(files, "a/b")
+
+    assert found is not None
+    assert found.options == {
+        "extend": "../ruff.toml",
+        "line-length": 90,
+        "preview": True,
+        "lint": {"select": ["B"], "ignore": ["E1"]},
+    }
+
+
+def test_a_lint_option_in_the_old_place_wins_over_the_extended_file() -> None:
+    before = {"pyproject.toml": ruff('select = ["F", "B"]\nexclude = ["a"]')}
+    nearer = 'extend = "../pyproject.toml"\nselect = ["F"]\nexclude = ["b"]\n'
+
+    assert list(loosened_settings(before, before | {"src/ruff.toml": nearer})) == [
+        ("src/ruff.toml", "ruff select drops B"),
+        ("src/ruff.toml", "ruff exclude adds b"),
+    ]
+    assert read_ruff(before | {"src/ruff.toml": nearer}, "src") == Ruff(
+        "src/ruff.toml",
+        {
+            "extend": "../pyproject.toml",
+            "select": ["F"],
+            "exclude": ["b"],
+            "lint": {"select": ["F"], "exclude": ["a"]},
+        },
+    )
+
+
+def test_ruff_files_that_extend_each_other_end() -> None:
+    files = {"ruff.toml": 'extend = "a/ruff.toml"\n', "a/ruff.toml": 'extend = "../ruff.toml"\npreview = true\n'}
+
+    found = read_ruff(files)
+
+    assert found is not None
+    assert found.options["preview"] is True
+
+
+def test_the_same_exclude_in_two_places_counts() -> None:
+    after = '[tool.ruff]\nexclude = ["a"]\nextend-exclude = ["a", "b"]\n' + ruff('exclude = ["b"]')
+
+    assert loosened(ruff('select = ["F"]'), after + 'select = ["F"]\n') == [
+        "ruff exclude adds a",
+        "ruff exclude adds b",
+    ]
 
 
 def test_ruff_include_and_both_kinds_of_exclude_count() -> None:

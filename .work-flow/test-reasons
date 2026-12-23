@@ -108,3 +108,15 @@ faf1307ce4cbab321bfd2adeda3e8fb790bce6602389b1703d14342693d51da4 TASK-82: owner 
 1361082eafeb502870927b8b777e4c0a24f29b91757f3191c54aefe5ec132c2c TASK-82: owner asked for hooks to be silent without the tools; the 'no scripts/check.sh' note is gone, its test now checks silence
 6b6d782ec21377c36d761424c8f513e5bff4ad50eecc1af3e189a813d50ff335 TASK-81: typing.cast is banned; the context accepts a PurePath, so the same value is passed without it
 3a8f2f6d3d7ece616c4b13a335c2bf74fe5f000553e004a7066868c9719978c0 TASK-82: flaky on CI; the fixed line now has another length, because mypy misses a same-size edit within a second
+0777bbf350af8e7c6312a2ba1d046ba006b13be650d00ca254c4ba9f7e047c51 stricter: every copied file's text is now compared with its template, not only its presence
+9a03ddf421340333c6023b99d2497cd4c8819d46b4e8fe3df9ea1a1aa9abdc0a stricter: every copied file's text is now compared with its template, not only its presence
+1be8ee4605ac5d3f1dbb95c46f1e9aced142ef3ff9e80268021c27a2ced6a669 the same two cases, plus a file without a final newline and one with an earlier list
+35c2c9cd38888fe3d36dc48442b0e54766608c3997029a5ea52f213fc6a349e3 now in a loop: the same text, plus an empty file
+f7535d492f866b70544b63aa6a78223c181e5e20c31cde0b89f490e471a5fe05 now in a loop: the same check for this text and an empty file
+38c7c218dbde438e213bef2ad0a9b727eaf395b2b2f38b8f21ca102512263cba stricter: the whole message is compared, as naming src twice also contained this text
+3a9b86abff60fe697696eeeb813720f4dc720d2512f2e6337fa969392e30a67f stricter: the same call, now asserting that it says the count was kept
+3ffa9a1bcfa754f4e4b227ff75131656f57cb0e1f2d4dc7d8412c692a94771a8 the same cases, plus one file
+cb96b74bc4fb1771d21d5db2319a2c4cc6450509438e42db985178d9e7c8a0a3 the same cases, plus a ruff killed by a signal
+3d0ca514401cd69b4735405c5cc33bab7dad6d464fc0abef081124d9b63d4963 the same test, now run for .ruff.toml as well as ruff.toml
+4708930e8c71b48914fd9269f300505d78268e92a5c305dd21f68bb5fa9b44b5 the same check, now run for .ruff.toml as well as ruff.toml
+b02d64286b99ec195fdf0e6361016204be4911175f969e71b01560d96038f3c9 the same cases, plus type-guard

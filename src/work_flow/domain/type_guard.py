@@ -149,21 +149,15 @@ def _marks(source: str) -> list[_Mark]:
 def _new_marks(before: list[_Mark], after: list[_Mark]) -> list[_Mark]:
     """Return the marks one file gained: for each unit, as many as its count grew by.
 
-    Marks on lines that were already there are kept back, so the ones reported are the new lines.
+    Marks on lines that were already there are passed over, so the ones reported are the new lines.
     """
     grown = Counter((m.kind, m.unit) for m in after) - Counter((m.kind, m.unit) for m in before)
     old = Counter(before)
-    changed: list[_Mark] = []
-    same: list[_Mark] = []
+    new: list[_Mark] = []
     for mark in after:
         if old[mark] > 0:
             old[mark] -= 1
-            same.append(mark)
-        else:
-            changed.append(mark)
-    new: list[_Mark] = []
-    for mark in changed + same:
-        if grown[mark.kind, mark.unit] > 0:
+        elif grown[mark.kind, mark.unit] > 0:
             grown[mark.kind, mark.unit] -= 1
             new.append(mark)
     return new
@@ -178,9 +172,8 @@ def find(snapshot: Snapshot) -> tuple[Finding, ...]:
         gone += Counter(before) - Counter(after)
     findings: dict[Finding, None] = {}
     for path, (before, after) in marks.items():
-        own = Counter(before) - Counter(after)
         for mark in _new_marks(before, after):
-            if gone[mark] > own[mark]:  # the same line left another file: moved, not new
+            if gone[mark] > 0:  # the same line left another file: moved, not new
                 gone[mark] -= 1
             else:
                 findings[Finding(path, mark.kind, mark.text)] = None

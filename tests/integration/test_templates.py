@@ -393,6 +393,50 @@ def test_decision_check_template_flags_a_new_dependency(tmp_path: Path) -> None:
     assert "pyproject.toml (dependencies or import contracts) changed" in result.stderr
 
 
+def run_type_guard(repo: Path, env: dict[str, str], *flags: str) -> subprocess.CompletedProcess[str]:
+    """Run the template's script in ``repo`` as if locally, with ``env`` added."""
+    script = repo / "scripts" / "type_guard.py"
+    script.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(TEMPLATES / "scripts" / "type_guard.py", script)
+    clean = {k: v for k, v in os.environ.items() if k not in ("CI", "WORK_FLOW_LIB")}
+    return subprocess.run(  # noqa: S603 - fixed command in a test
+        [sys.executable, *flags, str(script), "--base", "nope"],
+        capture_output=True,
+        text=True,
+        env=clean | env,
+        check=False,
+    )
+
+
+def test_type_guard_template_without_work_flow_exits_2(tmp_path: Path) -> None:
+    result = run_type_guard(tmp_path, {}, "-I", "-S")
+
+    assert result.returncode == 2
+    assert "WORK_FLOW_LIB" in result.stderr
+    assert "Traceback" not in result.stderr
+
+
+def test_type_guard_template_passes_outside_a_git_repository(tmp_path: Path) -> None:
+    result = run_type_guard(tmp_path, {"WORK_FLOW_LIB": str(LIB), "GIT_CEILING_DIRECTORIES": str(tmp_path.parent)})
+
+    assert result.returncode == 0, result.stderr
+    assert "no remote yet" in result.stderr
+
+
+@pytest.mark.parametrize("setting", [None, "nowhere"])
+def test_type_guard_template_finds_the_copy_in_the_repository_first(setting: str | None, tmp_path: Path) -> None:
+    shutil.copytree(LIB, tmp_path / ".claude" / "work-flow" / "lib")
+    other = tmp_path / "installed" / "work_flow"
+    other.mkdir(parents=True)
+    (other / "__init__.py").write_text("raise RuntimeError('the wrong copy')\n")
+    env = {"CI": "true", "PYTHONPATH": str(other.parent)} | ({"WORK_FLOW_LIB": setting} if setting else {})
+
+    result = run_type_guard(tmp_path, env)
+
+    assert result.returncode == 2
+    assert "type guard: cannot compare" in result.stderr
+
+
 def test_type_guard_template_flags_a_new_ignore_and_needs_a_remote_only_in_ci(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     (repo / "scripts").mkdir(parents=True)

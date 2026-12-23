@@ -41,7 +41,6 @@ _OPPOSITES = {
 _CHECKS = ("disallow_", "warn_", "check_", "strict", "extra_checks", "local_partial_types", "report_")
 _RUFF_DEFAULT = frozenset({"E4", "E7", "E9", "F"})
 _RUFF_INCLUDE = frozenset({"*.py", "*.pyi"})  # the part of ruff's default that matters here
-_MAX_EXTENDS = 5
 _TRUE = ("true", "yes", "on", "1")
 
 
@@ -118,32 +117,44 @@ def read_mypy(files: Mapping[str, str], folder: str = "") -> Mypy | None:
     return None
 
 
-def read_ruff(files: Mapping[str, str], folder: str = "", *, depth: int = 0) -> Ruff | None:
+def read_ruff(files: Mapping[str, str], folder: str = "") -> Ruff | None:
     """Return the ruff settings of ``folder`` itself, or ``None`` when no file there has any.
 
-    A file it extends is merged in when ``files`` holds it.
+    The files it extends are merged in when ``files`` holds them.
     """
     for name in RUFF_FILES:
         path = str(PurePosixPath(folder) / name)
-        if path not in files:
-            continue
-        document = _toml(files[path])
-        shared = name == "pyproject.toml"
-        table = _table(_table(document.get("tool")).get("ruff")) if shared else document
-        if table or not shared:
-            return Ruff(path, _with_extended(table, files, folder, depth))
+        options = _ruff_table(files, path)
+        if options is not None:
+            return Ruff(path, _with_extended(options, files, path))
     return None
 
 
-def _with_extended(options: Options, files: Mapping[str, str], folder: str, depth: int) -> Options:
-    extended = options.get("extend")
-    if not isinstance(extended, str) or depth > _MAX_EXTENDS:
-        return options
-    parent = posixpath.normpath(posixpath.join(folder, extended))
-    base = read_ruff({parent: files[parent]}, posixpath.dirname(parent), depth=depth + 1) if parent in files else None
-    if base is None:
-        return options
-    return base.options | options | {"lint": _table(base.options.get("lint")) | _table(options.get("lint"))}
+def _ruff_table(files: Mapping[str, str], path: str) -> Options | None:
+    """Return the ruff settings in one file; ``None`` without the file, or a section for ruff in a shared one."""
+    if path not in files:
+        return None
+    document = _toml(files[path])
+    if posixpath.basename(path) != "pyproject.toml":
+        return document
+    return _table(_table(document.get("tool")).get("ruff")) or None
+
+
+def _with_extended(options: Options, files: Mapping[str, str], path: str) -> Options:
+    """Merge in the file these settings extend, the one that file extends, and so on."""
+    merged, seen = options, {path}
+    while isinstance(extended := options.get("extend"), str):
+        path = posixpath.normpath(posixpath.join(posixpath.dirname(path), extended))
+        parent = None if path in seen else _ruff_table(files, path)
+        if parent is None:
+            break
+        seen.add(path)
+        lint = _table(parent.get("lint"))
+        # A lint option in its old place, outside ``lint``, also wins; exclude means something else there.
+        moved = {name: merged[name] for name in lint.keys() & merged.keys() - {"exclude"}}
+        merged = parent | merged | {"lint": lint | moved | _table(merged.get("lint"))}
+        options = parent
+    return merged
 
 
 def _ruff_for(files: Mapping[str, str], folder: str) -> Ruff | None:
@@ -159,7 +170,7 @@ def _flags(options: Options) -> dict[str, bool]:
     """Read the options that switch a check on or off, each named so that ``True`` is stricter."""
     flags: dict[str, bool] = {}
     for name, value in options.items():
-        on = value.strip().lower() in _TRUE if isinstance(value, str) else value is True
+        on = str(value).strip().lower() in _TRUE  # as mypy reads it: 1 is true
         if name in _OPPOSITES:
             flags[_OPPOSITES[name]] = on if name.startswith("no_") else not on
         elif name.startswith("allow_"):
@@ -177,8 +188,7 @@ def _is_on(flag: str, flags: Mapping[str, bool]) -> bool:
 
 def _switched_off(before: Options, after: Options) -> list[str]:
     old, new = _flags(before), _flags(after)
-    known = old.keys() | new.keys() | (_STRICT_FLAGS if old.get("strict") else frozenset())
-    off = sorted(flag for flag in known if _is_on(flag, old) and not _is_on(flag, new))
+    off = sorted(flag for flag in old.keys() | new.keys() if _is_on(flag, old) and not _is_on(flag, new))
     # strict going off takes its flags with it: one line says it all.
     return ["strict"] if "strict" in off else off
 

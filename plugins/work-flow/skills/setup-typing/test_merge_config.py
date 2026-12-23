@@ -64,6 +64,9 @@ class MergeConfigTest(unittest.TestCase):
 
         assert code == 0
         assert "+strict = true" in out
+        assert "\n line-length = 100  # ours\n" in out
+        assert [line for line in out.splitlines() if line.startswith("-") and not line.startswith("---")] == []
+        assert "\n\n" not in out
         assert "nothing written" in out
         assert [p.name for p in self.dest.iterdir()] == ["pyproject.toml"]
         assert self.read("pyproject.toml") == PYPROJECT
@@ -83,8 +86,27 @@ class MergeConfigTest(unittest.TestCase):
         assert lint["select"] == ["E", "TID", "ANN401", "PGH003", "TC002", "TC004", "TC005"]
         assert set(lint["flake8-tidy-imports"]["banned-api"]) == {"typing.cast", "typing_extensions.cast"}
         assert lint["future-annotations"] is True
-        assert (self.dest / "semgrep" / "python-standards.yml").is_file()
-        assert (self.dest / "scripts" / "type_guard.py").is_file()
+        assert tool["ruff"]["force-exclude"] is True
+        for name, template in merge_config.COPIED.items():
+            assert self.read(name) == (merge_config.TEMPLATES / template).read_text(encoding="utf-8")
+
+    def test_run_as_a_script_it_takes_the_folder_and_the_flag(self) -> None:
+        for args in ([str(self.dest)], [str(self.dest), "--apply"], ["--help"]):
+            command = [sys.executable, merge_config.__file__, *args]
+            result = subprocess.run(command, capture_output=True, text=True, check=False)  # noqa: S603
+            assert result.returncode == 0, result.stderr
+
+        assert "Merge the python-standards settings" in result.stdout
+        assert "strict = true" in self.read("pyproject.toml")
+
+    def test_future_annotations_are_only_for_python_before_3_14(self) -> None:
+        for version, wanted in (("3.13", True), ("3.14", False), ("3.15", False), ("4.0", False)):
+            with self.subTest(version=version):
+                self.write("pyproject.toml", PYPROJECT.replace(">=3.13", f">={version}"))
+                self.run_merge("--apply")
+
+                lint = tomllib.loads(self.read("pyproject.toml"))["tool"]["ruff"]["lint"]
+                assert ("future-annotations" in lint) is wanted
 
     def test_a_second_run_changes_nothing(self) -> None:
         self.write(".pre-commit-config.yaml", HOOKS)
@@ -122,6 +144,13 @@ class MergeConfigTest(unittest.TestCase):
         assert tool["mypy"]["strict"] is False
         assert "TID251" in tool["ruff"]["lint"]["extend-select"]
 
+    def test_a_value_of_another_type_is_a_conflict(self) -> None:
+        self.write("pyproject.toml", '[tool.mypy]\nstrict = "yes"\n')
+
+        _, out = self.run_merge("--apply")
+
+        assert "conflict, not changed: tool.mypy.strict is 'yes'" in out
+
     def test_settings_in_other_files_are_left_to_the_user(self) -> None:
         self.write("pyproject.toml", '[project]\nname = "x"\n')
         self.write("mypy.ini", "[mypy]\nstrict = True\n")
@@ -140,15 +169,26 @@ class MergeConfigTest(unittest.TestCase):
 
         assert tomllib.loads(self.read("pyproject.toml"))["tool"]["ruff"]["lint"]["select"] == ["ALL"]
 
+    def test_a_prefix_selects_only_its_own_codes(self) -> None:
+        self.write("pyproject.toml", '[tool.ruff.lint]\nselect = ["A"]\n')
+
+        self.run_merge("--apply")
+
+        select = tomllib.loads(self.read("pyproject.toml"))["tool"]["ruff"]["lint"]["select"]
+        assert select == ["A", "PGH003", "TID251", "TC002", "TC004", "TC005"]
+
     def test_hooks_are_added_and_the_rest_of_the_file_kept(self) -> None:
         classic = "repos:\n-   repo: https://x.invalid/y\n    rev: v1\n    hooks:\n    -   id: check-yaml"
-        for text in (HOOKS, classic):
+        other = "default_stages:\n- pre-commit\n- pre-push\n" + HOOKS.removeprefix("# our hooks\n")
+        for text in (HOOKS, HOOKS.rstrip("\n"), classic, other):
             with self.subTest(text=text):
                 self.write(".pre-commit-config.yaml", text)
                 self.run_merge("--apply")
 
                 merged = self.read(".pre-commit-config.yaml")
+                added_text = merged.removeprefix(text).removeprefix("" if text.endswith("\n") else "\n")
                 assert merged.startswith(text)
+                assert added_text.lstrip(" ").startswith("- repo: local\n")
                 [_, added] = YAML(typ="safe").load(merged)["repos"]
                 assert [hook["id"] for hook in added["hooks"]] == ["ruff-check", "python-standards"]
 
@@ -160,6 +200,22 @@ class MergeConfigTest(unittest.TestCase):
         document = YAML(typ="safe").load(self.read(".pre-commit-config.yaml"))
         assert len(document["repos"]) == 2
         assert document["ci"] == {"skip": ["x"]}
+
+    def test_hooks_that_cannot_be_merged_are_left_alone(self) -> None:
+        for text in (
+            "repos: [\n",
+            "repos:\n",
+            "other: 1\n",
+            "repos:\n- repo: x\n",
+            f'{HOOKS}"ci":\n  - x\n',  # a quoted key: the script would add its hooks to this list
+        ):
+            with self.subTest(text=text):
+                self.write(".pre-commit-config.yaml", text)
+
+                _, out = self.run_merge("--apply")
+
+                assert ".pre-commit-config.yaml could not be merged" in out
+                assert self.read(".pre-commit-config.yaml") == text
 
     def test_a_one_line_repos_list_is_left_to_the_user(self) -> None:
         self.write(".pre-commit-config.yaml", "repos: []\n")
@@ -181,15 +237,33 @@ class MergeConfigTest(unittest.TestCase):
 
     def test_a_changed_copy_of_the_rules_is_left_alone(self) -> None:
         (self.dest / "semgrep").mkdir()
-        self.write("semgrep/python-standards.yml", "rules: []\n")
+        for text in ("rules: []\n", ""):
+            with self.subTest(text=text):
+                self.write("semgrep/python-standards.yml", text)
 
-        _, out = self.run_merge("--apply")
+                _, out = self.run_merge("--apply")
 
-        assert "semgrep/python-standards.yml exists and differs" in out
-        assert self.read("semgrep/python-standards.yml") == "rules: []\n"
+                assert "semgrep/python-standards.yml exists and differs" in out
+                assert self.read("semgrep/python-standards.yml") == text
+
+    def test_only_a_merge_that_keeps_everything_in_place_is_sound(self) -> None:
+        for before, after, keeps in (
+            ({"a": 1}, {"b": 2, "a": 1}, True),
+            ({"a": 1}, {"a": 2}, False),
+            ({"a": 2}, {"a": 1}, False),
+            ({"a": 1}, {}, False),
+            ({}, [], False),
+            ([1], [1, 2], True),
+            ([1], [2], False),
+            ([2], [1], False),
+            ([1], "1", False),
+        ):
+            with self.subTest(before=before, after=after):
+                assert merge_config._keeps(before, after) is keeps
 
     def test_a_file_that_cannot_be_extended_safely_is_left_alone(self) -> None:
         for text in (
+            '[tool.ruff]\nlint.select = ["E"]\n',
             '[tool.ruff]\nlint.select = ["E"]\nlint.ignore = ["E501"]\nline-length = 100\n',
             '[tool.ruff.lint]\nselect = [\n    "E",\n    "B"\n    # trailing\n]\n',
             '[tool]\nruff.line-length = 100\nmypy.files = ["src"]\n',

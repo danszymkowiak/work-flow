@@ -14,7 +14,7 @@ from work_flow import wiring
 from work_flow.domain.stop_check import Outcome
 from work_flow.domain.type_guard import REASONS_PATH, find
 from work_flow.entrypoints import cli
-from work_flow.io.git import GitChanges, GitHistory
+from work_flow.io.git import _SESSIONS_KEPT, GitChanges, GitHistory
 from work_flow.io.process import ProjectTools, find_git
 
 pytestmark = pytest.mark.integration
@@ -104,12 +104,74 @@ def test_the_stop_count_is_kept_per_session(repo: Path) -> None:
     history = GitHistory(find_git())
 
     assert history.stop_blocks(str(repo), "a") == 0
-    history.set_stop_blocks(str(repo), "a", 2)
-    history.set_stop_blocks(str(repo), "b", 1)
+    assert history.set_stop_blocks(str(repo), "a", 2)
+    assert history.set_stop_blocks(str(repo), "b", 1)
 
     assert (history.stop_blocks(str(repo), "a"), history.stop_blocks(str(repo), "b")) == (2, 1)
     assert not GitHistory(None).set_stop_blocks(str(repo), "a", 1)
     assert GitHistory(None).stop_blocks(str(repo), "a") == 0
+
+
+def test_only_the_last_sessions_are_kept_and_one_that_repeats_counts_once(repo: Path) -> None:
+    history = GitHistory(find_git())
+    history.set_stop_blocks(str(repo), "first", 1)
+    for count in range(_SESSIONS_KEPT + 1):
+        history.set_stop_blocks(str(repo), "again", count)
+    assert history.stop_blocks(str(repo), "first") == 1
+
+    for n in range(_SESSIONS_KEPT - 1):
+        history.set_stop_blocks(str(repo), f"s{n}", 1)
+
+    assert history.stop_blocks(str(repo), "first") == 0
+    assert history.stop_blocks(str(repo), "again") == _SESSIONS_KEPT
+
+
+def test_a_damaged_line_in_the_stop_count_is_skipped(repo: Path) -> None:
+    history = GitHistory(find_git())
+    history.set_stop_blocks(str(repo), "a", 2)
+    store = repo / ".git" / "work-flow" / "stop-blocks"
+    store.write_text(f"b two\n{store.read_text()}")
+
+    assert history.stop_blocks(str(repo), "a") == 2
+
+
+def test_files_of_any_length_are_read_whole(repo: Path) -> None:
+    for text in ("x = 1\n", "x = 10\n"):  # an even and an odd length
+        (repo / "src" / "a.py").write_text(text, newline="\n")
+        (repo / "src" / "b.py").write_text(IGNORE, newline="\n")
+        commit(repo)
+
+        changes = GitChanges(find_git()).changes(str(repo), "main", worktree=False)
+
+        assert changes is not None
+        assert changes.snapshot.after == {"src/a.py": text, "src/b.py": IGNORE}
+
+
+def test_a_folder_with_a_config_files_name_is_not_read(repo: Path) -> None:
+    (repo / "mypy.ini").mkdir()
+    (repo / "mypy.ini" / "x").write_text("")
+    (repo / "pyproject.toml").write_text(CONFIG + "# more\n")
+    commit(repo)
+
+    changes = GitChanges(find_git()).changes(str(repo), "main", worktree=False)
+
+    assert changes is not None
+    assert set(changes.snapshot.after) == {"pyproject.toml"}
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the stand-in for git is a shell script")
+@pytest.mark.parametrize(
+    "failure",
+    ["*cat-file*) exit 3 ;;", "*cat-file*) kill -9 $$ ;;", '*--show-prefix*) rm "$0" ;;'],
+    ids=["fails", "is killed", "is gone"],
+)
+def test_changes_that_git_cannot_read_are_not_taken_for_none(failure: str, repo: Path, tmp_path: Path) -> None:
+    (repo / "src" / "a.py").write_text(CODE + IGNORE)
+    broken = tmp_path / "git"
+    broken.write_text(f'#!/bin/sh\ncase "$*" in\n{failure}\nesac\nexec git "$@"\n')
+    broken.chmod(0o755)
+
+    assert GitChanges(str(broken)).changes(str(repo), "main", worktree=True) is None
 
 
 def test_a_byte_order_mark_does_not_hide_a_cast(repo: Path) -> None:
@@ -248,3 +310,28 @@ def test_tools_are_taken_from_the_project_then_the_active_environment(tmp_path: 
         assert (run.outcome, run.output, run.code) == (Outcome.FAILED, "active\n", 1)
         script.write_text("#!/nowhere/python\n")
         assert ProjectTools("posix", {"VIRTUAL_ENV": str(active.parent)}).mypy(str(tmp_path), (), 9) is None
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the stand-in for ruff is a shell script")
+@pytest.mark.parametrize(
+    ("os_name", "folder", "name"),
+    [("nt", "Scripts", "ruff.exe"), ("posix", "bin", "ruff"), ("java", "bin", "ruff")],
+)
+def test_ruff_is_the_projects_or_else_the_one_on_path(os_name: str, folder: str, name: str, tmp_path: Path) -> None:
+    def install(where: Path, says: str) -> None:
+        where.mkdir(parents=True)
+        (where / name).write_text(f"#!/bin/sh\necho {says}\n")
+        (where / name).chmod(0o755)
+
+    install(tmp_path / "path", "path")
+    project = tmp_path / "project"
+    project.mkdir()
+    tools = ProjectTools(os_name, {"PATH": str(tmp_path / "path")})
+
+    run = tools.ruff(str(project), (), 9)
+    assert run is not None
+    assert run.output == "path\n"
+    install(project / ".venv" / folder, "project")
+    run = tools.ruff(str(project), (), 9)
+    assert run is not None
+    assert run.output == "project\n"

@@ -292,7 +292,7 @@ def test_decision_check_without_a_base_exits_2(capsys: pytest.CaptureFixture[str
     assert "cannot compare . with nope" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("argv", [["sync"], ["decision-check"]])
+@pytest.mark.parametrize("argv", [["sync"], ["decision-check"], ["type-guard"]])
 def test_a_missing_required_option_is_a_usage_error(argv: list[str]) -> None:
     with pytest.raises(SystemExit) as exit_info:
         cli.run(argv, "1", make_context({}))
