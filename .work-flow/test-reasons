@@ -120,3 +120,5 @@ cb96b74bc4fb1771d21d5db2319a2c4cc6450509438e42db985178d9e7c8a0a3 the same cases,
 3d0ca514401cd69b4735405c5cc33bab7dad6d464fc0abef081124d9b63d4963 the same test, now run for .ruff.toml as well as ruff.toml
 4708930e8c71b48914fd9269f300505d78268e92a5c305dd21f68bb5fa9b44b5 the same check, now run for .ruff.toml as well as ruff.toml
 b02d64286b99ec195fdf0e6361016204be4911175f969e71b01560d96038f3c9 the same cases, plus type-guard
+693375f5151a0e3dabbff2d5d3dc29cace6e22150c9ebd1f6e40e2aaefd9d68a the old line was wrong: real ruff adds the ignore lists of both files together, and the new line expects both
+97965000bebc9d819021f72d2db5437cab41a75620ef2021ead7d0989c97fdbc a lint option in its old place is now moved under lint when read; the same test still expects select F there

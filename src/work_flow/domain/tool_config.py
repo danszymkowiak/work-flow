@@ -41,6 +41,12 @@ _OPPOSITES = {
 _CHECKS = ("disallow_", "warn_", "check_", "strict", "extra_checks", "local_partial_types", "report_")
 _RUFF_DEFAULT = frozenset({"E4", "E7", "E9", "F"})
 _RUFF_INCLUDE = frozenset({"*.py", "*.pyi"})  # the part of ruff's default that matters here
+# Ruff's lists that add to those of an extended file, and the ones a nearer ``select`` starts afresh.
+_ADDED = frozenset({"extend-select", "ignore", "extend-ignore", "extend-exclude"})
+_RULES = frozenset({"select", "extend-select", "ignore", "extend-ignore"})
+# The lint options read here; ruff also accepts them in their old place, outside ``lint``.
+_PLUGINS = frozenset({"flake8-annotations", "flake8-errmsg", "flake8-tidy-imports", "mccabe", "pycodestyle", "pylint"})
+_LINT = _RULES | _PLUGINS | {"per-file-ignores", "extend-per-file-ignores"}
 _TRUE = ("true", "yes", "on", "1")
 
 
@@ -134,10 +140,13 @@ def _ruff_table(files: Mapping[str, str], path: str) -> Options | None:
     """Return the ruff settings in one file; ``None`` without the file, or a section for ruff in a shared one."""
     if path not in files:
         return None
-    document = _toml(files[path])
-    if posixpath.basename(path) != "pyproject.toml":
-        return document
-    return _table(_table(document.get("tool")).get("ruff")) or None
+    options = _toml(files[path])
+    if posixpath.basename(path) == "pyproject.toml":
+        options = _table(_table(options.get("tool")).get("ruff"))
+        if not options:
+            return None
+    old_place = {name: options.pop(name) for name in _LINT & options.keys()}
+    return options | {"lint": old_place | _table(options.get("lint"))}
 
 
 def _with_extended(options: Options, files: Mapping[str, str], path: str) -> Options:
@@ -149,12 +158,26 @@ def _with_extended(options: Options, files: Mapping[str, str], path: str) -> Opt
         if parent is None:
             break
         seen.add(path)
-        lint = _table(parent.get("lint"))
-        # A lint option in its old place, outside ``lint``, also wins; exclude means something else there.
-        moved = {name: merged[name] for name in lint.keys() & merged.keys() - {"exclude"}}
-        merged = parent | merged | {"lint": lint | moved | _table(merged.get("lint"))}
+        lint, inherited = _table(merged["lint"]), _table(parent["lint"])
+        if "select" in lint:
+            inherited = {name: value for name, value in inherited.items() if name not in _RULES}
+        merged = _merged(merged, parent) | {"lint": _merged(lint, inherited)}
         options = parent
     return merged
+
+
+def _merged(near: Options, far: Options) -> Options:
+    """Merge two tables as ruff does: the nearer value wins, unless ruff adds the two together."""
+    both = far | near
+    for name in near.keys() & far.keys():
+        if name in _ADDED:
+            both[name] = sorted(_strings(far[name]) | _strings(near[name]))
+        elif name == "extend-per-file-ignores":
+            old, new = _table(far[name]), _table(near[name])
+            both[name] = {key: sorted(_strings(old.get(key)) | _strings(new.get(key))) for key in old | new}
+        elif name in _PLUGINS:
+            both[name] = _table(far[name]) | _table(near[name])
+    return both
 
 
 def _ruff_for(files: Mapping[str, str], folder: str) -> Ruff | None:
@@ -244,8 +267,7 @@ def _mypy_loosened(before: Mypy, after: Mypy | None) -> Iterator[str]:
 
 
 def _lint(options: Options, name: str) -> object:
-    """Read a lint option; ruff still accepts the old place outside ``lint``."""
-    return _table(options.get("lint")).get(name, options.get(name))
+    return _table(options.get("lint")).get(name)
 
 
 def _union(options: Options, *names: str) -> frozenset[str]:

@@ -253,7 +253,7 @@ def test_extends_are_followed_to_the_end_and_the_nearest_file_wins() -> None:
         "extend": "../ruff.toml",
         "line-length": 90,
         "preview": True,
-        "lint": {"select": ["B"], "ignore": ["E1"]},
+        "lint": {"select": ["B"], "ignore": ["E1", "E2"]},
     }
 
 
@@ -269,11 +269,117 @@ def test_a_lint_option_in_the_old_place_wins_over_the_extended_file() -> None:
         "src/ruff.toml",
         {
             "extend": "../pyproject.toml",
-            "select": ["F"],
             "exclude": ["b"],
             "lint": {"select": ["F"], "exclude": ["a"]},
         },
     )
+
+
+EXTENDED_RULES = 'select = ["F"]\nextend-select = ["B"]'
+BANNED = 'flake8-tidy-imports.banned-api."typing.cast".msg = "x"'
+
+
+@pytest.mark.parametrize(
+    ("root", "nearer", "expected"),
+    [
+        # A nearer select starts the rules afresh, wherever either file writes it.
+        (ruff(EXTENDED_RULES), '[lint]\nselect = ["F"]', ["ruff select drops B"]),
+        (ruff(EXTENDED_RULES), 'select = ["F"]', ["ruff select drops B"]),
+        (f"[tool.ruff]\n{EXTENDED_RULES}", '[lint]\nselect = ["F"]', ["ruff select drops B"]),
+        (ruff('select = ["F", "B"]\nignore = ["B"]'), '[lint]\nselect = ["F", "B"]', []),
+        # Without one, these lists add to the inherited ones.
+        (ruff(EXTENDED_RULES), '[lint]\nextend-select = ["S"]', []),
+        (ruff(EXTENDED_RULES), 'extend-select = ["S"]', []),
+        (ruff(EXTENDED_RULES), '[lint]\nignore = ["B"]', ["ruff ignore adds B"]),
+        ("[tool.ruff]\nextend-exclude = ['a']", 'extend-exclude = ["b"]', ["ruff exclude adds b"]),
+        # Plugin settings are merged one by one, but a banned-api table replaces the inherited one.
+        (ruff(BANNED), '[lint.flake8-tidy-imports]\nban-relative-imports = "all"', []),
+        (ruff(BANNED), '[flake8-tidy-imports]\nban-relative-imports = "all"', []),
+        (ruff(BANNED), "[lint.flake8-tidy-imports]\nbanned-api = {}", ["ruff banned-api drops typing.cast"]),
+        (
+            ruff("mccabe.max-complexity = 5"),
+            "[mccabe]\nmax-complexity = 9",
+            ["ruff mccabe.max-complexity raised from 5 to 9"],
+        ),
+    ],
+)
+def test_settings_are_merged_with_the_extended_file_as_ruff_does(root: str, nearer: str, expected: list[str]) -> None:
+    before = {"pyproject.toml": root}
+    after = before | {"src/ruff.toml": f'extend = "../pyproject.toml"\n{nearer}\n'}
+
+    assert [text for _, text in loosened_settings(before, after)] == expected
+
+
+@pytest.mark.parametrize(
+    "plugin", ["flake8-annotations", "flake8-errmsg", "flake8-tidy-imports", "mccabe", "pycodestyle", "pylint"]
+)
+@pytest.mark.parametrize("table", ["", "lint."])
+def test_each_plugin_is_read_in_both_places_and_merged_option_by_option(plugin: str, table: str) -> None:
+    files = {
+        "ruff.toml": f"[{table}{plugin}]\na = 1\nb = 1\n",
+        "src/ruff.toml": f'extend = "../ruff.toml"\n[{table}{plugin}]\na = 2\n',
+    }
+
+    found = read_ruff(files, "src")
+
+    assert found is not None
+    assert found.options == {"extend": "../ruff.toml", "lint": {plugin: {"a": 2, "b": 1}}}
+
+
+def test_the_lint_table_wins_over_the_old_place_in_one_file() -> None:
+    found = read_ruff({"ruff.toml": 'select = ["B"]\n[lint]\nselect = ["F"]\n'})
+
+    assert found == Ruff("ruff.toml", {"lint": {"select": ["F"]}})
+
+
+def test_lists_and_file_ignores_of_the_extended_file_are_kept_or_replaced_as_ruff_does() -> None:
+    root = """
+extend-exclude = ["a"]
+[lint]
+extend-select = ["B"]
+ignore = ["B1"]
+extend-ignore = ["B2"]
+per-file-ignores = { "a.py" = ["F1"] }
+extend-per-file-ignores = { "a.py" = ["F1"], "c.py" = ["F3"] }
+"""
+    nearer = """
+extend = "../ruff.toml"
+extend-exclude = ["b"]
+[lint]
+extend-select = ["S"]
+ignore = ["S1"]
+extend-ignore = ["S2"]
+per-file-ignores = { "b.py" = ["F2"] }
+extend-per-file-ignores = { "a.py" = ["F2"], "b.py" = ["F2"] }
+"""
+
+    found = read_ruff({"ruff.toml": root, "src/ruff.toml": nearer}, "src")
+
+    assert found is not None
+    assert found.options == {
+        "extend": "../ruff.toml",
+        "extend-exclude": ["a", "b"],
+        "lint": {
+            "extend-select": ["B", "S"],
+            "ignore": ["B1", "S1"],
+            "extend-ignore": ["B2", "S2"],
+            "per-file-ignores": {"b.py": ["F2"]},
+            "extend-per-file-ignores": {"a.py": ["F1", "F2"], "b.py": ["F2"], "c.py": ["F3"]},
+        },
+    }
+
+
+def test_a_select_in_the_middle_of_a_chain_hides_the_rules_beyond_it() -> None:
+    files = {
+        "a/b/ruff.toml": 'extend = "../ruff.toml"\n[lint]\nignore = ["E1"]\n',
+        "a/ruff.toml": 'extend = "../ruff.toml"\nselect = ["E"]\n',
+        "ruff.toml": '[lint]\nselect = ["F"]\nextend-select = ["B"]\nignore = ["E2"]\nextend-ignore = ["E3"]\n',
+    }
+
+    found = read_ruff(files, "a/b")
+
+    assert found is not None
+    assert found.options["lint"] == {"select": ["E"], "ignore": ["E1"]}
 
 
 def test_ruff_files_that_extend_each_other_end() -> None:
