@@ -35,6 +35,7 @@ def build_context() -> cli.Context:
         check_runner=process.ProcessRunner(process.find_bash()),
         change_reader=git.GitChanges(process.find_git()),
         python_tools=process.ProjectTools(),
+        handoff_age=git.GitHandoff(process.find_git()).age,
     )
 
 

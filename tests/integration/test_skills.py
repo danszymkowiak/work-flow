@@ -10,8 +10,10 @@ import pytest
 
 from tests.integration.frontmatter import frontmatter
 from work_flow.domain.runtime_stamp import stamp_warning
+from work_flow.domain.stop_check import HANDOFF_LIMIT, handoff_verdict
 from work_flow.domain.test_guard import REASONS_PATH
-from work_flow.io.process import find_bash
+from work_flow.io.git import GitHandoff
+from work_flow.io.process import find_bash, find_git
 
 pytestmark = pytest.mark.integration
 
@@ -1575,3 +1577,180 @@ def test_import_graph_snippet_runs_beside_a_graph_module_of_the_project(shop: Pa
 
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == "{('shop_fixture.cli', 'shop_fixture.service', 'shop_fixture.domain.price')}"
+
+
+def loop_command(number: int, fragment: str, project: Path | str = "<project root>") -> str:
+    """The one command quoted in this step of the loop that holds ``fragment``, for ``project``."""
+    step = skill_step("endlesstask", "The loop", number)
+    found: list[str] = [c for c in re.findall(r"`([^`]+)`", step) if fragment in c]
+    assert len(found) == 1, found
+    return found[0].replace("<project root>", str(project)).replace("<plugin dir>", str(SKILLS.parent))
+
+
+MARK = 'touch "$d/handoff"'
+UNMARK = 'rm -f "$d/work-flow/handoff"'
+JUDGE = "hook stop-check"
+
+
+def test_endlesstask_handoff_commands_write_and_remove_the_marker_the_hook_reads(sha256_repo: Path) -> None:
+    before = git(sha256_repo, "status", "--porcelain")
+    handoff = GitHandoff(find_git())
+    assert handoff.age(str(sha256_repo)) is None
+
+    for _ in range(2):  # a second hand-off of the same task renews the marker
+        assert bash(sha256_repo, loop_command(4, MARK, sha256_repo)).returncode == 0
+    age = handoff.age(str(sha256_repo))
+    assert age is not None
+    assert handoff_verdict(age) is not None
+    assert git(sha256_repo, "status", "--porcelain") == before
+
+    for _ in range(2):  # removing a marker that is gone is no error
+        assert bash(sha256_repo, loop_command(5, UNMARK, sha256_repo)).returncode == 0
+    assert handoff.age(str(sha256_repo)) is None
+
+
+def test_endlesstask_handoff_commands_reach_the_project_from_another_repository(
+    sha256_repo: Path, tmp_path: Path
+) -> None:
+    other = tmp_path / "other"
+    other.mkdir()
+    git(other, "init", "-q")
+    handoff = GitHandoff(find_git())
+
+    assert bash(other, loop_command(4, MARK, sha256_repo)).returncode == 0
+    assert handoff.age(str(sha256_repo)) is not None
+    assert handoff.age(str(other)) is None
+
+    assert bash(other, loop_command(4, MARK, other)).returncode == 0
+    assert bash(other, loop_command(5, UNMARK, sha256_repo)).returncode == 0
+    assert handoff.age(str(sha256_repo)) is None
+    assert handoff.age(str(other)) is not None
+
+
+@pytest.mark.parametrize(("number", "fragment"), [(4, MARK), (5, UNMARK)])
+def test_endlesstask_handoff_commands_fail_on_a_folder_outside_git(
+    number: int, fragment: str, sha256_repo: Path, tmp_path: Path
+) -> None:
+    outside = tmp_path / "plain"
+    outside.mkdir()
+
+    assert bash(sha256_repo, loop_command(number, fragment, outside)).returncode != 0
+    assert GitHandoff(find_git()).age(str(sha256_repo)) is None
+
+
+def test_endlesstask_judges_a_test_weakened_during_a_handoff_before_its_commit_hides_it(sha256_repo: Path) -> None:
+    # No upstream and no origin/main: a stop judges only what is not committed yet.
+    test = sha256_repo / "tests" / "test_a.py"
+    test.parent.mkdir()
+    test.write_text("def test_a():\n    assert f() == 1\n")
+    git(sha256_repo, "add", "tests")
+    git(sha256_repo, "commit", "-q", "-m", "a test")
+    hook = f'CLAUDE_PROJECT_DIR="{sha256_repo}" bash "{SKILLS.parent}/scripts/work-flow" hook stop-check'
+    assert bash(sha256_repo, loop_command(4, MARK, sha256_repo)).returncode == 0
+    test.write_text("def test_a():\n    assert f()\n")
+    assert bash(sha256_repo, hook).returncode == 0  # the stop during the hand-off
+
+    assert bash(sha256_repo, loop_command(5, UNMARK, sha256_repo)).returncode == 0
+    judged = bash(sha256_repo, loop_command(5, JUDGE, sha256_repo))
+
+    assert judged.returncode == 2, judged.stderr
+    assert "assert f() == 1" in judged.stderr
+    (sha256_repo / ".git" / "work-flow" / "reported").unlink()  # or the next run would pass for that alone
+    git(sha256_repo, "commit", "-q", "-am", "weaken")
+    assert bash(sha256_repo, hook).returncode == 0  # why it cannot wait for the next stop
+
+
+def test_endlesstask_judges_a_type_check_switched_off_during_a_handoff(sha256_repo: Path) -> None:
+    assert bash(sha256_repo, loop_command(4, MARK, sha256_repo)).returncode == 0
+    (sha256_repo / "a.py").write_text("x = f()  # type: ignore[misc]\n")
+    assert bash(sha256_repo, loop_command(5, UNMARK, sha256_repo)).returncode == 0
+
+    judged = bash(sha256_repo, loop_command(5, JUDGE, sha256_repo))
+
+    assert judged.returncode == 2, judged.stderr
+    assert "type: ignore[misc]" in judged.stderr
+
+
+def test_endlesstask_stop_check_by_hand_does_not_wait_for_hook_input(sha256_repo: Path) -> None:
+    reader, writer = os.pipe()  # held open: a hook that reads it waits forever
+    try:
+        done = subprocess.run(  # noqa: S603
+            [find_bash(), "-c", loop_command(5, JUDGE, sha256_repo)],
+            stdin=reader,
+            capture_output=True,
+            check=False,
+            timeout=20,
+        )
+    finally:
+        os.close(reader)
+        os.close(writer)
+
+    assert done.returncode == 0, done.stderr
+
+
+def test_endlesstask_runs_the_stop_check_by_hand_before_every_commit_of_handed_off_work() -> None:
+    _, _, back = endlesstask_brief()
+    verify = skill_step("endlesstask", "The loop", 5)
+    save = skill_step("endlesstask", "When a task is blocked", 3)
+
+    assert verify.index(UNMARK) < verify.index(JUDGE) < verify.index("`work-flow:reviewer`")
+    assert "before any commit" in verify
+    assert "test guard and the type guard" in verify
+    assert "`.work-flow/type-reasons` needs the owner" in verify
+    assert "the hook by hand included" in verify.split("After the fixes, rerun the checks", 1)[1]
+    assert "remove the hand-off marker" in back.split("On a blocked report", 1)[1]
+    assert re.search(r"Green and complete in itself: run the hook by hand as in loop step 5[^.]*commit it", save)
+    assert "exit 0 on a rerun does not show that a reported finding is gone" in verify
+    assert "test guard or type guard finding that is neither fixed nor given a reason is not green" in save
+
+
+def test_endlesstask_removes_a_marker_an_earlier_run_left_before_the_first_task() -> None:
+    before = " ".join(setup_section(endlesstask_text(), "The loop").split("\n1. ", 1)[0].split())
+
+    assert "At the start of a run" in before
+    assert "step 5's command" in before
+    assert "2-hour limit" in before
+
+
+def test_endlesstask_writes_the_marker_at_every_handoff_and_removes_it_before_the_checks() -> None:
+    work, _, back = endlesstask_brief()
+    verify = skill_step("endlesstask", "The loop", 5)
+    row = next(line for line in endlesstask_text().splitlines() if line.startswith("| `stop-check` | hook (Stop) |"))
+
+    assert work.index("touch") < work.index("The brief holds:")
+    assert f"{HANDOFF_LIMIT // 3600} hours" in work
+    assert "remove the hand-off marker" in back.split("On a blocked report", 1)[1]
+    assert verify.index(loop_command(5, UNMARK)) < verify.index("rerun the checks yourself")
+    resend = verify.split("(`SendMessage`", 1)[1].split("After the fixes", 1)[0]
+    assert "write the marker again" in resend
+    assert "remove it" in resend
+    assert "hand-off marker" in row
+    assert "skips all of them" in row
+
+
+def endlesstask_text() -> str:
+    return (SKILLS / "endlesstask" / "SKILL.md").read_text(encoding="utf-8")
+
+
+def test_setup_reviews_the_files_that_differ_from_their_templates_after_a_plugin_update() -> None:
+    text = (SKILLS / "setup" / "SKILL.md").read_text(encoding="utf-8")
+    current = " ".join(setup_section(text, "Keeping the runtime current").split())
+    review = current.split("### Templates after a plugin update", 1)[1]
+
+    assert "step 3 of the new repository" in review
+    assert "`differs from its template`" in review
+    assert re.search(r"\bReview each file\b", review)
+    assert "`not compared`" in review
+    assert "never overwritten" in review
+
+
+def test_setup_removes_only_what_the_rerun_created_and_the_project_had_left_out() -> None:
+    text = (SKILLS / "setup" / "SKILL.md").read_text(encoding="utf-8")
+    review = " ".join(setup_section(text, "Keeping the runtime current").split())
+    review = review.split("### Templates after a plugin update", 1)[1]
+
+    assert review.index("`git status --short`") < review.index("rerun the scaffold command")
+    assert re.search(r"again after it", review)
+    assert "`wrote: `" in review
+    assert re.search(r"Remove only files this rerun created that the project had left out on purpose", review)
+    assert "starter ADR" in review

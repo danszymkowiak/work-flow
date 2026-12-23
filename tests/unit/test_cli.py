@@ -492,3 +492,51 @@ def test_post_edit_ignores_other_files_and_bad_input(
 def test_post_edit_without_project_dir_is_silent(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.run(["hook", "post-edit"], "1", make_context({}, stdin=edit("a.py"))) == 0
     assert capsys.readouterr() == ("", "")
+
+
+def test_a_handoff_defers_the_test_guard_without_using_up_its_finding(capsys: pytest.CaptureFixture[str]) -> None:
+    history = FakeHistory(Diffs(log=None, worktree=WEAKENED))
+    context = make_context({}, env={"CLAUDE_PROJECT_DIR": "/p"}, history=history)
+    handed_off = replace(context, handoff_age=lambda _project_dir: 60.0)
+
+    assert cli.run(["hook", "stop-check"], "1", handed_off) == 0
+    assert "skipped" in json.loads(capsys.readouterr().out)["systemMessage"]
+    assert history.keys == frozenset()
+    assert cli.run(["hook", "stop-check"], "1", context) == 2
+    assert "assert f() == 1" in capsys.readouterr().err
+
+
+def test_a_handoff_runs_no_type_check_and_uses_up_no_finding_and_no_stop_block(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    history, tools = FakeHistory(Diffs("", "")), FakeTools(TYPE_ERROR)
+    stdin = '{"session_id": "s"}'
+    context = make_context({}, env={"CLAUDE_PROJECT_DIR": "/p"}, stdin=stdin, history=history)
+    context = replace(context, change_reader=FixedChanges(IGNORED), python_tools=tools)
+    handed_off = replace(context, handoff_age=lambda _project_dir: 60.0)
+
+    assert cli.run(["hook", "stop-check"], "1", handed_off) == 0
+    assert (tools.args, history.keys, history.blocks) == ([], frozenset(), {})
+
+    assert cli.run(["hook", "stop-check"], "1", context) == 2
+    assert "src/a.py:1: error: bad" in capsys.readouterr().err
+    tools.result = CheckRun(Outcome.PASSED, "", 0)
+    assert cli.run(["hook", "stop-check"], "1", context) == 2
+    assert "type: ignore[misc]" in capsys.readouterr().err
+
+
+def test_a_handoff_leaves_the_push_guard_on(capsys: pytest.CaptureFixture[str]) -> None:
+    history = FakeHistory(Diffs(log=WEAKENED, worktree=""))
+    context = make_context({}, stdin=push("git push"), history=history)
+
+    assert cli.run(["hook", "push-guard"], "1", replace(context, handoff_age=lambda _project_dir: 60.0)) == 0
+    decision = json.loads(capsys.readouterr().out)["hookSpecificOutput"]
+    assert decision["permissionDecision"] == "ask"
+
+
+def test_a_handoff_leaves_the_type_guard_on_at_push(capsys: pytest.CaptureFixture[str]) -> None:
+    context = replace(with_changes(IGNORED, stdin=push("git push")), handoff_age=lambda _project_dir: 60.0)
+
+    assert cli.run(["hook", "push-guard"], "1", context) == 0
+    decision = json.loads(capsys.readouterr().out)["hookSpecificOutput"]
+    assert "type: ignore[misc]" in decision["permissionDecisionReason"]

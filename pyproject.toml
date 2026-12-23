@@ -37,6 +37,7 @@ ignore = [
     "D1",    # docstrings are required only on public domain types, checked in review
     "D203",  # conflicts with D211
     "D213",  # conflicts with D212
+    "E501",  # line length is the formatter's job; a long string or comment is no finding
 ]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]

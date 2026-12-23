@@ -3,9 +3,11 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from work_flow.domain.stop_check import (
+    HANDOFF_LIMIT,
     TAIL_LINES,
     CheckRun,
     Outcome,
+    handoff_verdict,
     parse_timeout,
     stop_verdict,
     tail,
@@ -71,3 +73,21 @@ def test_parse_timeout() -> None:
 
 def test_one_second_is_a_valid_timeout() -> None:
     assert parse_timeout("1") == (1, None)
+
+
+@pytest.mark.parametrize("age", [0.0, 60.0, HANDOFF_LIMIT - 1.0])
+def test_a_fresh_handoff_allows_with_one_line_saying_nothing_was_checked(age: float) -> None:
+    verdict = handoff_verdict(age)
+
+    assert verdict is not None
+    assert verdict.allow
+    assert verdict.notice is not None
+    assert "skipped" in verdict.notice
+    for skipped in ("scripts/check.sh --fast", "mypy", "test guard", "type guard"):
+        assert skipped in verdict.notice, skipped
+    assert "\n" not in verdict.notice
+
+
+@pytest.mark.parametrize("age", [None, float(HANDOFF_LIMIT), HANDOFF_LIMIT * 100.0, -1.0])
+def test_a_missing_expired_or_future_handoff_skips_nothing(age: float | None) -> None:
+    assert handoff_verdict(age) is None

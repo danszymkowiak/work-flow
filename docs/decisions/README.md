@@ -40,7 +40,8 @@ To add one, copy the section headings from any existing ADR, take the next numbe
 | [0020](0020-test-guard-exempts-comments-docstrings-and-caller-keeping-signatures.md) | The test guard reads one line of context and exempts comments, docstrings and caller-keeping signatures | Superseded by 0021 |
 | [0021](0021-test-guard-reasons-file.md) | A reason in `.work-flow/test-reasons` lets a justified test change pass the stop check | Superseded by 0023 |
 | [0022](0022-session-start-warns-on-a-stale-vendored-runtime.md) | A SessionStart hook warns when a project's vendored runtime differs from the plugin's | Accepted |
-| [0023](0023-test-guard-reasons-fail-closed.md) | The test guard ignores every reason when it cannot read the reasons file at a commit | Accepted |
+| [0023](0023-test-guard-reasons-fail-closed.md) | The test guard ignores every reason when it cannot read the reasons file at a commit | Superseded by 0027 |
 | [0024](0024-python-tooling-tests-in-git-hooks.md) | Python tooling, with the tests run from git hooks | Superseded by 0025 |
 | [0025](0025-python-tooling-affected-tests-on-every-commit.md) | Python tooling, with the affected tests run on every commit | Superseded by 0026 |
 | [0026](0026-python-tooling-checked-typing-standards.md) | Python tooling, with the typing standards enforced by checks | Accepted |
+| [0027](0027-stop-check-skipped-during-a-hand-off.md) | The stop check and its guards skip a stop while a subagent has the work | Accepted |

@@ -1,4 +1,4 @@
-"""Test guard: find what the unpushed changes did to existing tests (ADRs 0014 to 0023).
+"""Test guard: find what the unpushed changes did to existing tests (ADRs 0014 to 0023, 0027).
 
 Reads ``git log -p`` of the unpushed commits and ``git diff`` of the working tree. Removing a
 test line, adding a skip or deleting a test file is a finding; adding tests never is, even with a

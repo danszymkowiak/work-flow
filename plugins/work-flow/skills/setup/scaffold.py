@@ -11,8 +11,11 @@ Usage:
 placeholders, and copies the work-flow runtime into ``.claude/work-flow/lib`` with its stamp
 (``STAMP``, rewritten whenever the runtime is copied), which the plugin's session-start hook
 compares with its own runtime. Other existing files are never overwritten; they are listed as
-skipped. A path Claude Code's sandbox covers with a placeholder (a character device, expected
-to be /dev/null) is listed as blocked, to be written outside the sandbox.
+skipped, after the files written, those that differ from their template last, each with the template's path. Only the
+template's own text is compared: the values filled in (names, versions, dates) may be anything, since
+a rerun cannot know what an earlier run was given. A path Claude Code's sandbox covers with a
+placeholder (a character device, expected to be /dev/null) is listed as blocked, to be written
+outside the sandbox.
 ``runtime`` replaces DEST's ``.claude/work-flow/lib/work_flow`` with the plugin's runtime and
 rewrites its stamp, and changes nothing else: the refresh after a plugin update. The copy is made
 and stamped in a temp folder, then swapped in, so a failure leaves the old copy and stamp in place.
@@ -47,6 +50,7 @@ RENAMES = {
     "pyproject.toml.tmpl": "pyproject.toml",
 }
 LICENSE_MARK = "  # work-flow: license"
+MARKETPLACE = "__MARKETPLACE__"  # filled in through the JSON of SETTINGS, not as text
 SETTINGS = ".claude/settings.json"
 DEFINITION_OF_DONE = [
     "make check passes",
@@ -73,13 +77,15 @@ def uv_build_requirement() -> str:
     return f"uv_build>={major}.{minor}.{patch},<{major}.{minor + 1}.0"
 
 
-def _sources(ci: str) -> list[tuple[Path, Path]]:
+def _sources(ci: str, *, no_license: bool) -> list[tuple[Path, Path]]:
     roots = [TEMPLATES] + ([CI / ci] if ci != "none" else [])
     return [
         (root, source)
         for root in roots
         for source in sorted(root.rglob("*"))
-        if source.is_file() and "__pycache__" not in source.parts
+        if source.is_file()
+        and "__pycache__" not in source.parts
+        and not (no_license and source.name.startswith("LICENSE"))
     ]
 
 
@@ -95,6 +101,35 @@ def _settings(text: str, marketplace: str | None) -> str:
     else:
         settings.pop("extraKnownMarketplaces", None)
     return json.dumps(settings, indent=2) + "\n"
+
+
+def _licensed(text: str, *, no_license: bool) -> str:
+    """Drop the lines marked as belonging to the license, or only their mark."""
+    if no_license:
+        return "".join(line for line in text.splitlines(keepends=True) if LICENSE_MARK not in line)
+    return text.replace(LICENSE_MARK, "")
+
+
+def _difference(existing: Path, source: Path, placeholders: list[str], *, no_license: bool) -> str:
+    """Return the remark for a skipped file: ``""`` if it says what the template says.
+
+    Any text on one line counts as a filled-in placeholder, and line endings are ignored.
+    """
+    template = _licensed(source.read_text(encoding="utf-8"), no_license=no_license)
+    forms = [template]
+    if source == TEMPLATES / SETTINGS:  # with or without a marketplace, whatever this run was given
+        forms = [_settings(template, None), _settings(template, MARKETPLACE)]
+    try:
+        text = existing.read_text(encoding="utf-8", errors="replace")
+    except OSError as error:
+        return f" (not compared with its template: {error.strerror})"
+    for form in forms:
+        pattern = re.escape(form)
+        for placeholder in (*placeholders, MARKETPLACE):
+            pattern = pattern.replace(placeholder, r"[^\n]*")
+        if re.fullmatch(pattern, text):
+            return ""
+    return f" (differs from its template {source})"
 
 
 def _files(args: argparse.Namespace) -> int:
@@ -120,21 +155,18 @@ def _files(args: argparse.Namespace) -> int:
     def fill(text: str) -> str:
         for key, value in values.items():
             text = text.replace(key, value)
-        if LICENSE_MARK not in text:
-            return text
-        lines = text.splitlines(keepends=True)
-        if args.no_license:
-            return "".join(line for line in lines if LICENSE_MARK not in line)
-        return text.replace(LICENSE_MARK, "")
+        return _licensed(text, no_license=args.no_license)
 
-    written, skipped, blocked = [], [], []
-    for root, source in _sources(args.ci):
+    written, blocked = [], []
+    skipped: dict[Path, str] = {}  # each with its remark
+    for root, source in _sources(args.ci, no_license=args.no_license):
         relative = Path(*(RENAMES.get(p, fill(p)) for p in source.relative_to(root).parts))
-        if args.no_license and source.name.startswith("LICENSE"):
-            continue
         target = args.dest / relative
         if target.exists():
-            (blocked if _is_sandbox_placeholder(target) else skipped).append(relative)
+            if _is_sandbox_placeholder(target):
+                blocked.append(relative)
+                continue
+            skipped[relative] = _difference(target, source, list(values), no_license=args.no_license)
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         if source.name.startswith("LICENSE"):
@@ -148,7 +180,7 @@ def _files(args: argparse.Namespace) -> int:
         written.append(relative)
     runtime = args.dest / RUNTIME_DIR / "work_flow"
     if runtime.exists():
-        skipped.append(runtime.relative_to(args.dest))
+        skipped[runtime.relative_to(args.dest)] = ""  # its STAMP says whether it is current
     else:
         try:
             written += [path.relative_to(args.dest) for path in _copy_runtime(args.dest)]
@@ -317,10 +349,12 @@ def _after_failure(lib: Path, error: BaseException) -> str:
     return f"{lib / 'work_flow'} and STAMP were left as they were"
 
 
-def _report(dest: Path, written: list[Path], skipped: list[Path], blocked: list[Path]) -> None:
+def _report(dest: Path, written: list[Path], skipped: dict[Path, str], blocked: list[Path]) -> None:
     print(f"Wrote {len(written)} files to {dest}")
-    for path in skipped:
-        print(f"  skipped (exists): {path.as_posix()}")
+    for path in written:
+        print(f"  wrote: {path.as_posix()}")
+    for path, remark in sorted(skipped.items(), key=lambda item: bool(item[1])):  # stable: remarks last
+        print(f"  skipped (exists): {path.as_posix()}{remark}")
     for path in blocked:
         print(f"  blocked by the sandbox: {path.as_posix()} (write it outside the sandbox)")
 
