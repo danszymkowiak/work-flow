@@ -1,4 +1,4 @@
-# At commit: fast checks on staged files, and the unit tests the change affects (ADR 0025).
+# At commit: fast checks on staged files, and the unit tests the change affects (ADR 0026).
 # At push: the full unit suite. `make check` and CI run everything.
 # Ruff runs through `uv run` so its version is the one pinned in uv.lock.
 default_install_hook_types: [pre-commit, pre-push]

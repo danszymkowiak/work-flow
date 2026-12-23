@@ -20,10 +20,11 @@ class Outcome(StrEnum):
 
 @dataclass(frozen=True)
 class CheckRun:
-    """The result of running the check script, with its combined output."""
+    """The result of running the check script or a tool, with its combined output and exit code."""
 
     outcome: Outcome
     output: str
+    code: int | None = None
 
 
 def tail(output: str) -> str:
@@ -45,7 +46,7 @@ def parse_timeout(raw: str | None) -> tuple[int, str | None]:
 def stop_verdict(run: CheckRun | None, *, timeout: int) -> Verdict:
     """Decide whether the session may stop; ``run`` is ``None`` when there is no script."""
     if run is None:
-        return Verdict(allow=True, message=f"check on stop: no {CHECK_SCRIPT}; not checked")
+        return Verdict(allow=True)
     if run.outcome is Outcome.TIMED_OUT:
         return Verdict(allow=True, message=f"check on stop: {CHECK_SCRIPT} --fast timed out after {timeout} s")
     if run.outcome is Outcome.PASSED:

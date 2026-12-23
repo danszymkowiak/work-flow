@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
+from typing import NotRequired, TypedDict
 
 import pytest
 
@@ -22,16 +22,20 @@ GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
 type Hook = dict[str, object]
 
 
-def hooks() -> dict[str, list[dict[str, Any]]]:
+class HookGroup(TypedDict):
+    matcher: NotRequired[str]
+    hooks: list[Hook]
+
+
+def hooks() -> dict[str, list[HookGroup]]:
     document = json.loads((PLUGIN / "hooks" / "hooks.json").read_text(encoding="utf-8"))
-    table: dict[str, list[dict[str, Any]]] = document["hooks"]
+    table: dict[str, list[HookGroup]] = document["hooks"]
     return table
 
 
 def only_hook(event: str) -> Hook:
     [group] = hooks()[event]
-    entries: list[Hook] = group["hooks"]
-    [hook] = entries
+    [hook] = group["hooks"]
     return hook
 
 
@@ -213,5 +217,15 @@ def test_session_start_is_silent_when_the_project_vendored_this_runtime(tmp_path
 
 def test_session_start_is_silent_in_a_project_that_vendors_nothing(repo: Path) -> None:
     result = session_start(repo)
+
+    assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
+
+
+def test_post_edit_hook_runs_after_edits_and_is_silent_without_python(repo: Path) -> None:
+    [group] = hooks()["PostToolUse"]
+    assert group["matcher"] == "Edit|Write"
+    event: dict[str, object] = {"tool_name": "Edit", "tool_input": {"file_path": str(repo / "README.md")}}
+
+    result = run_hook(only_hook("PostToolUse"), event, repo)
 
     assert (result.returncode, result.stdout, result.stderr) == (0, "", "")

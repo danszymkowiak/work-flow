@@ -1,7 +1,6 @@
 import os
 import subprocess
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -154,10 +153,10 @@ NO_SUCH_PID = 2**30
 
 class FakeRun:
     def __init__(self) -> None:
-        self.calls: list[tuple[list[str], dict[str, Any]]] = []
+        self.calls: list[tuple[list[str], dict[str, bool]]] = []
 
-    def __call__(self, args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
-        self.calls.append((args, kwargs))
+    def __call__(self, args: list[str], *, capture_output: bool, check: bool) -> subprocess.CompletedProcess[bytes]:
+        self.calls.append((args, {"capture_output": capture_output, "check": check}))
         return subprocess.CompletedProcess(args, 0)
 
 

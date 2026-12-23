@@ -10,7 +10,6 @@ import json
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any
 
 SETTINGS_PATH = ".claude/settings.json"
 MANIFEST_PATH = ".claude/work-flow/manifest.json"
@@ -18,7 +17,7 @@ HOOKS_SOURCE = "hooks/hooks.json"
 PLUGIN_ROOT_VARIABLE = "${CLAUDE_PLUGIN_ROOT}"
 INSTALLED_ROOT = "${CLAUDE_PROJECT_DIR}/.claude/work-flow"
 
-type Json = Any
+type Json = str | int | float | bool | list[Json] | dict[str, Json] | None
 type HookTable = dict[str, list[Json]]
 
 
@@ -110,11 +109,18 @@ def _plugin_hooks(raw: bytes | None) -> HookTable:
     # A plugin without hooks ships no hooks file, so one without the key is a mistake.
     if "hooks" not in document:
         raise SyncError(f"{HOOKS_SOURCE}: missing 'hooks'")
-    hooks = document["hooks"]
-    if not isinstance(hooks, dict):
-        raise SyncError(f"{HOOKS_SOURCE}: 'hooks' must be an object")
-    rewritten: HookTable = _rewrite_root(hooks)
-    return rewritten
+    return _hook_table(_rewrite_root(document["hooks"]), HOOKS_SOURCE)
+
+
+def _hook_table(value: Json, source: str) -> HookTable:
+    if not isinstance(value, dict):
+        raise SyncError(f"{source}: 'hooks' must be an object")
+    table: HookTable = {}
+    for event, entries in value.items():
+        if not isinstance(entries, list):
+            raise SyncError(f"{source}: 'hooks.{event}' must be a list")
+        table[event] = entries
+    return table
 
 
 def _rewrite_root(value: Json) -> Json:
@@ -140,12 +146,7 @@ def _plan_settings(raw: bytes | None, old: HookTable, new: HookTable) -> list[Ac
 
 def _merge_hooks(settings: dict[str, Json], old: HookTable, new: HookTable) -> dict[str, Json]:
     # A settings file without a hooks key has no hooks yet; any other missing key is not ours.
-    existing: Json = {}
-    if "hooks" in settings:
-        existing = settings["hooks"]
-    if not isinstance(existing, dict):
-        raise SyncError(f"{SETTINGS_PATH}: 'hooks' must be an object")
-    hooks = dict(existing)
+    hooks = _hook_table(settings["hooks"], SETTINGS_PATH) if "hooks" in settings else {}
     for event in sorted(old.keys() | new.keys()):
         kept = [entry for entry in hooks.get(event, []) if entry not in old.get(event, [])]
         entries = kept + new.get(event, [])
@@ -155,7 +156,7 @@ def _merge_hooks(settings: dict[str, Json], old: HookTable, new: HookTable) -> d
             hooks.pop(event, None)
     merged = dict(settings)
     if hooks or "hooks" in settings:
-        merged["hooks"] = hooks
+        merged["hooks"] = {**hooks}
     return merged
 
 
@@ -170,7 +171,7 @@ def _load_manifest(raw: bytes | None) -> _Manifest:
     hooks = document["hooks"]
     if not isinstance(files, list) or not isinstance(hooks, dict):
         raise SyncError(f"{MANIFEST_PATH}: expected 'files' list and 'hooks' object")
-    return _Manifest(frozenset(str(path) for path in files), hooks)
+    return _Manifest(frozenset(str(path) for path in files), _hook_table(hooks, MANIFEST_PATH))
 
 
 def _plan_manifest(raw: bytes | None, old: _Manifest, new: _Manifest) -> list[Action]:
@@ -179,7 +180,7 @@ def _plan_manifest(raw: bytes | None, old: _Manifest, new: _Manifest) -> list[Ac
     if raw is None and not new.files and not new.hooks:
         return []
     kind = Kind.CREATE if raw is None else Kind.UPDATE
-    document = {"files": sorted(new.files), "hooks": new.hooks}
+    document: Json = {"files": [*sorted(new.files)], "hooks": {**new.hooks}}
     return [Action(kind, MANIFEST_PATH, _dump(document))]
 
 

@@ -44,9 +44,9 @@ def test_failing_check_blocks_with_the_last_60_lines(tmp_path: Path, capsys: pyt
     assert "out 41\n" not in err
 
 
-def test_missing_script_allows_with_a_note(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_missing_script_allows_and_says_nothing_about_it(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert run_hook(project(tmp_path, None)) == 0
-    assert "no scripts/check.sh" in capsys.readouterr().err
+    assert "check.sh" not in capsys.readouterr().err
 
 
 def test_timeout_allows_with_a_note(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

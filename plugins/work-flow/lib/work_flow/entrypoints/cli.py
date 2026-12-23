@@ -5,17 +5,28 @@ import json
 import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePath
+from typing import Protocol
 
-from work_flow.domain.stop_check import parse_timeout
+from work_flow.domain.stop_check import CHECK_SCRIPT, parse_timeout
 from work_flow.domain.sync import Kind, SyncError
-from work_flow.domain.test_guard import is_push
+from work_flow.domain.test_guard import Verdict, is_push
 from work_flow.workflows.check_decisions import BranchReader, check_decisions
-from work_flow.workflows.check_on_stop import CheckRunner, check_on_stop
+from work_flow.workflows.check_on_stop import (
+    CheckRunner,
+    PythonTools,
+    StopBlocks,
+    bound_guard,
+    bound_stop,
+    check_on_stop,
+    check_types_on_stop,
+)
 from work_flow.workflows.check_runtime import RuntimeCheckError, check_runtime
 from work_flow.workflows.denylist_check import TextReader, check_files
 from work_flow.workflows.guard_tests import History, guard_push, guard_stop
+from work_flow.workflows.guard_types import ChangeReader, check_types_guard, guard_types_push, guard_types_stop
 from work_flow.workflows.lint_backlog import lint_backlog
+from work_flow.workflows.lint_edit import lint_edit
 from work_flow.workflows.sync_plugin import Filesystem, sync_plugin
 
 DENYLIST_ENV = "WORK_FLOW_DENYLIST"
@@ -29,6 +40,10 @@ EXIT_CONFLICT = 1
 EXIT_INVALID = 2
 
 
+class StopHistory(History, StopBlocks, Protocol):
+    """What was reported before, and how often in a row a stop was blocked."""
+
+
 @dataclass(frozen=True)
 class Context:
     """What the CLI needs from the outside world, built by the composition root."""
@@ -38,11 +53,13 @@ class Context:
     read_text: TextReader
     read_optional: Callable[[Path], str | None]
     filesystem: Filesystem
-    plugin_root: Path
+    plugin_root: PurePath
     read_stdin: Callable[[], str]
-    history: History
+    history: StopHistory
     branch_reader: BranchReader
     check_runner: CheckRunner
+    change_reader: ChangeReader
+    python_tools: PythonTools
 
 
 def run(argv: list[str], version: str, context: Context) -> int:
@@ -63,21 +80,21 @@ def run(argv: list[str], version: str, context: Context) -> int:
     decisions = commands.add_parser("decision-check", help="fail if dependency or contract changes cite no decision")
     decisions.add_argument("--base", required=True, help="branch the change will merge into")
     decisions.add_argument("--root", default=".", help="repository to check")
+    types = commands.add_parser("type-guard", help="fail if a branch switches type checks off without a reason")
+    types.add_argument("--base", required=True, help="branch the change will merge into")
+    types.add_argument("--root", default=".", help="repository to check")
     hook = commands.add_parser("hook", help="run a Claude Code hook (reads hook JSON on stdin)")
-    hook.add_argument("name", choices=["push-guard", "stop-check", "session-start"])
+    hook.add_argument("name", choices=list(_HOOKS))
     args = parser.parse_args(argv)
-    if args.command == "hook":
-        hooks = {"push-guard": _push_guard, "stop-check": _stop_check, "session-start": _session_start}
-        return hooks[args.name](context)
-    if args.command == "backlog-lint":
-        return _backlog_lint(args.root, context)
-    if args.command == "decision-check":
-        return _decision_check(args.root, args.base, context)
-    if args.command == "denylist-check":
-        return _denylist_check(args.files, context)
-    if args.command == "sync":
-        return _sync(args.plugin, args.target, context, dry_run=args.dry_run)
-    return 0
+    run_command: dict[str, Callable[[], int]] = {
+        "hook": lambda: _HOOKS[args.name](context),
+        "backlog-lint": lambda: _backlog_lint(args.root, context),
+        "decision-check": lambda: _decision_check(args.root, args.base, context),
+        "type-guard": lambda: _type_guard(args.root, args.base, context),
+        "denylist-check": lambda: _denylist_check(args.files, context),
+        "sync": lambda: _sync(args.plugin, args.target, context, dry_run=args.dry_run),
+    }
+    return run_command[args.command]() if args.command else 0
 
 
 def _denylist_check(files: list[str], context: Context) -> int:
@@ -107,7 +124,17 @@ def _decision_check(root: str, base: str, context: Context) -> int:
     return 1 if problems else 0
 
 
-def _sync(plugin: Path, target: Path, context: Context, *, dry_run: bool) -> int:
+def _type_guard(root: str, base: str, context: Context) -> int:
+    problems = check_types_guard(root, base, context.change_reader)
+    if problems is None:
+        print(f"type guard: cannot compare {root} with {base}", file=sys.stderr)
+        return EXIT_INVALID
+    if problems:
+        print(problems, file=sys.stderr)
+    return 1 if problems else 0
+
+
+def _sync(plugin: PurePath, target: Path, context: Context, *, dry_run: bool) -> int:
     try:
         actions = sync_plugin(str(plugin), str(target), context.filesystem, dry_run=dry_run)
     except SyncError as error:
@@ -147,8 +174,11 @@ def _push_guard(context: Context) -> int:
     project_dir = cwd if isinstance(cwd, str) else context.env.get(PROJECT_DIR_ENV, ".")
     base = context.env.get(BASE_BRANCH_ENV) or BASE_BRANCH_DEFAULT
     reason, warning = guard_push(project_dir, base, context.history)
-    if warning:
-        print(warning, file=sys.stderr)
+    types, types_warning = guard_types_push(project_dir, base, context.change_reader)
+    for text in (warning, types_warning):
+        if text:
+            print(text, file=sys.stderr)
+    reason = "\n".join(text for text in (reason, types) if text)
     if reason:
         decision = {
             "hookEventName": "PreToolUse",
@@ -167,17 +197,53 @@ def _stop_check(context: Context) -> int:
     timeout, warning = parse_timeout(context.env.get(TIMEOUT_ENV))
     if warning:
         print(warning, file=sys.stderr)
-    verdict = check_on_stop(project_dir, timeout, context.check_runner)
-    if verdict.allow:
+    event = _event(context, "check on stop")
+    base = context.env.get(BASE_BRANCH_ENV) or BASE_BRANCH_DEFAULT
+    changes = context.change_reader.changes(project_dir, base, worktree=True)
+    verdicts = [check_on_stop(project_dir, timeout, context.check_runner)]
+    # A project with a check script has its type check in there.
+    if changes and not context.check_runner.exists(f"{project_dir}/{CHECK_SCRIPT}"):
+        verdicts.append(check_types_on_stop(project_dir, timeout, changes, context.python_tools, context.history))
+    session, active = str(event.get("session_id", "")), event.get("stop_hook_active") is True
+    verdicts = [bound_stop(v, project_dir, session, context.history, active=active) for v in verdicts]
+    if all(verdict.allow for verdict in verdicts):
+        guards = [guard_stop(project_dir, base, context.history)]
+        if changes:
+            guards.append(guard_types_stop(project_dir, changes, context.history))
+        verdicts += [bound_guard(v, project_dir, session, context.history, active=active) for v in guards]
+    return _report_stop(verdicts)
+
+
+def _report_stop(verdicts: list[Verdict]) -> int:
+    for verdict in verdicts:
         if verdict.message:
             print(verdict.message, file=sys.stderr)
-        base = context.env.get(BASE_BRANCH_ENV) or BASE_BRANCH_DEFAULT
-        verdict = guard_stop(project_dir, base, context.history)
-    if verdict.message:
-        print(verdict.message, file=sys.stderr)
-    if verdict.notice:
-        print(json.dumps({"systemMessage": verdict.notice}))
-    return 0 if verdict.allow else EXIT_BLOCK
+    if not all(verdict.allow for verdict in verdicts):
+        return EXIT_BLOCK
+    notices = [verdict.notice for verdict in verdicts if verdict.notice]
+    if notices:
+        print(json.dumps({"systemMessage": "\n".join(notices)}))
+    return 0
+
+
+def _post_edit(context: Context) -> int:
+    """Lint the file Claude just edited; exit 2 shows the findings to Claude, the edit stays."""
+    event = _event(context, "ruff on edit")
+    tool_input = event.get("tool_input")
+    edited = tool_input.get("file_path") if isinstance(tool_input, dict) else None
+    project_dir = context.env.get(PROJECT_DIR_ENV)
+    if not project_dir or not isinstance(edited, str):
+        return 0
+    root = Path(project_dir).resolve()
+    path = (root / edited).resolve()
+    if not path.is_relative_to(root):
+        return 0
+    problems, notice = lint_edit(root.as_posix(), path.relative_to(root).as_posix(), context.python_tools)
+    if notice:
+        print(json.dumps({"systemMessage": notice}))
+    if problems:
+        print(problems, file=sys.stderr)
+    return EXIT_BLOCK if problems else 0
 
 
 def _session_start(context: Context) -> int:
@@ -206,3 +272,11 @@ def _session_start(context: Context) -> int:
         }
         print(json.dumps(output))
     return 0
+
+
+_HOOKS: dict[str, Callable[[Context], int]] = {
+    "push-guard": _push_guard,
+    "stop-check": _stop_check,
+    "post-edit": _post_edit,
+    "session-start": _session_start,
+}

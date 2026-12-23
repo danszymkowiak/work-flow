@@ -1,6 +1,6 @@
 # 0025. Python tooling, with the affected tests run on every commit
 
-- **Status:** Accepted
+- **Status:** Superseded by 0026
 - **Date:** 2026-12-16
 - **Source:** TASK-76
 - **Supersedes:** [0024](0024-python-tooling-tests-in-git-hooks.md)

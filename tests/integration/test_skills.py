@@ -24,10 +24,11 @@ MANUAL_ONLY = [
     "endlesstask",
     "inbox",
     "setup",
+    "setup-typing",
     "tidyup",
     *VENDORED,
 ]
-MODEL_INVOCABLE = ["write-task", "brainteam", "debrief", "memory-optimization", "import-graph"]
+MODEL_INVOCABLE = ["write-task", "brainteam", "debrief", "memory-optimization", "import-graph", "python-standards"]
 
 
 @pytest.mark.parametrize("skill", MANUAL_ONLY + MODEL_INVOCABLE)
@@ -239,8 +240,9 @@ def test_setup_covers_new_and_existing_repos_on_github_and_bitbucket() -> None:
     assert "**GitHub:**" in text
     assert "**Bitbucket:**" in text
     assert "--integration-mode mcp" in text
-    for plugin in ("pytest-xdist", "pytest-testmon", "pytest-randomly"):
+    for plugin in ("pytest-testmon", "pytest-randomly"):
         assert plugin in setup_step("New repository", 4), plugin
+    assert "pytest-xdist" not in setup_step("New repository", 4)
 
 
 def test_setup_merges_the_timing_plugin_into_an_existing_conftest() -> None:
@@ -250,20 +252,31 @@ def test_setup_merges_the_timing_plugin_into_an_existing_conftest() -> None:
     assert "`tests/conftest.py`" in merge
 
 
-def test_tdd_skill_says_how_to_speed_up_slow_tests() -> None:
-    text = (SKILLS / "test-driven-development" / "SKILL.md").read_text(encoding="utf-8")
-    section = text.split("### Speeding up a slow test\n", 1)[1].split("\n## ", 1)[0]
+def test_python_standards_says_how_to_speed_up_slow_tests() -> None:
+    text = (SKILLS / "python-standards" / "testing.md").read_text(encoding="utf-8")
+    section = text.split("## Speeding up a slow test\n", 1)[1].split("\n## ", 1)[0]
 
     for remedy in ("--durations", "-X importtime", 'scope="session"', "importlib.import_module", "time.sleep"):
         assert remedy in section, remedy
 
 
-def test_tdd_skill_runs_pytest_on_every_cpu_in_random_order() -> None:
-    text = (SKILLS / "test-driven-development" / "SKILL.md").read_text(encoding="utf-8")
+def test_python_test_rules_live_in_python_standards_only() -> None:
+    tdd = (SKILLS / "test-driven-development" / "SKILL.md").read_text(encoding="utf-8")
+    testing = (SKILLS / "python-standards" / "testing.md").read_text(encoding="utf-8")
 
-    assert "`-n auto`" in text
-    assert "-n 8" not in text
-    assert "pytest-randomly" in text
+    assert "work-flow:python-standards" in tdd
+    assert "xdist" not in tdd
+    assert "pytest-randomly" in testing
+
+
+def test_python_standards_names_only_semgrep_rules_and_settings_that_exist() -> None:
+    skill = (SKILLS / "python-standards" / "SKILL.md").read_text(encoding="utf-8")
+    template = (SKILLS / "setup" / "templates" / "pyproject.toml.tmpl").read_text(encoding="utf-8")
+
+    for setting in ("disallow_any_explicit", "ignore-without-code", "ANN401", "PGH003", "TID251"):
+        assert setting in skill, setting
+        assert setting in template, setting
+    assert (SKILLS / "setup" / "templates" / "semgrep" / "python-standards.yml").is_file()
 
 
 def setup_section(text: str, heading: str) -> str:
@@ -553,19 +566,12 @@ def test_endlesstask_report_records_the_debrief_lessons_without_an_inbox_questio
     assert "the debrief's report: the memory files it touched and the deletions it proposes;" in end
 
 
-def tdd_bullet(heading: str, lead: str) -> str:
-    text = (SKILLS / "test-driven-development" / "SKILL.md").read_text(encoding="utf-8")
-    bullets = setup_section(text, heading).split("\n- ")
-    return " ".join(next(b for b in bullets if b.startswith(lead)).split())
+def test_python_standards_name_free_text_generation_and_its_remedy() -> None:
+    text = (SKILLS / "python-standards" / "testing.md").read_text(encoding="utf-8")
+    [rule] = [line for line in text.splitlines() if "`st.text()`" in line]
 
-
-def test_tdd_three_second_rule_names_free_text_generation_and_its_remedy() -> None:
-    rule = tdd_bullet("Running Python Tests", "**A unit test over 3 seconds is broken.**")
-
-    assert "`st.text()`" in rule
     assert "`st.sampled_from(...)`" in rule
-    assert "pregenerated table" in rule
-    for tricky in ("dots", "spaces", "non-ASCII", "placeholders"):
+    for tricky in ("empty", "spaces", "non-ASCII"):
         assert tricky in rule, tricky
 
 

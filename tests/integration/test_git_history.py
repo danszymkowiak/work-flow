@@ -40,7 +40,7 @@ def history() -> GitHistory:
 def kinds(repo: Path, base: str = "main") -> list[Kind]:
     diffs = history().diffs(str(repo), base)
     assert diffs is not None
-    return [f.kind for f in review(diffs.log or "", diffs.worktree).findings]
+    return [Kind(f.kind) for f in review(diffs.log or "", diffs.worktree).findings]
 
 
 def test_uncommitted_weakening_is_found(repo: Path) -> None:

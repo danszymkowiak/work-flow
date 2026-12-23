@@ -26,7 +26,10 @@ definitions:
           - uv sync
           - make format-check
           - make lint
+          - git fetch origin "${BITBUCKET_PR_DESTINATION_BRANCH:-main}:refs/remotes/origin/${BITBUCKET_PR_DESTINATION_BRANCH:-main}"
+          - export BASE="origin/${BITBUCKET_PR_DESTINATION_BRANCH:-main}"
           - make types
+          - make type-guard
           - make arch
           - make deadcode
           - make semgrep

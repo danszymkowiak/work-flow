@@ -80,7 +80,7 @@ class Finding:
     """One change to existing tests, or to the configuration that selects them."""
 
     path: str
-    kind: Kind
+    kind: StrEnum
     text: str
 
     @property

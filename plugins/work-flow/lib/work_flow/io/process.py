@@ -3,11 +3,12 @@
 import os
 import signal
 import subprocess
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import Protocol
 
 from work_flow.domain.stop_check import CheckRun, Outcome
+from work_flow.domain.tool_config import CONFIG_FILES
 
 
 def find_bash(os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> str:
@@ -73,30 +74,96 @@ class ProcessRunner:
 
     def run(self, script: str, cwd: str, timeout: int) -> CheckRun:
         """Run ``script --fast`` in ``cwd``, stopping it after ``timeout`` seconds."""
-        with subprocess.Popen(  # noqa: S603 - runs the project's own check script
-            [self._bash, script, "--fast"],
-            cwd=cwd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            errors="replace",
-            start_new_session=True,
-        ) as process:
+        return _run([self._bash, script, "--fast"], cwd, timeout)
+
+
+def _run(command: list[str], cwd: str, timeout: int) -> CheckRun:
+    """Run a command, killing it and its children after ``timeout`` seconds."""
+    with subprocess.Popen(  # noqa: S603 - the project's own check script, mypy or ruff
+        command,
+        cwd=cwd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        errors="replace",
+        start_new_session=True,
+    ) as process:
+        try:
+            output, _ = process.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            kill_tree(process.pid)
+            process.communicate()
+            return CheckRun(Outcome.TIMED_OUT, "")
+    outcome = Outcome.PASSED if process.returncode == 0 else Outcome.FAILED
+    return CheckRun(outcome, output, process.returncode)
+
+
+class ProjectTools:
+    """Runs mypy and ruff from the project's virtual environment.
+
+    mypy only from there: another environment's mypy cannot see the project's dependencies and
+    would report imports that are fine. ruff reads single files, so one on PATH will do.
+    """
+
+    def __init__(self, os_name: str = os.name, environ: Mapping[str, str] = os.environ) -> None:
+        """Take the platform and environment, so that a test can choose them."""
+        self._os_name = os_name
+        self._environ = environ
+
+    def configs(self, folder: str) -> dict[str, str]:
+        """Return the tool configuration files in ``folder``, by name."""
+        found: dict[str, str] = {}
+        for name in CONFIG_FILES:
             try:
-                output, _ = process.communicate(timeout=timeout)
-            except subprocess.TimeoutExpired:
-                kill_tree(process.pid)
-                process.communicate()
-                return CheckRun(Outcome.TIMED_OUT, "")
-        outcome = Outcome.PASSED if process.returncode == 0 else Outcome.FAILED
-        return CheckRun(outcome, output)
+                found[name] = (Path(folder) / name).read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+        return found
+
+    def mypy(self, project_dir: str, args: tuple[str, ...], timeout: int) -> CheckRun | None:
+        """Run the project's mypy, or return ``None`` when it has none."""
+        found = self._installed(project_dir, "mypy")
+        return None if found is None else self._start(found, args, project_dir, timeout)
+
+    def ruff(self, project_dir: str, args: tuple[str, ...], timeout: int) -> CheckRun | None:
+        """Run the project's ruff, or the one on PATH, or return ``None`` when there is none."""
+        name = self._file_name("ruff")
+        found = self._installed(project_dir, "ruff") or find_on_path(self._environ.get("PATH", ""), name)
+        return None if found is None else self._start(found, args, project_dir, timeout)
+
+    def _file_name(self, tool: str) -> str:
+        return f"{tool}.exe" if self._os_name == "nt" else tool
+
+    def _installed(self, project_dir: str, tool: str) -> str | None:
+        folders = [Path(project_dir) / ".venv"]
+        if active := self._environ.get("VIRTUAL_ENV"):
+            folders.append(Path(active))
+        for folder in folders:
+            path = folder / ("Scripts" if self._os_name == "nt" else "bin") / self._file_name(tool)
+            if path.is_file():
+                return str(path.absolute())
+        return None
+
+    def _start(self, tool: str, args: tuple[str, ...], cwd: str, timeout: int) -> CheckRun | None:
+        try:
+            return _run([tool, *args], cwd, timeout)
+        except OSError:  # a virtual environment whose interpreter is gone
+            return None
+
+
+class Run(Protocol):
+    """The part of ``subprocess.run`` that ``kill_tree`` uses."""
+
+    def __call__(self, args: list[str], *, capture_output: bool, check: bool) -> object:
+        """Run ``args``."""
+        ...
 
 
 def kill_tree(
     pid: int,
     os_name: str = os.name,
     environ: Mapping[str, str] = os.environ,
-    run: Callable[..., Any] = subprocess.run,
+    run: Run = subprocess.run,
 ) -> None:
     """Kill a process and its children: its process group on POSIX, ``taskkill /T`` on Windows."""
     if os_name != "nt":

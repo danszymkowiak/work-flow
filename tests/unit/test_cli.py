@@ -1,15 +1,16 @@
 import json
 from dataclasses import replace
 from pathlib import Path, PureWindowsPath
-from typing import cast
 
 import pytest
 
 from tests.fakes import FakeFilesystem
 from work_flow.domain.decision_check import Branch
-from work_flow.domain.stop_check import CheckRun
+from work_flow.domain.stop_check import CheckRun, Outcome
+from work_flow.domain.type_guard import Snapshot
 from work_flow.entrypoints import cli
-from work_flow.workflows.guard_tests import Diffs
+from work_flow.workflows.guard_tests import Diffs, Reasons
+from work_flow.workflows.guard_types import Changes
 
 WEAKENED = (
     "diff --git a/tests/test_a.py b/tests/test_a.py\n--- a/tests/test_a.py\n"
@@ -23,6 +24,7 @@ class FakeHistory:
         self.keys: frozenset[str] = frozenset()
         self.dirs: list[str] = []
         self.bases: list[str] = []
+        self.blocks: dict[str, int] = {}
 
     def diffs(self, project_dir: str, base: str) -> Diffs | None:
         self.dirs.append(project_dir)
@@ -34,6 +36,13 @@ class FakeHistory:
 
     def record(self, project_dir: str, keys: frozenset[str]) -> None:
         self.keys |= keys
+
+    def stop_blocks(self, project_dir: str, session: str) -> int:
+        return self.blocks.get(session, 0)
+
+    def set_stop_blocks(self, project_dir: str, session: str, count: int) -> bool:
+        self.blocks[session] = count
+        return True
 
 
 class FixedBranch:
@@ -50,6 +59,33 @@ class NoScripts:
 
     def run(self, script: str, cwd: str, timeout: int) -> CheckRun:
         raise AssertionError("no script to run")
+
+
+class FixedChanges:
+    def __init__(self, changes: Changes | None) -> None:
+        self.result = changes
+
+    def changes(self, project_dir: str, base: str, *, worktree: bool) -> Changes | None:
+        return self.result
+
+
+class FakeTools:
+    """mypy and ruff that always give the same result, in a project that configures both."""
+
+    def __init__(self, result: CheckRun | None = None) -> None:
+        self.result = result
+        self.args: list[tuple[str, ...]] = []
+
+    def configs(self, folder: str) -> dict[str, str]:
+        return {"pyproject.toml": '[tool.mypy]\nfiles = ["src"]\n[tool.ruff]\nline-length = 100\n'}
+
+    def mypy(self, project_dir: str, args: tuple[str, ...], timeout: int) -> CheckRun | None:
+        self.args.append(args)
+        return self.result
+
+    def ruff(self, project_dir: str, args: tuple[str, ...], timeout: int) -> CheckRun | None:
+        self.args.append(args)
+        return self.result
 
 
 def make_context(
@@ -73,6 +109,8 @@ def make_context(
         history=history or FakeHistory(),
         branch_reader=FixedBranch(None),
         check_runner=NoScripts(),
+        change_reader=FixedChanges(None),
+        python_tools=FakeTools(),
     )
 
 
@@ -212,9 +250,7 @@ def test_stop_check_warns_on_a_bad_timeout(capsys: pytest.CaptureFixture[str]) -
     env = {"CLAUDE_PROJECT_DIR": "/p", "WORK_FLOW_STOP_TIMEOUT": "x"}
 
     assert cli.run(["hook", "stop-check"], "1", make_context({}, env=env)) == 0
-    err = capsys.readouterr().err
-    assert "WORK_FLOW_STOP_TIMEOUT" in err
-    assert "no scripts/check.sh" in err
+    assert "WORK_FLOW_STOP_TIMEOUT" in capsys.readouterr().err
 
 
 MEMORY = '[{"id": "m1", "text": "a|b", "source": "s", "created": "2026-01-01", "last_used": null, "hits": 9}]'
@@ -311,7 +347,7 @@ def test_session_start_refresh_command_uses_forward_slashes_for_a_windows_plugin
     filesystem = FakeFilesystem({"C:/plugins/work-flow/lib": {"work_flow/__init__.py": b""}})
     context = replace(
         make_context(files, env={"CLAUDE_PROJECT_DIR": str(tmp_path)}, filesystem=filesystem),
-        plugin_root=cast("Path", PureWindowsPath(r"C:\plugins\work-flow")),
+        plugin_root=PureWindowsPath(r"C:\plugins\work-flow"),
     )
 
     assert cli.run(["hook", "session-start"], "1", context) == 0
@@ -363,3 +399,96 @@ def test_session_start_with_no_plugin_runtime_tells_the_user(
     context = make_context(files, env={"CLAUDE_PROJECT_DIR": str(tmp_path)})
 
     assert "no runtime at plugin/lib/work_flow" in check_failure(context, capsys)
+
+
+IGNORED = Changes(Snapshot({}, {"src/a.py": "x = f()  # type: ignore[misc]\n"}), Reasons(), based=True)
+CLEAN = Changes(Snapshot({}, {"src/a.py": "x = 1\n"}), Reasons(), based=True)
+TYPE_ERROR = CheckRun(Outcome.FAILED, "src/a.py:1: error: bad  [misc]\n", 1)
+
+
+def with_changes(changes: Changes | None, result: CheckRun | None = None, stdin: str = "") -> cli.Context:
+    context = make_context({}, env={"CLAUDE_PROJECT_DIR": "/p"}, stdin=stdin, history=FakeHistory(Diffs("", "")))
+    return replace(context, change_reader=FixedChanges(changes), python_tools=FakeTools(result))
+
+
+@pytest.mark.parametrize(
+    ("changes", "code", "said"),
+    [(CLEAN, 0, ""), (IGNORED, 1, "ignore added"), (None, 2, "cannot compare . with main")],
+)
+def test_type_guard_exit_codes(
+    changes: Changes | None, code: int, said: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.run(["type-guard", "--base", "main"], "1", with_changes(changes)) == code
+    assert said in capsys.readouterr().err
+
+
+def test_push_with_a_new_ignore_asks_the_user(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.run(["hook", "push-guard"], "1", with_changes(IGNORED, stdin=push("git push"))) == 0
+
+    decision = json.loads(capsys.readouterr().out)["hookSpecificOutput"]
+    assert "type: ignore[misc]" in decision["permissionDecisionReason"]
+
+
+def test_stop_blocks_once_on_a_new_ignore(capsys: pytest.CaptureFixture[str]) -> None:
+    context = with_changes(IGNORED)
+
+    assert cli.run(["hook", "stop-check"], "1", context) == 2
+    assert "type: ignore[misc]" in capsys.readouterr().err
+    assert cli.run(["hook", "stop-check"], "1", context) == 0
+
+
+def test_stop_blocks_on_a_type_error_three_times_in_a_row_then_tells_the_user(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    context = with_changes(CLEAN, TYPE_ERROR, stdin='{"session_id": "s"}')
+    again = replace(context, read_stdin=lambda: '{"session_id": "s", "stop_hook_active": true}')
+
+    codes = [cli.run(["hook", "stop-check"], "1", c) for c in (context, again, again)]
+
+    assert codes == [2, 2, 2]
+    assert "src/a.py:1: error: bad" in capsys.readouterr().err
+    assert cli.run(["hook", "stop-check"], "1", again) == 0
+    assert "still failing after repeated tries" in json.loads(capsys.readouterr().out)["systemMessage"]
+    assert cli.run(["hook", "stop-check"], "1", context) == 2  # the next turn starts at zero
+
+
+def edit(path: str) -> str:
+    return json.dumps({"tool_name": "Edit", "tool_input": {"file_path": path}})
+
+
+def post_edit(tmp_path: Path, stdin: str, result: CheckRun | None) -> tuple[int, FakeTools]:
+    tools = FakeTools(result)
+    context = make_context({}, env={"CLAUDE_PROJECT_DIR": str(tmp_path)}, stdin=stdin)
+    return cli.run(["hook", "post-edit"], "1", replace(context, python_tools=tools)), tools
+
+
+def test_post_edit_shows_ruffs_findings_to_claude(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    result = CheckRun(Outcome.FAILED, "src/a.py:1:1: B006", 1)
+
+    code, tools = post_edit(tmp_path, edit(str(tmp_path / "src" / "a.py")), result)
+
+    assert code == 2
+    assert "B006" in capsys.readouterr().err
+    assert tools.args[0][-2:] == ("--", "src/a.py")
+
+
+def test_post_edit_tells_the_user_when_ruff_cannot_run(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code, _ = post_edit(tmp_path, edit(str(tmp_path / "a.py")), CheckRun(Outcome.FAILED, "bad config", 2))
+
+    assert code == 0
+    assert "bad config" in json.loads(capsys.readouterr().out)["systemMessage"]
+
+
+@pytest.mark.parametrize("stdin", ["", '{"tool_input": {}}', '{"tool_input": 1}', edit("/elsewhere/a.py")])
+def test_post_edit_ignores_other_files_and_bad_input(
+    stdin: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, tools = post_edit(tmp_path, stdin, CheckRun(Outcome.FAILED, "x", 1))
+
+    assert (code, tools.args) == (0, [])
+    assert capsys.readouterr() == ("", "")
+
+
+def test_post_edit_without_project_dir_is_silent(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.run(["hook", "post-edit"], "1", make_context({}, stdin=edit("a.py"))) == 0
+    assert capsys.readouterr() == ("", "")
