@@ -107,3 +107,4 @@ adb14474bdad787e0a9b6716db57a506bd1cf79b962a62d271014912a1c83ce8 TASK-82: owner 
 faf1307ce4cbab321bfd2adeda3e8fb790bce6602389b1703d14342693d51da4 TASK-82: owner asked for hooks to be silent without the tools; the 'no scripts/check.sh' note is gone, its test now checks silence
 1361082eafeb502870927b8b777e4c0a24f29b91757f3191c54aefe5ec132c2c TASK-82: owner asked for hooks to be silent without the tools; the 'no scripts/check.sh' note is gone, its test now checks silence
 6b6d782ec21377c36d761424c8f513e5bff4ad50eecc1af3e189a813d50ff335 TASK-81: typing.cast is banned; the context accepts a PurePath, so the same value is passed without it
+3a8f2f6d3d7ece616c4b13a335c2bf74fe5f000553e004a7066868c9719978c0 TASK-82: flaky on CI; the fixed line now has another length, because mypy misses a same-size edit within a second
