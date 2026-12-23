@@ -3,16 +3,12 @@ from pathlib import Path
 
 import pytest
 
-from work_flow import bootstrap
+from work_flow import wiring
 from work_flow.entrypoints import cli
 
 pytestmark = pytest.mark.integration
 
-HOOKS = {
-    "hooks": {
-        "Stop": [{"hooks": [{"type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/scripts/s"}]}]
-    }
-}
+HOOKS = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/scripts/s"}]}]}}
 
 
 @pytest.fixture
@@ -35,7 +31,7 @@ def sync(plugin: Path, repo: Path, *extra: str) -> int:
     return cli.run(
         ["sync", "--target", str(repo), "--plugin", str(plugin), *extra],
         "test",
-        bootstrap.build_context(),
+        wiring.build_context(),
     )
 
 
@@ -69,9 +65,7 @@ def test_existing_settings_keys_are_preserved(plugin: Path, tmp_path: Path) -> N
     assert "Stop" in settings["hooks"]
 
 
-def test_second_run_changes_nothing(
-    plugin: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_second_run_changes_nothing(plugin: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
     sync(plugin, repo)
@@ -110,6 +104,6 @@ def test_the_real_plugin_syncs(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
 
-    assert cli.run(["sync", "--target", str(repo)], "test", bootstrap.build_context()) == 0
+    assert cli.run(["sync", "--target", str(repo)], "test", wiring.build_context()) == 0
 
     assert (repo / ".claude/skills/hello/SKILL.md").is_file()

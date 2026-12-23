@@ -4,6 +4,29 @@ from hypothesis import strategies as st
 from work_flow.domain.denylist import Match, find_matches, parse_denylist
 
 ascii_words = st.text(alphabet="abcdefghijklmnopqrstuvwxyz", min_size=1)
+# Surroundings drawn from a fixed pool of tricky pieces: free st.text() is slow to generate.
+tricky_pieces = st.sampled_from(
+    [
+        "",
+        "x",
+        " ",
+        "\t",
+        ".",
+        "a.b",
+        "\n",
+        "\r\n",
+        "\u2028",
+        "\u0301",
+        "\u200b",
+        "ß",
+        "İ",
+        "ﬁ",
+        "日本",
+        "{name}",
+        "é",
+    ]
+)
+surroundings = st.lists(tricky_pieces, max_size=4).map("".join)
 
 
 def test_parse_skips_blank_and_comment_lines() -> None:
@@ -40,7 +63,7 @@ def test_no_terms_never_match() -> None:
     assert find_matches("f", "anything", ()) == []
 
 
-@given(st.text(), ascii_words, st.text())
+@given(surroundings, ascii_words, surroundings)
 def test_a_term_inserted_anywhere_is_found_in_any_case(before: str, term: str, after: str) -> None:
     text = before + term.upper() + after
 

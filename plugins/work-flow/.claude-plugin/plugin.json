@@ -1,6 +1,6 @@
 {
   "name": "work-flow",
-  "description": "Guardrails for agentic coding: test guard, check on stop, reviewer and red-team agents, task and design skills",
+  "description": "Guardrails for agentic coding: test guard, type guard, check on stop, Python typing standards, reviewer and red-team agents, task and design skills",
   "author": {
     "name": "danszymkowiak"
   },

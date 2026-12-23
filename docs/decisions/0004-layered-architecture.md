@@ -1,6 +1,6 @@
 # 0004. Layered architecture: functional core, ports and adapters
 
-- **Status:** Accepted
+- **Status:** Superseded by [0016](0016-layer-names-workflows-io-wiring.md)
 - **Date:** 2026-12-12
 - **Source:** project setup
 

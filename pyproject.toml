@@ -1,6 +1,6 @@
 [project]
 name = "work-flow"
-version = "0.1.0"
+version = "0.2.0"
 description = "Claude Code plugin with shared hooks, agents, skills and repo templates for agentic coding quality"
 authors = [
     { name = "danszymkowiak", email = "szymkodf@duck.com" }
@@ -11,44 +11,53 @@ license-files = ["LICENSE"]
 dependencies = []
 
 [project.scripts]
-work-flow = "work_flow.bootstrap:main"
+work-flow = "work_flow.wiring:main"
 
 [build-system]
 requires = ["uv_build>=0.12.23,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.ruff]
-line-length = 100
+line-length = 120
 src = ["src", "tests"]
 # The sample repo is a separate project used as a trial target; the semgrep fixtures are
 # deliberately bad code; plugins/work-flow/lib is a generated copy of src (make vendor); brainteam's
 # check script keeps its author's style and is tested by `make skills`.
 extend-exclude = [
     "examples/sample_repo",
-    "templates/semgrep",
+    "plugins/work-flow/skills/setup/templates",
     "plugins/work-flow/lib",
     "plugins/work-flow/skills/brainteam",
 ]
 force-exclude = true  # pre-commit passes file names; honour the exclusions for them too
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PT", "N", "S", "PL", "D"]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PT", "N", "S", "PL", "D", "ANN401", "PGH003", "TID251"]
 ignore = [
     "D1",    # docstrings are required only on public domain types, checked in review
     "D203",  # conflicts with D211
     "D213",  # conflicts with D212
 ]
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"typing.cast".msg = "Fix the type, or narrow it with isinstance."
+"typing_extensions.cast".msg = "Fix the type, or narrow it with isinstance."
+
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004", "D"]
+"plugins/work-flow/skills/*/test_*.py" = ["S101", "PLR2004", "D"]
 
 [tool.mypy]
 strict = true
-python_version = "3.13"  # the oldest supported runtime (ADR 0010)
+python_version = "3.13"  # the oldest supported runtime (ADR 0026)
 files = ["src", "tests"]
+disallow_any_explicit = true
+enable_error_code = ["ignore-without-code"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# pytest-randomly shuffles the order (repeat one with --randomly-seed=N). No xdist by default: the unit
+# suite is slower with it (9-11 s against 7.5-8 s); `make test-integration` measured faster and passes -n 4.
 addopts = ["--strict-markers", "--strict-config", "-ra"]
 markers = [
     "integration: touches the filesystem, network or a database",
@@ -63,7 +72,7 @@ source = ["work_flow"]
 fail_under = 100
 show_missing = true
 skip_covered = true
-include = ["src/work_flow/domain/*", "src/work_flow/application/*"]
+include = ["src/work_flow/domain/*", "src/work_flow/workflows/*"]
 
 [tool.vulture]
 paths = ["src", "tests", "vulture_whitelist.py"]
@@ -77,17 +86,17 @@ include_external_packages = true
 name = "Layers: each layer imports only the layers below it"
 type = "layers"
 layers = [
-    "work_flow.bootstrap",
+    "work_flow.wiring",
     "work_flow.entrypoints",
-    "work_flow.adapters",
-    "work_flow.application",
+    "work_flow.io",
+    "work_flow.workflows",
     "work_flow.domain",
 ]
 
 [[tool.importlinter.contracts]]
-name = "Core is pure: domain and application import no I/O libraries"
+name = "Core is pure: domain and workflows import no I/O libraries"
 type = "forbidden"
-source_modules = ["work_flow.domain", "work_flow.application"]
+source_modules = ["work_flow.domain", "work_flow.workflows"]
 # Add each I/O library here as it is added to the dependencies.
 forbidden_modules = [
     "http",
@@ -98,22 +107,29 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "Adapters are independent of each other"
+name = "io modules are independent of each other"
 type = "independence"
-modules = ["work_flow.adapters.*"]
+modules = ["work_flow.io.*"]
 
 [dependency-groups]
 dev = [
+    "cosmic-ray>=8.9.0",
+    "grimp>=3.21",
     "hypothesis>=6.173.2",
     "import-linter>=2.17",
     "mypy>=2.4.1",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
+    "pytest-randomly>=5.1.0",
+    "pytest-testmon>=2.4.2",
+    "pytest-xdist>=3.9.0",
     "pyyaml>=6.0.4",
+    "ruamel-yaml>=0.19.1",
     "ruff>=0.17.7",
     "semgrep>=1.189.0",
     "shellcheck-py>=0.11.0.1",
+    "tomlkit>=0.15.3",
     "types-pyyaml>=6.0.12.20261206",
     "vulture>=2.16",
 ]

@@ -1,3 +1,4 @@
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -9,14 +10,11 @@ from work_flow.domain.stop_check import (
     stop_verdict,
     tail,
 )
+from work_flow.domain.test_guard import Verdict
 
 
-def test_no_script_allows_with_a_note() -> None:
-    verdict = stop_verdict(None, timeout=120)
-
-    assert verdict.allow
-    assert verdict.message is not None
-    assert "check.sh" in verdict.message
+def test_no_script_allows_silently() -> None:
+    assert stop_verdict(None, timeout=120) == Verdict(allow=True)
 
 
 def test_passing_check_allows_silently() -> None:
@@ -54,6 +52,14 @@ def test_tail_keeps_at_most_the_last_lines(lines: list[str]) -> None:
     assert tail(text) == "\n".join(text.splitlines()[-TAIL_LINES:])
 
 
+@pytest.mark.parametrize("raw", ["\u00b2", "\u2460"])
+def test_parse_timeout_warns_on_digits_int_cannot_read(raw: str) -> None:
+    seconds, warning = parse_timeout(raw)
+
+    assert seconds == 120
+    assert warning is not None
+
+
 def test_parse_timeout() -> None:
     assert parse_timeout(None) == (120, None)
     assert parse_timeout("30") == (30, None)
@@ -61,3 +67,7 @@ def test_parse_timeout() -> None:
     assert seconds == 120
     assert warning is not None
     assert parse_timeout("0")[1] is not None
+
+
+def test_one_second_is_a_valid_timeout() -> None:
+    assert parse_timeout("1") == (1, None)

@@ -2,7 +2,7 @@
 
 Each phase is a Backlog milestone; the work within a phase is Backlog tasks ([ADR 0003](decisions/0003-backlog-md-for-project-management.md)).
 The phases come from the original implementation plan, which is now deprecated. The tasks
-replace it and build on this repo's layered package ([ADR 0004](decisions/0004-layered-architecture.md)).
+replace it and build on this repo's layered package ([ADR 0016](decisions/0016-layer-names-workflows-io-wiring.md)).
 
 ## Phase 1: Skeleton and install modes
 Plugin and marketplace manifests, a `hello` smoke-test skill, the `sync` plain-copy tool and
@@ -10,7 +10,8 @@ the work-machine probe. Gate: `claude plugin validate .` passes and all three in
 are documented.
 
 ## Phase 2: Hooks
-Test guard (`PreToolUse`) and check-on-stop (`Stop`), with their logic in `work_flow`.
+Check-on-stop (`Stop`) and the test guard (a git diff check at `Stop` and before `git push`),
+with their logic in `work_flow`.
 Gate: both hooks tested on fixture repos.
 
 ## Phase 3: Agents

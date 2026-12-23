@@ -1,0 +1,155 @@
+[project]
+name = "__PROJECT__"
+version = "0.1.0"
+description = "__DESCRIPTION__"
+authors = [
+    { name = "__AUTHOR__", email = "__EMAIL__" }
+]
+requires-python = ">=__PYTHON__"
+license = "Apache-2.0"  # work-flow: license
+license-files = ["LICENSE"]  # work-flow: license
+dependencies = []
+
+[project.scripts]
+__PROJECT__ = "__PACKAGE__.wiring:main"
+
+[build-system]
+requires = ["__UV_BUILD__"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+# .claude holds the vendored work-flow runtime; semgrep/ holds deliberately bad fixtures.
+extend-exclude = [".claude", "semgrep"]
+force-exclude = true  # pre-commit passes file names; honour the exclusions for them too
+
+[tool.ruff.lint]
+# Beyond the basics: broad except (BLE), exception style (TRY), complexity (C90),
+# commented-out code (ERA) and needless returns (RET).
+select = [
+    "E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PT", "N", "S", "PL", "D",
+    "BLE", "TRY", "C90", "ERA", "RET",
+    # Types: no Any, no bare ignore, no cast; imports only types need go under TYPE_CHECKING.
+    "ANN401", "PGH003", "TID251", "TC002", "TC004", "TC005",
+]
+ignore = [
+    "D1",    # docstrings are required only on public domain types, checked in review
+    "D203",  # conflicts with D211
+    "D213",  # conflicts with D212
+    "E501",  # line length is the formatter's job; a long string or comment is no finding
+]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"typing.cast".msg = "Fix the type, or narrow it with isinstance."
+"typing_extensions.cast".msg = "Fix the type, or narrow it with isinstance."
+
+# These read their annotations at run time, so what they name must be a real import.
+[tool.ruff.lint.flake8-type-checking]
+runtime-evaluated-base-classes = [
+    "pydantic.BaseModel",
+    "pydantic_settings.BaseSettings",
+    "pandera.polars.DataFrameModel",
+    "pandera.pandas.DataFrameModel",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "D"]
+
+[tool.mypy]
+strict = true
+python_version = "__PYTHON__"
+files = ["src", "tests"]
+disallow_any_explicit = true
+enable_error_code = ["ignore-without-code"]
+# With pydantic installed, add: plugins = ["pydantic.mypy"] (models fail disallow_any_explicit without it).
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# pytest-randomly shuffles the order (repeat one with --randomly-seed=N). No xdist: add it only if a
+# benchmark of this suite shows it is faster.
+# tests/timing.py fails a unit test over 3 seconds.
+addopts = ["--strict-markers", "--strict-config", "-ra"]
+markers = [
+    "integration: touches the filesystem, network or a database",
+]
+xfail_strict = true
+
+[tool.coverage.run]
+branch = true
+source = ["__PACKAGE__"]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+skip_covered = true
+include = ["src/__PACKAGE__/domain/*", "src/__PACKAGE__/workflows/*"]
+
+[tool.vulture]
+paths = ["src", "tests", "vulture_whitelist.py"]
+min_confidence = 80
+
+[tool.importlinter]
+root_package = "__PACKAGE__"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layers: each layer imports only the layers below it"
+type = "layers"
+layers = [
+    "__PACKAGE__.wiring",
+    "__PACKAGE__.entrypoints",
+    "__PACKAGE__.io",
+    "__PACKAGE__.workflows",
+    "__PACKAGE__.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Core is pure: domain and workflows import no I/O, clock or randomness modules"
+type = "forbidden"
+source_modules = ["__PACKAGE__.domain", "__PACKAGE__.workflows"]
+# Add each I/O library here as it is added to the dependencies.
+# datetime stays allowed for its types; reading the clock goes through a port.
+forbidden_modules = [
+    "asyncio",
+    "ftplib",
+    "http",
+    "io",
+    "os",
+    "pathlib",
+    "random",
+    "secrets",
+    "shutil",
+    "smtplib",
+    "socket",
+    "sqlite3",
+    "ssl",
+    "subprocess",
+    "tempfile",
+    "time",
+    "urllib",
+    "uuid",
+]
+
+[[tool.importlinter.contracts]]
+name = "Domain is light: no validation or DataFrame libraries, not even through another module"
+type = "forbidden"
+source_modules = ["__PACKAGE__.domain"]
+forbidden_modules = [
+    "duckdb",
+    "matplotlib",
+    "numpy",
+    "pandas",
+    "pandera",
+    "polars",
+    "pyarrow",
+    "pydantic",
+    "scipy",
+    "sklearn",
+    "torch",
+]
+
+[[tool.importlinter.contracts]]
+name = "io modules are independent of each other"
+type = "independence"
+modules = ["__PACKAGE__.io.*"]

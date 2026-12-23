@@ -1,9 +1,10 @@
 ---
 id: TASK-38
 title: Replace the edit-time test guard with a git diff check at stop and push
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-12 19:34'
+updated_date: '2026-12-13 06:14'
 labels:
   - feature
 dependencies: []
@@ -19,19 +20,20 @@ Brainteam result (2026-12-12): the edit-time guard (PreToolUse on Edit|Write|Mul
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Removing an existing test line (changed expected value, deleted assert or test, changed parametrize case), adding a skip/xfail, or deleting a test file is found whether made by Edit, Write or Bash, including for a test committed earlier on the branch
-- [ ] #2 Inserting a new test function into an existing test file produces no finding
-- [ ] #3 Stop blocks once per new finding and then only flags; a push with findings asks the user, listing them
-- [ ] #4 Config changes that deselect or skip tests (addopts, deselect, -k, fail_under, collect_ignore, scripts/check.sh) are listed but never block
-- [ ] #5 No git, base or upstream gives allow with a warning; works on Windows with paths from git only
-- [ ] #6 The Edit|Write|MultiEdit hook, edit simulation, path normalisation and override file are removed; guard code is about 150 lines
+- [x] #1 Removing an existing test line (changed expected value, deleted assert or test, changed parametrize case), adding a skip/xfail, or deleting a test file is found whether made by Edit, Write or Bash, including for a test committed earlier on the branch
+- [x] #2 Inserting a new test function into an existing test file produces no finding
+- [x] #3 Stop blocks once per new finding and then only flags; a push with findings asks the user, listing them
+- [x] #4 Config changes that deselect or skip tests (addopts, deselect, -k, fail_under, collect_ignore, scripts/check.sh) are listed but never block
+- [x] #5 No git, base or upstream gives allow with a warning; works on Windows with paths from git only
+- [x] #6 The Edit|Write|MultiEdit hook, edit simulation, path normalisation and override file are removed; guard code is about 150 lines
+- [x] #7 Today the git adapter and _kill_tree start git and taskkill by bare name, which on Windows can run a git.exe or taskkill.exe from the checked repository (review finding, 2026-12-12). After this task they are started by full path: git via adapters/process.find_on_path, taskkill from the Windows System32 folder
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 make check passes
-- [ ] #2 claude plugin validate . passes (once the plugin manifests exist)
-- [ ] #3 No firm-specific content (boundary rules in docs/vision.md)
+- [x] #1 make check passes
+- [x] #2 claude plugin validate . passes (once the plugin manifests exist)
+- [x] #3 No firm-specific content (boundary rules in docs/vision.md)
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -49,3 +51,9 @@ Brainteam result (2026-12-12): the edit-time guard (PreToolUse on Edit|Write|Mul
 ## Cost
 About 150 lines: diff parsing and findings (~70), the stop and push use cases (~45), git range and reported-hashes adapters (~35). Roughly 250 lines of the current guard are deleted, along with its tests. Per stop and per push it adds one `git log` and one `git diff` (milliseconds), and no edit pays anything. The known friction: a legitimate refactor that changes an existing test line costs one stop block (the agent explains it) and one approval at push.
 <!-- SECTION:PLAN:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The edit-time guard is gone (Edit|Write|MultiEdit hook, edit simulation, path normalisation, override file, guard_edit use case and their tests). New: domain/test_guard.py reviews git log -p (unpushed commits, oldest first, NUL-split) and git diff HEAD for test paths and test config: removed non-blank, non-import test lines, added skip/xfail and deleted test files are findings; a later re-add of the same line in the same file clears one (restores and moves); config lines with addopts/deselect/-k/fail_under/collect_ignore/skip are flags. application/guard_tests.py: guard_stop blocks once per new finding (hashes in .git/work-flow/reported), then sends findings and flags as a systemMessage; stop_hook_active never blocks (per the plan); guard_push returns the reason for permissionDecision ask. adapters/git.py GitHistory: range @{upstream}..HEAD, else <base>..HEAD, else working tree only with a warning; no git or no commit allows with a warning; output read as UTF-8. Hooks: stop-check runs check.sh --fast then the guard; new push-guard on PreToolUse Bash|PowerShell. git is started by full path on Windows (process.find_git, passed in by bootstrap since adapters are independent), taskkill from %SYSTEMROOT%\System32. Size: about 225 code lines without docstrings (~320 with), above the ~150 estimate, mostly for clearing restored lines and quoted paths; noted in ADR 0014. make check (100% unit coverage) and all 73 integration tests pass. ADR 0014 recorded; roadmap, ADR index and .gitignore updated.
+<!-- SECTION:FINAL_SUMMARY:END -->

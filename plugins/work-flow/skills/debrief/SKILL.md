@@ -1,6 +1,6 @@
 ---
 name: debrief
-description: Use after a pull request is opened or merged, or when the user asks to debrief, capture lessons or remember what was learned. Finds what from the work would save 5 minutes or more next time (gotchas, non-obvious commands, environment quirks, dead ends), asks the user which to keep, and records them in Claude Code's auto memory, updating an existing memory instead of adding a duplicate.
+description: Use after a pull request is opened or merged, or when the user asks to debrief, capture lessons or remember what was learned. Finds what from the work would save 5 minutes or more next time (gotchas, non-obvious commands, environment quirks, dead ends), records the ones that pass its filter in Claude Code's auto memory, never asking the user which to keep, updating an existing memory instead of adding a duplicate, and lists what it recorded so the user can delete any.
 ---
 
 # debrief
@@ -33,19 +33,23 @@ Leave out:
 - details that only mattered to this pull request;
 - secrets of any kind. Record where a secret is kept, never its value.
 
-List the candidates for the user, numbered, one line each with the time it would have saved, and
-ask in one message which to keep and whether anything is missing. Wait for the answer. When
-nobody is there to answer (an unattended run), keep only the lessons that clearly clear the
-bar, and say in the report that the user did not choose them.
+Choose the lessons yourself: do not ask the user which to keep, and do not wait for a reply.
+Nobody vets the choice, so the filter above is the only gate. Keep only the lessons that
+clearly clear the bar; when in doubt, leave it out. The report lists everything recorded, and that list is how
+the user removes any they do not want.
 
 ## 4. Check what memory already holds
 For each lesson, read `MEMORY.md` and search the memory folder for files on the same subject
 (their names, descriptions and bodies). Then decide, one of:
 - **Update:** a memory covers the subject. Edit that file so it holds the new information as
   well, and adjust its line in `MEMORY.md` if the summary changed.
-- **Correct:** a memory says something this work proved wrong. Fix it, or delete it if
-  nothing in it still holds, and fix every other memory that repeats the old fact.
+- **Correct:** a memory says something this work proved wrong. Fix it, and fix every other
+  memory that repeats the old fact.
 - **Add:** nothing covers it. Only then write a new file.
+
+Before editing a memory file, keep its old text for the report. Debrief never deletes a
+memory file, even one that no longer holds anything true. Such a file goes in the report as a
+proposed deletion, with the file and the reason, and the user decides.
 
 ## 5. Write
 A new memory is one file in the memory folder, named after its slug, in the format auto memory
@@ -71,4 +75,12 @@ body with `[[their-name]]`. Write dates as absolute dates, not "today" or "last 
 Debrief writes only in the memory folder. The repository's `git status` stays as it was.
 
 ## Report
-One line per lesson: updated, corrected, added or left out, and the file it went to.
+List every memory file it touched, including other memories edited because they repeated
+an old fact, one entry per file:
+- **Added:** the file and its one-line hook from `MEMORY.md`. Undo: delete the file and
+  its line from `MEMORY.md`.
+- **Updated or corrected:** the file, with its old text and its new text. Undo: restore
+  the old text.
+
+Then each proposed deletion: the file and the reason. Then one line per lesson left out,
+with the reason.

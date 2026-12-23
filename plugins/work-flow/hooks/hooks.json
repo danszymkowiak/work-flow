@@ -1,14 +1,39 @@
 {
-  "description": "work-flow guardrails: the test guard blocks edits that weaken existing tests; the stop check runs scripts/check.sh --fast before a session finishes",
+  "description": "work-flow guardrails: ruff on each edited Python file; before a session finishes, scripts/check.sh --fast (or mypy where there is none), the test guard and the type guard; the push guard asks the user before a push that weakens tests or switches type checks off; at session start, a warning when the project's vendored runtime differs from the plugin's",
   "hooks": {
-    "PreToolUse": [
+    "SessionStart": [
       {
-        "matcher": "Edit|Write|MultiEdit",
         "hooks": [
           {
             "type": "command",
             "shell": "bash",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/work-flow\" hook test-guard",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/work-flow\" hook session-start",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/work-flow\" hook push-guard",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/work-flow\" hook post-edit",
             "timeout": 30
           }
         ]

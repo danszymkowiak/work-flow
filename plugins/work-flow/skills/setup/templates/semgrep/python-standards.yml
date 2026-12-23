@@ -1,0 +1,133 @@
+# The python-standards skill's rules that ruff, mypy and import-linter cannot express.
+# Fixtures: python-standards.py beside this file (`make semgrep` runs them).
+rules:
+  - id: python-standards-pandera-top-level
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Import the backend, `pandera.polars` or `pandera.pandas`: top-level `pandera` is not the API
+      for either and may pull in the wrong DataFrame library.
+    # A regex: semgrep's `import pandera as $X` also matches `import pandera.polars as pa`.
+    pattern-regex: ^[ \t]*(import[ \t]+pandera([ \t]*$|[ \t]*[,#]|[ \t]+as\b)|from[ \t]+pandera[ \t]+import\b(?![ \t]+(polars|pandas)\b))
+
+  - id: python-standards-pydantic-strict
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Set `strict` in this model's `ConfigDict`: `strict=True`, or `strict=False` when coercion is
+      intended (values from a CSV or environment variables). Without it "1" silently becomes 1.
+    patterns:
+      - pattern: |
+          class $MODEL(pydantic.BaseModel):
+              ...
+      - pattern-not: |
+          class $MODEL(pydantic.BaseModel):
+              ...
+              model_config = pydantic.ConfigDict(..., strict=$STRICT, ...)
+              ...
+      - pattern-not: |
+          class $MODEL(pydantic.BaseModel):
+              ...
+              model_config = {..., "strict": $STRICT, ...}
+              ...
+      - pattern-not: |
+          class $MODEL(pydantic.BaseModel, strict=$STRICT):
+              ...
+      - focus-metavariable: $MODEL
+
+  - id: python-standards-frozen-dataclass
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Internal structures are frozen: use `@dataclass(frozen=True)`. A private accumulator that has
+      to change may stay mutable; start its name with an underscore.
+    paths:
+      exclude: ["tests/**", "test_*.py", "conftest.py"]
+    patterns:
+      - pattern-either:
+          - pattern: |
+              @dataclasses.dataclass
+              class $CLASS(...):
+                  ...
+          - pattern: |
+              @dataclasses.dataclass(...)
+              class $CLASS(...):
+                  ...
+      - pattern-not: |
+          @dataclasses.dataclass(..., frozen=True, ...)
+          class $CLASS(...):
+              ...
+      - metavariable-regex:
+          metavariable: $CLASS
+          regex: ^[^_]
+      - focus-metavariable: $CLASS
+
+  - id: python-standards-pandera-lazy-values
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Validating a LazyFrame checks names and dtypes only, so the schema's value checks do not run.
+      Collect first. If names and dtypes are all you need here, say so and silence this line with
+      `# nosemgrep: python-standards-pandera-lazy-values`.
+    # Sees a frame made lazy in the same function; one passed in as a parameter only when it is
+    # annotated `pl.LazyFrame`.
+    options:
+      symbolic_propagation: true
+    patterns:
+      - pattern-either:
+          - pattern: $SCHEMA.validate($FRAME.lazy(), ...)
+          - pattern: $SCHEMA.validate(polars.LazyFrame(...), ...)
+          - pattern: $SCHEMA.validate(polars.scan_parquet(...), ...)
+          - pattern: $SCHEMA.validate(polars.scan_csv(...), ...)
+          - pattern: $SCHEMA.validate(polars.scan_ndjson(...), ...)
+          - patterns:
+              - pattern-inside: |
+                  def $FUNCTION(..., $LAZY: polars.LazyFrame, ...):
+                      ...
+              - pattern: $SCHEMA.validate($LAZY, ...)
+
+  - id: python-standards-schema-module
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Keep Pandera schemas in their own module: `schemas.py`, `<name>_schema.py` or a `schemas/`
+      package, so code that needs only the schema does not import the pipeline.
+    paths:
+      exclude: ["schemas.py", "*_schema.py", "*_schemas.py", "**/schemas/**", "tests/**"]
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: |
+                  class $SCHEMA(pandera.polars.DataFrameModel):
+                      ...
+              - pattern: |
+                  class $SCHEMA(pandera.pandas.DataFrameModel):
+                      ...
+          - focus-metavariable: $SCHEMA
+      - pattern: pandera.polars.DataFrameSchema(...)
+      - pattern: pandera.pandas.DataFrameSchema(...)
+
+  - id: python-standards-heavy-import
+    languages: [python]
+    severity: ERROR
+    message: >-
+      `$MODULE` is slow to import, and this file is loaded by code that does not need it (every test
+      run for a root conftest, every import of the package for an `__init__.py`, the fast tests for
+      `tests/pure/`). Import it where it is used, or in `tests/<library>/conftest.py`.
+    paths:
+      include: ["__init__.py", "/conftest.py", "/tests/conftest.py", "/tests/pure/**", "python-standards.py"]
+    patterns:
+      - pattern-either:
+          - pattern: import $MODULE
+          - pattern: import $MODULE as $ALIAS
+          - pattern: from $MODULE import $NAME
+          - pattern: from $MODULE import $NAME as $ALIAS
+      - metavariable-regex:
+          metavariable: $MODULE
+          regex: ^(polars|pandas|duckdb|sklearn|numpy|scipy|pyarrow|torch|tensorflow|matplotlib|pyspark|pandera)(\.|$)
+      - pattern-not-inside: |
+          if TYPE_CHECKING:
+              ...
+      - pattern-not-inside: |
+          if typing.TYPE_CHECKING:
+              ...

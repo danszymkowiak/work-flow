@@ -1,0 +1,27 @@
+# Architecture Decision Records
+
+This folder holds one short document per significant decision, following the Architecture Decision Record (ADR) format. An ADR records what was decided and why, so the reasoning survives when the decision is revisited. Open questions that are not yet decisions live in [`../open-questions.md`](../open-questions.md).
+
+## Conventions
+
+- **One decision per file**, named `NNNN-kebab-case-title.md`. Numbers are sequential, zero-padded and never reused.
+- **Sections:** Status, Date, Source, Context, Decision, Alternatives considered, Consequences.
+- **When:** an ADR is written only when the task that settled the decision is closed, and only if the decision is significant. Never during planning or partway through a task.
+- **Statuses:** `Accepted`, `Deprecated`, `Superseded by NNNN`.
+- **Immutability:** once accepted, an ADR is not rewritten. To change a decision, add a new ADR that supersedes it, and update the old one's status line and this index. Typos and broken links may be fixed in place.
+- **Links:** relate ADRs with relative Markdown links, and cite the source (a chat, issue or document) in the Source line.
+- Keep each ADR short. Details belong in the docs the ADR points to.
+
+To add one, copy the section headings from any existing ADR, take the next number, and add a row to the index below.
+
+## Index
+
+| # | Decision | Status |
+|---|----------|--------|
+| [0001](0001-record-decisions-as-adrs.md) | Record decisions as ADRs in plain Markdown | Accepted |
+| [0002](0002-licensing-and-dco.md) | Apache-2.0 code, CC-BY-4.0 docs, DCO sign-off | Accepted |
+| [0003](0003-backlog-md-for-project-management.md) | Backlog.md for project management | Accepted |
+| [0004](0004-layered-architecture.md) | Layered architecture: functional core, ports and adapters | Accepted |
+| [0005](0005-python-tooling-and-testing.md) | Python tooling and test-driven development | Accepted |
+| [0006](0006-continuous-integration.md) | Continuous integration: one step per Makefile target | Accepted |
+| [0007](0007-commit-critic.md) | A commit critic reviews Claude's commits against the spec | Accepted |

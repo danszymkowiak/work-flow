@@ -206,6 +206,8 @@ Keep tests green. Don't add behavior.
 
 Next failing test for next feature.
 
+**Python:** follow `work-flow:python-standards` for how to organise, run and speed up tests.
+
 ## Good Tests
 
 | Quality | Good | Bad |

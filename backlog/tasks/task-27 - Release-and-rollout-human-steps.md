@@ -4,7 +4,7 @@ title: Release and rollout (human steps)
 status: To Do
 assignee: []
 created_date: '2026-12-12 10:34'
-updated_date: '2026-12-12 18:50'
+updated_date: '2026-12-23 10:48'
 labels:
   - human
 milestone: m-6
@@ -15,6 +15,27 @@ dependencies:
   - TASK-19
   - TASK-25
   - TASK-26
+  - TASK-40
+  - TASK-44
+  - TASK-46
+  - TASK-47
+  - TASK-61
+  - TASK-62
+  - TASK-63
+  - TASK-64
+  - TASK-65
+  - TASK-66
+  - TASK-67
+  - TASK-68
+  - TASK-69
+  - TASK-70
+  - TASK-71
+  - TASK-72
+  - TASK-74
+  - TASK-81
+  - TASK-82
+  - TASK-83
+  - TASK-84
 type: chore
 ordinal: 27000
 ---
@@ -38,3 +59,9 @@ Set version 1.0.0 in plugin.json and bump on every release. Run the probe at wor
 - [ ] #2 claude plugin validate . passes (once the plugin manifests exist)
 - [ ] #3 No firm-specific content (boundary rules in docs/vision.md)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-13: on the personal machine the plugin is installed (user scope, from the local checkout), and the personal copies of brainteam, endlesstask and scaffolding-python-projects were moved to ~/.claude/skills-disabled/ (not deleted). The work machine still follows the steps above.
+<!-- SECTION:NOTES:END -->

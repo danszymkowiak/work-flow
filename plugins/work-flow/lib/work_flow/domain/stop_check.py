@@ -20,10 +20,11 @@ class Outcome(StrEnum):
 
 @dataclass(frozen=True)
 class CheckRun:
-    """The result of running the check script, with its combined output."""
+    """The result of running the check script or a tool, with its combined output and exit code."""
 
     outcome: Outcome
     output: str
+    code: int | None = None
 
 
 def tail(output: str) -> str:
@@ -35,28 +36,24 @@ def parse_timeout(raw: str | None) -> tuple[int, str | None]:
     """Return the timeout in seconds from the environment value, and a warning if invalid."""
     if raw is None:
         return DEFAULT_TIMEOUT, None
-    if raw.isdigit() and int(raw) > 0:
+    if raw.isdecimal() and int(raw) > 0:
         return int(raw), None
     return DEFAULT_TIMEOUT, (
-        f"check on stop: WORK_FLOW_STOP_TIMEOUT={raw!r} is not a positive number of seconds; "
-        f"using {DEFAULT_TIMEOUT}"
+        f"check on stop: WORK_FLOW_STOP_TIMEOUT={raw!r} is not a positive number of seconds; using {DEFAULT_TIMEOUT}"
     )
 
 
 def stop_verdict(run: CheckRun | None, *, timeout: int) -> Verdict:
     """Decide whether the session may stop; ``run`` is ``None`` when there is no script."""
     if run is None:
-        return Verdict(allow=True, message=f"check on stop: no {CHECK_SCRIPT}; not checked")
+        return Verdict(allow=True)
     if run.outcome is Outcome.TIMED_OUT:
-        return Verdict(
-            allow=True, message=f"check on stop: {CHECK_SCRIPT} --fast timed out after {timeout} s"
-        )
+        return Verdict(allow=True, message=f"check on stop: {CHECK_SCRIPT} --fast timed out after {timeout} s")
     if run.outcome is Outcome.PASSED:
         return Verdict(allow=True)
     return Verdict(
         allow=False,
         message=(
-            f"check on stop: {CHECK_SCRIPT} --fast failed. Fix the failures before finishing.\n"
-            f"{tail(run.output)}"
+            f"check on stop: {CHECK_SCRIPT} --fast failed. Fix the failures before finishing.\n{tail(run.output)}"
         ),
     )

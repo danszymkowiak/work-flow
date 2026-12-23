@@ -8,6 +8,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 
-from work_flow import bootstrap  # the path must be set first
+from work_flow import wiring  # the path must be set first
 
-bootstrap.main()
+wiring.main()

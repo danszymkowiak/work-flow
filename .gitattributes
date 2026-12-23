@@ -1,0 +1,4 @@
+# Keep LF everywhere: bash scripts (including the plugin's extensionless launcher and skill
+# scripts) break on CRLF, and a Windows checkout with core.autocrlf would otherwise add it.
+* text=auto eol=lf
+*.png binary

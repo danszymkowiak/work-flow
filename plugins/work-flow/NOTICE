@@ -24,5 +24,6 @@ Changes from upstream:
     review-package), unchanged, because task-start and task-done call them. task-start,
     task-done and SKILL.md call them from scripts/ instead of
     ../subagent-driven-development/scripts/.
+  - test-driven-development: one line points to the python-standards skill for Python tests.
   - writing-plans: the plan header carries the Backlog task ID and the decision record, and
     the plan's last task runs the task's acceptance criteria and checks them off.

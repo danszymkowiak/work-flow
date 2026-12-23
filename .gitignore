@@ -52,6 +52,7 @@ coverage.xml
 *.lcov
 .hypothesis/
 .pytest_cache/
+.testmondata*
 cover/
 
 # Translations
@@ -223,6 +224,3 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
-
-# work-flow test guard override (never committed)
-.work-flow/
