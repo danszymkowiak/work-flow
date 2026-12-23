@@ -1,6 +1,7 @@
 """Git queries for the test guard, through the ``git`` command."""
 
 import subprocess
+import time
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -20,6 +21,8 @@ _DIFF = (
 _REPORTED = Path("work-flow") / "reported"
 _STOP_BLOCKS = "stop-blocks"  # beside the reported findings: "<session> <count>" lines
 _SESSIONS_KEPT = 20
+# Written and removed by the endlesstask skill; in the git folder, so it is never committed.
+HANDOFF = Path("work-flow") / "handoff"
 _REGULAR_FILE = ("100644", "100755")  # ls-tree modes; a symlink is 120000, a folder 040000
 _GITLINK = "160000"
 
@@ -93,6 +96,11 @@ class _Git:
             return "", None
         except (OSError, UnicodeDecodeError) as error:
             return "", f"{guard}: cannot read {file} ({error}); its reasons are ignored"
+
+    def _state(self, project_dir: str, path: Path) -> Path | None:
+        """Return where ``path`` is in the project's git folder, or ``None`` without one."""
+        git_dir = self._run(project_dir, "rev-parse", "--absolute-git-dir")
+        return None if git_dir is None else Path(git_dir.strip()) / path
 
 
 class GitBranch(_Git):
@@ -222,6 +230,18 @@ def _counts(path: Path) -> list[tuple[str, int]]:
     return [(name, int(count)) for name, _, count in pairs if name and count.isdecimal()]
 
 
+class GitHandoff(_Git):
+    """Reads the marker that says a subagent is working in the project's tree."""
+
+    def age(self, project_dir: str) -> float | None:
+        """Return the seconds since the marker was written, or ``None`` when there is none to read."""
+        marker = self._state(project_dir, HANDOFF)
+        try:
+            return None if marker is None else time.time() - marker.stat().st_mtime
+        except OSError:  # missing or unreadable: the stop is checked as usual
+            return None
+
+
 class GitHistory(_Git):
     """Reads unpushed changes with git; keeps reported findings in ``.git/work-flow``."""
 
@@ -256,8 +276,7 @@ class GitHistory(_Git):
         return Diffs(log, worktree, without_tests, self._reasons(project_dir, start or "HEAD"))
 
     def _store(self, project_dir: str) -> Path | None:
-        git_dir = self._run(project_dir, "rev-parse", "--absolute-git-dir")
-        return None if git_dir is None else Path(git_dir.strip()) / _REPORTED
+        return self._state(project_dir, _REPORTED)
 
     def reported(self, project_dir: str) -> frozenset[str]:
         """Return the keys of findings already reported."""

@@ -1,6 +1,6 @@
 # 0023. The test guard ignores every reason when it cannot read the reasons file at a commit
 
-- **Status:** Accepted
+- **Status:** Superseded by [0027](0027-stop-check-skipped-during-a-hand-off.md)
 - **Date:** 2026-12-13
 - **Source:** TASK-67, left standing after TASK-63's review
 

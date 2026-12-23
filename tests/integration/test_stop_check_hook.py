@@ -1,12 +1,15 @@
+import json
 import os
+import subprocess
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from work_flow import wiring
-from work_flow.domain.stop_check import Outcome
+from work_flow.domain.stop_check import HANDOFF_LIMIT, Outcome
 from work_flow.entrypoints import cli
+from work_flow.io.git import HANDOFF
 from work_flow.io.process import ProcessRunner
 
 pytestmark = pytest.mark.integration
@@ -61,3 +64,63 @@ def test_script_killed_by_a_signal_fails(tmp_path: Path) -> None:
     run = ProcessRunner().run(str(script), str(tmp_path), 10)
 
     assert run.outcome is Outcome.FAILED
+
+
+@pytest.fixture
+def red_repo(tmp_path: Path) -> Path:
+    """A git repository whose fast checks fail."""
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)  # noqa: S603, S607
+    return project(tmp_path, "echo half-finished; exit 1\n")
+
+
+def hand_off(git_dir: Path, age: float = 0) -> Path:
+    marker = git_dir / HANDOFF
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.touch()
+    written = marker.stat().st_mtime - age
+    os.utime(marker, (written, written))
+    return marker
+
+
+def test_a_handoff_skips_the_check_and_says_so_until_the_marker_is_removed(
+    red_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    marker = hand_off(red_repo / ".git")
+
+    assert run_hook(red_repo) == 0
+    assert "skipped" in json.loads(capsys.readouterr().out)["systemMessage"]
+
+    marker.unlink()
+    assert run_hook(red_repo) == 2
+    assert "half-finished" in capsys.readouterr().err
+
+
+def test_a_forgotten_handoff_marker_expires(red_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    hand_off(red_repo / ".git", age=HANDOFF_LIMIT + 1)
+
+    assert run_hook(red_repo) == 2
+    assert "half-finished" in capsys.readouterr().err
+
+
+def test_without_git_there_is_no_handoff(tmp_path: Path) -> None:
+    assert run_hook(project(tmp_path, "exit 1\n")) == 2
+
+
+def test_a_handoff_in_a_linked_worktree_leaves_the_main_checkout_gated(red_repo: Path, tmp_path: Path) -> None:
+    git = ["git", "-C", str(red_repo), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+    subprocess.run([*git, "add", "scripts"], check=True)  # noqa: S603
+    subprocess.run([*git, "commit", "-q", "-m", "base"], check=True)  # noqa: S603
+    linked = tmp_path / "linked"
+    subprocess.run([*git, "worktree", "add", "-q", str(linked)], check=True)  # noqa: S603
+    assert (linked / ".git").is_file()
+    git_dir = subprocess.run(  # noqa: S603
+        ["git", "-C", str(linked), "rev-parse", "--absolute-git-dir"],  # noqa: S607
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+
+    hand_off(Path(git_dir))
+
+    assert run_hook(linked) == 0
+    assert run_hook(red_repo) == 2

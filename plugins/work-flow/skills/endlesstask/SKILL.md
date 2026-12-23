@@ -16,7 +16,7 @@ The run leans on what the work-flow plugin provides instead of prose rules:
 
 | Piece | Kind | Where the loop uses it |
 |---|---|---|
-| `stop-check` | hook (Stop) | Ending a turn runs `scripts/check.sh --fast` and the test guard; a red check or a weakened test blocks the stop |
+| `stop-check` | hook (Stop) | Ending a turn runs `scripts/check.sh --fast` and the test guard; a red check or a weakened test blocks the stop. It also runs the type guard, and mypy where there is no `scripts/check.sh`. While the hand-off marker of step 4 exists (at most 2 hours) it skips all of them and says so |
 | `session-start` | hook (SessionStart) | Before step 1: a warning that the project's `.claude/work-flow/lib` differs from the plugin's runtime means the hooks run a stale copy. Do not refresh it in the run; the **Report** names it |
 | `push-guard` | hook (PreToolUse on Bash) | A `git push` with weakened tests asks the user; the run never pushes anyway |
 | `work-flow:test-driven-development` | skill (manual) | Step 4: its rules for writing code, test first. It cannot be invoked by the model: read its SKILL.md in the plugin's `skills/` folder |
@@ -37,6 +37,13 @@ The run leans on what the work-flow plugin provides instead of prose rules:
   ready again. The next question after that opens a new inbox.
 
 ## The loop
+`<project root>` below is the absolute path of the folder this session was started in, the one
+the hooks check, and `<plugin dir>` the plugin's folder, two levels above the one holding this
+SKILL.md (in a plain copy, `<project root>/.claude/work-flow`).
+
+At the start of a run, remove a hand-off marker that a crashed run left, with step 5's command.
+The marker's 2-hour limit covers one left in any other way.
+
 1. `backlog task list --ready --sort priority --json` prints an object whose `.tasks[]` each
    have an `id` and `labels` (a list). Leave out every task whose `labels` hold any label of
    the skip set. `inbox` and `owner` are always skipped: the inbox and the tasks only the user
@@ -75,7 +82,12 @@ The run leans on what the work-flow plugin provides instead of prose rules:
    A blocked resume follows **When a task is blocked** with a question naming the conflicting
    files (or the paths), and skips its step 3: the work is still in the stash.
 4. Hand the task to a subagent (the Agent tool), so this context holds reports, not the work.
-   Run them one at a time: tasks share the working tree. Brief it with a standing brief file
+   Run them one at a time: tasks share the working tree. Just before the hand-off, write the
+   marker that keeps `stop-check` from blocking this session on the subagent's half-finished
+   edits:
+   `d="$(git -C "<project root>" rev-parse --absolute-git-dir)/work-flow" && mkdir -p "$d" && touch "$d/handoff"`.
+   It counts for 2 hours, so a forgotten one cannot keep the check off; if the subagent is still
+   working after that, write it again. Brief it with a standing brief file
    in the scratchpad, written once per run; note its path in the run's first task's notes,
    and rewrite it if it is lost. Add a few lines per task: what recent commits changed in the
    same files, known gotchas. The brief holds:
@@ -101,11 +113,23 @@ The run leans on what the work-flow plugin provides instead of prose rules:
    approaches is blocked too, with a question); the files changed and why; each criterion
    with the command that shows it; the check results; tests changed, with reasons; if
    blocked, the inbox question and what was tried; work found outside the task. On a blocked
-   report, this session follows **When a task is blocked** from its step 1. Subagents cannot
+   report, this session follows **When a task is blocked** from its step 1, after it has
+   used step 5's command to remove the hand-off marker. Subagents cannot
    start agents, so the reviewer, `work-flow:brainteam` and `work-flow:write-task` stay with
-   this session. Without an agent tool, do the work inline under the same rules.
-5. Verify: rerun the checks yourself. The `stop-check` hook does not gate a subagent and its
-   report can be stale, so this rerun is the gate. Then give the diff and the acceptance
+   this session. Without an agent tool, do the work inline under the same rules,
+   without the marker.
+5. Verify: as soon as the subagent returns, remove the hand-off marker with
+   `d="$(git -C "<project root>" rev-parse --absolute-git-dir)" && rm -f "$d/work-flow/handoff"`,
+   then rerun the checks yourself. Run the `stop-check` hook by hand too, before any commit:
+   `CLAUDE_PROJECT_DIR="<project root>" bash "<plugin dir>/scripts/work-flow" hook stop-check < /dev/null`.
+   The stops during the hand-off skipped the test guard and the type guard, and in a repository
+   without an upstream or a base branch the next stop no longer sees what they look for once it is
+   committed. Exit 2 names what to fix (see the test guard row in **Rules for the whole run**);
+   run it again after the fix, until it exits 0. For a type guard finding fix the type: a reason in
+   `.work-flow/type-reasons` needs the owner, so without one the task is blocked. A notice it prints
+   goes into the **Report**, because the user will not see it again before the push. The
+   `stop-check` hook does not gate a subagent and its report can be stale, so this rerun is the
+   gate. Then give the diff and the acceptance
    criteria to the `work-flow:reviewer` agent. The reviewer cannot run git. Diff from the
    task's `Base:` note, not `HEAD` (a resumed task may already have a partial commit): paste
    the output of `git diff <base>` and `git status --short` (it lists untracked files) into
@@ -113,10 +137,11 @@ The run leans on what the work-flow plugin provides instead of prose rules:
    says it needs history, pass the output of `git show <rev>:<path>` or
    `git log -p -- <path>` and have it review again. Send the findings that hold up back to
    the same subagent (`SendMessage` resumes it with its context); without `SendMessage`,
-   start a new subagent with the findings and the diff. Fix only trivial ones yourself. A
-   blocked reply goes to **When a task is blocked**. After the fixes, rerun the checks and
-   review again, once. Findings still standing after the second review become tasks through
-   `work-flow:write-task` and are listed in the **Report**; never fix them in a third round.
+   start a new subagent with the findings and the diff. This is a hand-off
+   too: write the marker again before it, and remove it when the subagent returns. Fix only
+   trivial ones yourself. A blocked reply goes to **When a task is blocked**. After the fixes, rerun the checks and
+   review again, once, the hook by hand included. Findings still standing after the second
+   review become tasks through `work-flow:write-task` and are listed in the **Report**; never fix them in a third round.
    Check off each criterion that is met (`--check-ac <n>`).
 6. This session, not the subagent: when a criterion is left for a mutation run (step 2),
    skip `--final-summary` and `-s Done`, and commit the work. Then, in calls of
@@ -158,7 +183,10 @@ Then, in this order:
    `--comment` (not in `backlog task edit --help`), use `--append-notes` with the same text.
    The question must list every committed test the proposed change breaks or changes, so one
    answer covers them all.
-3. Save the unfinished work. Green and complete in itself: commit it. Otherwise stash it, so
+3. Save the unfinished work. Green and complete in itself: run the hook by hand
+   as in loop step 5, and when it passes, commit it. Work with a test guard finding that is
+   neither restored nor given a reason is not green, even when a second run of the hook passes:
+   the hook blocks on each finding only once. Otherwise stash it, so
    it does not leak into the next task. Name only the task's own paths: never every untracked
    file, never the sandbox placeholder files. Other changes in the tree stay where they are.
    - First run `git status --short`, and split the task's paths into tracked ones (changed or
@@ -211,6 +239,7 @@ When nothing is ready:
    - the new tasks created;
    - the review findings left standing, each with its new task;
    - stashes left behind;
+   - the test guard's notices from step 5;
    - the runtime warning from session start, with its refresh command;
    - the debrief's report: the memory files it touched and the deletions it proposes;
    - if Python modules changed, a proposal to run `/work-flow:mutants`;

@@ -8,6 +8,8 @@ from work_flow.domain.test_guard import Verdict
 CHECK_SCRIPT = "scripts/check.sh"
 TAIL_LINES = 60
 DEFAULT_TIMEOUT = 120
+# Seconds a hand-off marker counts, so that a forgotten one cannot keep the check off.
+HANDOFF_LIMIT = 2 * 60 * 60
 
 
 class Outcome(StrEnum):
@@ -40,6 +42,23 @@ def parse_timeout(raw: str | None) -> tuple[int, str | None]:
         return int(raw), None
     return DEFAULT_TIMEOUT, (
         f"check on stop: WORK_FLOW_STOP_TIMEOUT={raw!r} is not a positive number of seconds; using {DEFAULT_TIMEOUT}"
+    )
+
+
+def handoff_verdict(age: float | None) -> Verdict | None:
+    """Skip the stop's checks while a subagent works in the tree; ``None``: check as usual.
+
+    ``age`` is the seconds since the hand-off marker was written, ``None`` without one. An expired
+    marker counts for nothing, and neither does one from the future, whose expiry is unknown.
+    """
+    if age is None or not 0 <= age < HANDOFF_LIMIT:
+        return None
+    return Verdict(
+        allow=True,
+        notice=(
+            f"check on stop: skipped {CHECK_SCRIPT} --fast, mypy, the test guard and the type guard: a subagent"
+            f" was handed the work {int(age // 60)} min ago (a hand-off counts for {HANDOFF_LIMIT // 60} min)"
+        ),
     )
 
 

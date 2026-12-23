@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePath
 from typing import Protocol
 
-from work_flow.domain.stop_check import CHECK_SCRIPT, parse_timeout
+from work_flow.domain.stop_check import CHECK_SCRIPT, handoff_verdict, parse_timeout
 from work_flow.domain.sync import Kind, SyncError
 from work_flow.domain.test_guard import Verdict, is_push
 from work_flow.workflows.check_decisions import BranchReader, check_decisions
@@ -44,6 +44,10 @@ class StopHistory(History, StopBlocks, Protocol):
     """What was reported before, and how often in a row a stop was blocked."""
 
 
+def _no_handoff(_project_dir: str) -> float | None:
+    return None
+
+
 @dataclass(frozen=True)
 class Context:
     """What the CLI needs from the outside world, built by the composition root."""
@@ -60,6 +64,8 @@ class Context:
     check_runner: CheckRunner
     change_reader: ChangeReader
     python_tools: PythonTools
+    # Seconds since work in the project was handed to a subagent; ``None``: it is not.
+    handoff_age: Callable[[str], float | None] = _no_handoff
 
 
 def run(argv: list[str], version: str, context: Context) -> int:
@@ -194,6 +200,12 @@ def _stop_check(context: Context) -> int:
     if not project_dir:
         print(f"check on stop: {PROJECT_DIR_ENV} is not set; not checked", file=sys.stderr)
         return 0
+    # Nothing is reviewed or recorded here, so a finding stays open for the next stop that is judged.
+    # Without an upstream or base branch that stop sees uncommitted changes only, so the endlesstask
+    # skill runs this hook by hand after the hand-off, before it commits (ADR 0027).
+    handed_off = handoff_verdict(context.handoff_age(project_dir))
+    if handed_off:
+        return _report_stop([handed_off])
     timeout, warning = parse_timeout(context.env.get(TIMEOUT_ENV))
     if warning:
         print(warning, file=sys.stderr)
