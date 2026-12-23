@@ -2,13 +2,16 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
+import grimp
 import pytest
 
 from tests.integration.frontmatter import frontmatter
 from work_flow.domain.runtime_stamp import stamp_warning
 from work_flow.domain.test_guard import REASONS_PATH
+from work_flow.io.process import find_bash
 
 pytestmark = pytest.mark.integration
 
@@ -24,7 +27,7 @@ MANUAL_ONLY = [
     "tidyup",
     *VENDORED,
 ]
-MODEL_INVOCABLE = ["write-task", "brainteam", "debrief", "memory-optimization"]
+MODEL_INVOCABLE = ["write-task", "brainteam", "debrief", "memory-optimization", "import-graph"]
 
 
 @pytest.mark.parametrize("skill", MANUAL_ONLY + MODEL_INVOCABLE)
@@ -703,7 +706,7 @@ def run_stash_chain(
         "GIT_COMMITTER_EMAIL": "t@t",
     }
     return subprocess.run(  # noqa: S603
-        ["bash", "-c", chain],  # noqa: S607
+        [find_bash(), "-c", chain],
         cwd=repo,
         env=env,
         capture_output=True,
@@ -869,7 +872,7 @@ def resume_command(fragment: str) -> str:
 
 def bash(repo: Path, command: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # noqa: S603
-        ["bash", "-c", command],  # noqa: S607
+        [find_bash(), "-c", command],
         cwd=repo,
         capture_output=True,
         text=True,
@@ -1362,3 +1365,170 @@ def test_endlesstask_step_6_hands_mutation_criteria_to_an_owner_task_before_clos
     assert states(handoff, "Make the task wait on it as in **Answer: later**")
     assert "`Mutation run: TASK-<owner>`" in handoff
     assert states(handoff, "commit those backlog edits")
+
+
+GRAPH = SKILLS / "import-graph" / "graph.py"
+
+
+def run_graph(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(  # noqa: S603
+        [sys.executable, str(GRAPH), *args], cwd=repo, capture_output=True, text=True, check=False
+    )
+
+
+@pytest.fixture(params=["src", "."])
+def shop(tmp_path: Path, request: pytest.FixtureRequest) -> Path:
+    """cli -> service -> domain.price, in a src or a flat layout, not installed anywhere."""
+    package = tmp_path / str(request.param) / "shop_fixture"
+    (package / "domain").mkdir(parents=True)
+    for name, body in {
+        "__init__.py": "",
+        "domain/__init__.py": "",
+        "domain/price.py": "",
+        "service.py": "from shop_fixture.domain import price\n",
+        "cli.py": "from shop_fixture import service\nraise RuntimeError('imported')\n",
+    }.items():
+        (package / name).write_text(body, encoding="utf-8")
+    return tmp_path
+
+
+def test_import_graph_lists_what_a_module_imports_and_what_reaches_it(shop: Path) -> None:
+    result = run_graph(shop, "shop_fixture", "shop_fixture.service")
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == [
+        "shop_fixture.service (inside shop_fixture only)",
+        "  imports: shop_fixture.domain.price",
+        "  imported by: shop_fixture.cli",
+        "  affected by a change: shop_fixture.cli",
+    ]
+
+
+def test_import_graph_treats_a_package_as_all_its_modules(shop: Path) -> None:
+    result = run_graph(shop, "shop_fixture", "shop_fixture.domain")
+
+    assert result.stdout.splitlines() == [
+        "shop_fixture.domain (inside shop_fixture only)",
+        "  imports: none",
+        "  imported by: shop_fixture.service",
+        "  affected by a change: shop_fixture.cli, shop_fixture.service",
+    ]
+
+
+def test_import_graph_without_a_module_shows_the_top_level_dependencies(shop: Path) -> None:
+    result = run_graph(shop, "shop_fixture")
+
+    assert result.stdout.splitlines() == [
+        "shop_fixture.cli -> shop_fixture.service",
+        "shop_fixture.domain -> none",
+        "shop_fixture.service -> shop_fixture.domain",
+    ]
+
+
+def test_import_graph_leaves_no_files_in_the_repo(shop: Path) -> None:
+    before = sorted(shop.rglob("*"))
+
+    assert run_graph(shop, "shop_fixture").returncode == 0
+    assert sorted(shop.rglob("*")) == before
+
+
+def test_import_graph_names_a_module_that_does_not_exist(shop: Path) -> None:
+    result = run_graph(shop, "shop_fixture", "shop_fixture.nope")
+
+    assert result.returncode != 0
+    assert "no module shop_fixture.nope in shop_fixture" in result.stderr
+
+
+def test_write_task_reads_the_import_graph_before_it_sizes_the_task() -> None:
+    text = (SKILLS / "write-task" / "SKILL.md").read_text(encoding="utf-8")
+    gather = " ".join(setup_section(text, "1. Gather").split())
+    size = " ".join(setup_section(text, "3. Check the size").split())
+
+    assert "`work-flow:import-graph`" in gather
+    assert "import graph" in size
+
+
+def test_endlesstask_brief_reads_the_import_graph_before_and_after_the_change() -> None:
+    _, brief, _ = endlesstask_brief()
+
+    assert "`work-flow:import-graph`" in brief
+    assert "before the first edit" in brief
+    assert "after the change" in brief
+
+
+def test_import_graph_overview_shows_what_the_root_init_imports(shop: Path) -> None:
+    root = next(shop.rglob("shop_fixture/__init__.py"))
+    root.write_text("from shop_fixture.domain import price\n", encoding="utf-8")
+
+    result = run_graph(shop, "shop_fixture")
+
+    assert result.stdout.splitlines()[0] == "shop_fixture (its __init__) -> shop_fixture.domain"
+
+
+def test_import_graph_rejects_a_subpackage_as_the_package_without_running_code(shop: Path) -> None:
+    root = next(shop.rglob("shop_fixture/__init__.py"))
+    root.write_text("raise RuntimeError('imported')\n", encoding="utf-8")
+
+    result = run_graph(shop, "shop_fixture.domain")
+
+    assert result.returncode != 0
+    assert "imported" not in result.stderr
+    assert "pass shop_fixture as the package and shop_fixture.domain as a module" in result.stderr
+
+
+def test_import_graph_says_where_it_looked_for_a_missing_package(tmp_path: Path) -> None:
+    result = run_graph(tmp_path, "absent_fixture")
+
+    assert result.returncode != 0
+    assert "Traceback" not in result.stderr
+    assert f"no package absent_fixture in {tmp_path / 'src'} or {tmp_path}" in result.stderr
+
+
+def test_import_graph_skill_gives_the_command_and_the_limits_of_the_graph() -> None:
+    text = (SKILLS / "import-graph" / "SKILL.md").read_text(encoding="utf-8")
+    read = " ".join(setup_section(text, "1. Read the graph").split())
+    work = " ".join(setup_section(text, "3. Use it to carry out a task").split())
+
+    assert "uv run --no-project --with grimp python <skill dir>/graph.py <package> <module>..." in read
+    for limit in ("outside the package", "`__init__.py`", "Plugins loaded by name"):
+        assert limit in read, limit
+    assert "overview" in work.split("**Choose the place**", 1)[0]
+    assert "grep the test folder" in work
+
+
+def test_write_task_passes_the_architecture_lines_to_the_create_command() -> None:
+    text = (SKILLS / "write-task" / "SKILL.md").read_text(encoding="utf-8")
+
+    assert '-d "<outcome> <architecture lines, if any>"' in setup_section(text, "5. Create")
+
+
+def test_import_graph_names_only_grimp_calls_that_exist() -> None:
+    text = (SKILLS / "import-graph" / "SKILL.md").read_text(encoding="utf-8")
+    calls = set(re.findall(r"\bgraph\.(\w+)\(", text))
+
+    assert {"find_shortest_chains", "chain_exists", "get_import_details", "add_import"} <= calls
+    assert [c for c in sorted(calls) if not hasattr(grimp.ImportGraph, c)] == []
+
+
+def test_import_graph_snippet_runs_beside_a_graph_module_of_the_project(shop: Path) -> None:
+    (shop / "graph.py").write_text("raise RuntimeError('imported')\n", encoding="utf-8")
+    text = (SKILLS / "import-graph" / "SKILL.md").read_text(encoding="utf-8")
+    code = text.split("python -P -B -c '\n", 1)[1].split("\n'\n", 1)[0]
+    for placeholder, name in {
+        "<package>": "shop_fixture",
+        "<A>": "shop_fixture.cli",
+        "<B>": "shop_fixture.domain",
+    }.items():
+        code = code.replace(placeholder, name)
+
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-P", "-B", "-c", code],
+        cwd=shop,
+        env={**os.environ, "PYTHONPATH": str(GRAPH.parent)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "{('shop_fixture.cli', 'shop_fixture.service', 'shop_fixture.domain.price')}"

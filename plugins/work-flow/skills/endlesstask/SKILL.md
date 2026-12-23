@@ -20,6 +20,7 @@ The run leans on what the work-flow plugin provides instead of prose rules:
 | `session-start` | hook (SessionStart) | Before step 1: a warning that the project's `.claude/work-flow/lib` differs from the plugin's runtime means the hooks run a stale copy. Do not refresh it in the run; the **Report** names it |
 | `push-guard` | hook (PreToolUse on Bash) | A `git push` with weakened tests asks the user; the run never pushes anyway |
 | `work-flow:test-driven-development` | skill (manual) | Step 4: its rules for writing code, test first. It cannot be invoked by the model: read its SKILL.md in the plugin's `skills/` folder |
+| `work-flow:import-graph` | skill | Step 4: what depends on the modules a task changes, read before and after the change |
 | `work-flow:reviewer` | agent | Step 5: reviews each task's diff against its criteria before the commit |
 | `work-flow:write-task` | skill | New work found along the way becomes a task through it |
 | `work-flow:brainteam` | skill | A design choice the criteria leave open: its red-teamed recommendation goes into the inbox question |
@@ -82,6 +83,9 @@ The run leans on what the work-flow plugin provides instead of prose rules:
      decisions it points to;
    - do the work test first, under the project's rules and `work-flow:test-driven-development`
      (the path of its SKILL.md), and run the checks the task and the project name;
+   - when the task changes a Python package, follow `work-flow:import-graph` (the path of its
+     SKILL.md): read the graph before the first edit to choose where the change goes and which
+     tests it reaches, and again after the change to explain or remove new edges;
    - do not commit, push, change the status, check off criteria, write the final summary or
      ADRs, or edit other tasks; do not weaken tests, and explain any test change;
    - never AskUserQuestion: a question comes back as a blocked report;

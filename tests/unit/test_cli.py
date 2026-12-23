@@ -1,6 +1,7 @@
 import json
 from dataclasses import replace
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+from typing import cast
 
 import pytest
 
@@ -301,6 +302,23 @@ def test_session_start_warns_the_user_and_the_session(capsys: pytest.CaptureFixt
         "hookEventName": "SessionStart",
         "additionalContext": output["systemMessage"],
     }
+
+
+def test_session_start_refresh_command_uses_forward_slashes_for_a_windows_plugin(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    files = {f"{tmp_path.resolve().as_posix()}/.claude/work-flow/lib/STAMP": "old\n"}
+    filesystem = FakeFilesystem({"C:/plugins/work-flow/lib": {"work_flow/__init__.py": b""}})
+    context = replace(
+        make_context(files, env={"CLAUDE_PROJECT_DIR": str(tmp_path)}, filesystem=filesystem),
+        plugin_root=cast("Path", PureWindowsPath(r"C:\plugins\work-flow")),
+    )
+
+    assert cli.run(["hook", "session-start"], "1", context) == 0
+
+    warning = json.loads(capsys.readouterr().out)["systemMessage"]
+    refresh = f" C:/plugins/work-flow/skills/setup/scaffold.py runtime {tmp_path.resolve().as_posix()}`"
+    assert refresh in warning.replace("'", "")  # a Windows short name (RUNNER~1) is quoted
 
 
 def check_failure(context: cli.Context, capsys: pytest.CaptureFixture[str]) -> str:
