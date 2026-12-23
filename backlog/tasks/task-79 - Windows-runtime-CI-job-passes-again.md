@@ -4,7 +4,7 @@ title: Windows runtime CI job passes again
 status: In Progress
 assignee: []
 created_date: '2026-12-23 08:24'
-updated_date: '2026-12-23 08:25'
+updated_date: '2026-12-23 08:26'
 labels:
   - bug
 milestone: m-3
@@ -21,8 +21,8 @@ The runtime (windows-latest) job fails 16 integration tests, on main too. One ca
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 The runtime (windows-latest) job is green on PR 5
-- [ ] #2 A test in tests/unit/test_cli.py passes: the refresh command names the plugin and the project with forward slashes for Windows paths
-- [ ] #3 make check passes and the runtime (ubuntu-latest) job stays green
+- [ ] #2 make check passes and the runtime (ubuntu-latest) job stays green
+- [ ] #3 A test in tests/unit/test_cli.py passes: the refresh command names the plugin with forward slashes for a Windows path, and the project too (its Windows form is exercised by the windows-latest job)
 <!-- AC:END -->
 
 ## Definition of Done

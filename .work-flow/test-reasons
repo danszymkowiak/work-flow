@@ -62,3 +62,4 @@ bd7f712cf61f67add33919be2ebcaea1f00cd4b4ec39ddd9fa4ed4c9665ceca2 TASK-79: the fa
 afab90cb1d3099d729ce32c7f6630e446f7d124342c890242f00baaacf8567ea TASK-79: runs Git for Windows' bash (find_bash) instead of the WSL stub; on Linux still plain bash; assertions unchanged
 b788c4166409883e006a8e7ccc15c88be3ca736f2f1c4241ca066c0ae4ea0425 TASK-79: runs Git for Windows' bash (find_bash) instead of the WSL stub; on Linux still plain bash; assertions unchanged
 af2f5fc7603d06240608a53ac3e2e7deddd30410701823317396a99353ab5ffa TASK-79: semgrep reports backslashes on Windows; the path is compared with forward slashes, the expected finding is unchanged
+3aba058651a3d72e34e545a5a6e81bcc9f9fe03d9c4e54f55085a06c87e36416 TASK-79: stricter, in this branch's own new test: the refresh command must also name the project

@@ -317,7 +317,8 @@ def test_session_start_refresh_command_uses_forward_slashes_for_a_windows_plugin
     assert cli.run(["hook", "session-start"], "1", context) == 0
 
     warning = json.loads(capsys.readouterr().out)["systemMessage"]
-    assert " C:/plugins/work-flow/skills/setup/scaffold.py runtime " in warning
+    refresh = f" C:/plugins/work-flow/skills/setup/scaffold.py runtime {tmp_path.resolve().as_posix()}`"
+    assert refresh in warning.replace("'", "")  # a Windows short name (RUNNER~1) is quoted
 
 
 def check_failure(context: cli.Context, capsys: pytest.CaptureFixture[str]) -> str:
