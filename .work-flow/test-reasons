@@ -47,3 +47,4 @@ f4f6c8a890978c2d10da7b71d3dc79c069347705cd749b499fc0d5697d018b70 TASK-76: strict
 e4c598d597d7f4c62ddccfbf2814476a8383a228bcdc8068d1c1db1f666985df TASK-76: the owner raised the unit test limit from 1 s to 3 s; docstring wording only
 9441ee70dc02896730e0ea038408e8a694812312e0b27c4c05f694d302dd9f30 TASK-76: stricter: the same assertion now requires always_run on both the commit hook and the push hook
 ca7f624f9c2b2e754b81de3bc94f6586a55aa45221236159d04a4daef41b4a8f TASK-77: the list gains memory-optimization; the three existing skills stay in it and every assertion is unchanged
+4f8aa5f0b794f0f0b02b4559e3dd1682cfe0d8fd8a8cca79992e07e57136b5b5 TASK-78: the list gains import-graph; the four existing skills stay in it and every assertion is unchanged

@@ -2,6 +2,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -24,7 +25,7 @@ MANUAL_ONLY = [
     "tidyup",
     *VENDORED,
 ]
-MODEL_INVOCABLE = ["write-task", "brainteam", "debrief", "memory-optimization"]
+MODEL_INVOCABLE = ["write-task", "brainteam", "debrief", "memory-optimization", "import-graph"]
 
 
 @pytest.mark.parametrize("skill", MANUAL_ONLY + MODEL_INVOCABLE)
@@ -1362,3 +1363,92 @@ def test_endlesstask_step_6_hands_mutation_criteria_to_an_owner_task_before_clos
     assert states(handoff, "Make the task wait on it as in **Answer: later**")
     assert "`Mutation run: TASK-<owner>`" in handoff
     assert states(handoff, "commit those backlog edits")
+
+
+GRAPH = SKILLS / "import-graph" / "graph.py"
+
+
+def run_graph(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(  # noqa: S603
+        [sys.executable, str(GRAPH), *args], cwd=repo, capture_output=True, text=True, check=False
+    )
+
+
+@pytest.fixture(params=["src", "."])
+def shop(tmp_path: Path, request: pytest.FixtureRequest) -> Path:
+    """cli -> service -> domain.price, in a src or a flat layout, not installed anywhere."""
+    package = tmp_path / str(request.param) / "shop_fixture"
+    (package / "domain").mkdir(parents=True)
+    for name, body in {
+        "__init__.py": "",
+        "domain/__init__.py": "",
+        "domain/price.py": "",
+        "service.py": "from shop_fixture.domain import price\n",
+        "cli.py": "from shop_fixture import service\nraise RuntimeError('imported')\n",
+    }.items():
+        (package / name).write_text(body, encoding="utf-8")
+    return tmp_path
+
+
+def test_import_graph_lists_what_a_module_imports_and_what_reaches_it(shop: Path) -> None:
+    result = run_graph(shop, "shop_fixture", "shop_fixture.service")
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == [
+        "shop_fixture.service",
+        "  imports: shop_fixture.domain.price",
+        "  imported by: shop_fixture.cli",
+        "  affected by a change: shop_fixture.cli",
+    ]
+
+
+def test_import_graph_treats_a_package_as_all_its_modules(shop: Path) -> None:
+    result = run_graph(shop, "shop_fixture", "shop_fixture.domain")
+
+    assert result.stdout.splitlines() == [
+        "shop_fixture.domain",
+        "  imports: none",
+        "  imported by: shop_fixture.service",
+        "  affected by a change: shop_fixture.cli, shop_fixture.service",
+    ]
+
+
+def test_import_graph_without_a_module_shows_the_top_level_dependencies(shop: Path) -> None:
+    result = run_graph(shop, "shop_fixture")
+
+    assert result.stdout.splitlines() == [
+        "shop_fixture.cli -> shop_fixture.service",
+        "shop_fixture.domain -> none",
+        "shop_fixture.service -> shop_fixture.domain",
+    ]
+
+
+def test_import_graph_leaves_no_files_in_the_repo(shop: Path) -> None:
+    before = sorted(shop.rglob("*"))
+
+    assert run_graph(shop, "shop_fixture").returncode == 0
+    assert sorted(shop.rglob("*")) == before
+
+
+def test_import_graph_names_a_module_that_does_not_exist(shop: Path) -> None:
+    result = run_graph(shop, "shop_fixture", "shop_fixture.nope")
+
+    assert result.returncode != 0
+    assert "no module shop_fixture.nope in shop_fixture" in result.stderr
+
+
+def test_write_task_reads_the_import_graph_before_it_sizes_the_task() -> None:
+    text = (SKILLS / "write-task" / "SKILL.md").read_text(encoding="utf-8")
+    gather = " ".join(setup_section(text, "1. Gather").split())
+    size = " ".join(setup_section(text, "3. Check the size").split())
+
+    assert "`work-flow:import-graph`" in gather
+    assert "import graph" in size
+
+
+def test_endlesstask_brief_reads_the_import_graph_before_and_after_the_change() -> None:
+    _, brief, _ = endlesstask_brief()
+
+    assert "`work-flow:import-graph`" in brief
+    assert "before the first edit" in brief
+    assert "after the change" in brief

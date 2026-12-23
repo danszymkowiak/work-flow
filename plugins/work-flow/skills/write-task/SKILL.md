@@ -13,6 +13,9 @@ From the request and the code, work out:
   description; it says what and why, not how.
 - **Acceptance criteria:** each one names the check that proves it: a test (by name or file),
   a command with its expected result, or a check such as `make check` or a lint rule.
+- **Architecture:** when the work changes a Python package, follow `work-flow:import-graph`:
+  which modules it touches, what depends on them and which import contracts limit it. Put
+  that in one or two lines of the description.
 - **Dependencies:** open tasks this one needs first. List them with
   `backlog task list --plain --exclude-status Done` and read the likely ones with
   `backlog task view <id> --plain`.
@@ -41,7 +44,9 @@ conflicting assertion, then wait for the answer.
 ## 3. Check the size
 If the work looks bigger than one session, propose a split instead of one task. Signs:
 more than about 6 criteria, more than one subsystem or layer changed in unrelated ways, or a
-step that must land and be checked before the rest can start. Propose 2 to 4 tasks, each with
+step that must land and be checked before the rest can start. Split along the import graph:
+parts with no path between them are independent tasks, and an imported part comes before the
+part that imports it. Propose 2 to 4 tasks, each with
 its own criteria and the dependencies between them, and create them only after the user agrees.
 
 ## 4. Check for overlap
