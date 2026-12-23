@@ -293,3 +293,17 @@ def test_settings_are_written_with_two_space_indent_and_a_final_newline() -> Non
     assert content is not None
 
     assert content == (json.dumps(json.loads(content), indent=2) + "\n").encode()
+
+
+@pytest.mark.parametrize(
+    ("plugin", "target", "source"),
+    [
+        ({"hooks/hooks.json": b'{"hooks": {"Stop": {}}}'}, {}, "hooks.json"),
+        (PLUGIN, {SETTINGS_PATH: b'{"hooks": {"Stop": {}}}'}, "settings.json"),
+    ],
+)
+def test_the_entries_of_a_hook_event_must_be_a_list(
+    plugin: dict[str, bytes], target: dict[str, bytes], source: str
+) -> None:
+    with pytest.raises(SyncError, match=rf"{source}: 'hooks\.Stop' must be a list"):
+        plan_sync(plugin, target)

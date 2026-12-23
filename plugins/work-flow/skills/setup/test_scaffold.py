@@ -608,10 +608,11 @@ class ScaffoldTest(unittest.TestCase):
         assert not ignored(".claude/work-flow/lib/STAMP")
         assert ignored("lib/x.py")
 
-    def test_xdist_and_unit_test_limit(self) -> None:
+    def test_no_xdist_by_default_and_unit_test_limit(self) -> None:
         self.run_files()
 
-        assert '"-n", "auto"' in self.text("pyproject.toml")
+        assert '"-n"' not in self.text("pyproject.toml")
+        assert (self.dest / "tests" / "pure" / "test_cli.py").is_file()
         assert "tests.timing" in self.text("tests/conftest.py")
         assert (self.dest / "tests" / "timing.py").is_file()
 

@@ -63,3 +63,47 @@ afab90cb1d3099d729ce32c7f6630e446f7d124342c890242f00baaacf8567ea TASK-79: runs G
 b788c4166409883e006a8e7ccc15c88be3ca736f2f1c4241ca066c0ae4ea0425 TASK-79: runs Git for Windows' bash (find_bash) instead of the WSL stub; on Linux still plain bash; assertions unchanged
 af2f5fc7603d06240608a53ac3e2e7deddd30410701823317396a99353ab5ffa TASK-79: semgrep reports backslashes on Windows; the path is compared with forward slashes, the expected finding is unchanged
 3aba058651a3d72e34e545a5a6e81bcc9f9fe03d9c4e54f55085a06c87e36416 TASK-79: stricter, in this branch's own new test: the refresh command must also name the project
+be8ae9807bec23cbe01847d99357f347e17a935e3c4ed3795b338a47b6201429 TASK-83: owner decided no xdist by default (2026-12-23); the test now checks that
+c89abcc232555736a657c1a03f1d9d705b63fb89b81bd09e73e0e3f3121c8c9f TASK-83: owner decided no xdist by default (2026-12-23); the test now checks that
+6a51d111e80d92fd621bfcb37c640b7e0df1a8efbadaa13f2022b997947b3243 TASK-81: explicit Any is banned; same check with a precise type
+ec11a72f0537f709584a3d686c64a35efab7cda4a9f3f607f3bd539fdb569621 TASK-81: explicit Any is banned; same check with a precise type
+eba8c80d659178c123fd5f45e3ed3b21a1f5d60496e5d5fe1aa93eed03442117 TASK-81: explicit Any is banned; same check with a precise type
+f26ff95cfa1df38b9c064e1af6a8ad5ca0da17015b9ca78f59fa38c938aef768 TASK-81: explicit Any is banned; same check with a precise type
+307677c802576ccd048ee73732c39c9d14bd5cf34596ed94c5808896e1b234af TASK-81: explicit Any is banned; same check with a precise type
+5a9fe306f0576f5d622ba54b5ced1d53608b1272a598f099ffc29f7491c8a8c2 TASK-81: explicit Any is banned; same check with a precise type
+c98a95f653b5d7cae4202294904f5d0d084c4d447376e0892b718aa692af1135 TASK-81: explicit Any is banned; same check with a precise type
+278ca991e23606e61426774726d90cb08aa5711fbe13d52a14960341841a9397 TASK-81: explicit Any is banned; same check with a precise type
+a04db882a3538b317c5f8cd8d59eb2814c80ea9269c022f8a4e7bf89a717fd7f TASK-83: python-standards added to the list
+95b745d0ba4985efbb24e5df7c1d9adb6369131e9b37dbc3c7b038c8a0028faf TASK-83: owner decided no xdist by default (2026-12-23); the test now checks that
+94303c7c760b65b51b0bd684291658fd460c70a0f099807b38d1f39e5eb353cc TASK-83: the Python test rules moved from the TDD skill to python-standards; the test follows them there
+4c5b8d5613bb9c7d7eb4e8a4ec81cebff3c948d2deee2df4e5c4e26c4c29671b TASK-83: the Python test rules moved from the TDD skill to python-standards; the test follows them there
+de1b91283db976c8548932fdc0622bdbd208a0f8fd459766f5524dab5a9f000d TASK-83: the Python test rules moved from the TDD skill to python-standards; the test follows them there
+01fa913c55f53fea0ab6eefe62e477b015dd995c7f486725afd07d64d00fec31 TASK-83: owner decided no xdist by default (2026-12-23); the test now checks that
+1fb6b68bc8f1c68a204d9f05f259378e6aad37def0e6e10df5fd90e1354a5ff6 TASK-83: owner decided no xdist by default (2026-12-23); the test now checks that
+7136014360602621d562bb5cc24dab8d1a334049e4470d491b3416dc9c056e30 TASK-83: owner decided no xdist by default (2026-12-23); the test now checks that
+ae8c25c7d611a9ac9d715224300738006a1e72bc64111a94e0239736e9c99569 TASK-83: the Python test rules moved from the TDD skill to python-standards; the test follows them there
+4d86774ebedbbebe1fede5c9509e86def392eb62bf52dcd0276f04383cd980a6 TASK-83: the Python test rules moved from the TDD skill to python-standards; the test follows them there
+cfe4ec45a77553930d1250586e99e8deb68564aa488c2a0de5203ccd760a1c7e TASK-83: the Python test rules moved from the TDD skill to python-standards; the test follows them there
+1b331798be2a03acda0423460e35c4cce0a55aedcbd4dcfa5714c8087eb42e9d TASK-83: the Python test rules moved from the TDD skill to python-standards; the test follows them there
+87142ce0902960b1f1efe613f915281a1d93a077f18b88971b0eac265be2e796 TASK-83: the Python test rules moved from the TDD skill to python-standards; the test follows them there
+7c44c82da30b14b456dc85430cc510bff7efaeea7cfbb904d0e5c0f0278a7f98 TASK-83: the Python test rules moved from the TDD skill to python-standards; the test follows them there
+c26389d3218026c6b7f463fd6da62aab23930616326ac2df15d3cfb1857b1492 TASK-83: the Python test rules moved from the TDD skill to python-standards; the test follows them there
+25bd1cee60c4399e5e4b354d4c5944805bee8d6125f854917209808f9ce565fc TASK-83: the Python test rules moved from the TDD skill to python-standards; the test follows them there
+ccd052d33794bd575f79470dc4c8649f27ed4e31be0c37143109748a92683f63 TASK-83: the Python test rules moved from the TDD skill to python-standards; the test follows them there
+b22b4253da4189d8576c355ef9137041b544e2ce0e05254fb00f79f4ca54c862 TASK-82: owner asked for hooks to be silent without the tools; the 'no scripts/check.sh' note is gone, its test now checks silence
+98506c238cdb0789b0c81609d0d725431064b6c2589792286135c0d335beeb6e TASK-82: owner asked for hooks to be silent without the tools; the 'no scripts/check.sh' note is gone, its test now checks silence
+2d634eff7273c400e675584a51867f1ff0672ca398bbf4c9d3b740f0fc418d2f TASK-83: owner decided no xdist by default (2026-12-23); the test now checks that
+724a37918ec69fe71dd43a461243df7e0e90858455374f8ee49292fda2ae838a TASK-83: owner decided no xdist by default (2026-12-23); the test now checks that
+334d86fa9c3a58b8ce1ba4497dde6d74e2531a738ce65854d72673a90d528366 TASK-83: owner decided no xdist by default (2026-12-23); the test now checks that
+bd5cf1112727c60ec40680dedfe6689073143412fb06744a4145f735bc52c682 TASK-83: owner decided no xdist by default (2026-12-23); the test now checks that
+826303b1dbe6621b40b45d3faf3817e5e1ef4cc8b4e63c956ced618c8fbf659d TASK-83: owner decided no xdist by default (2026-12-23); the test now checks that
+842b0a856aeb0f7b49b11b3a6b5d66758e360f7385c98683b5bcbf8e13e5a560 TASK-83: the template has a second forbidden contract; both are checked
+adb14474bdad787e0a9b6716db57a506bd1cf79b962a62d271014912a1c83ce8 TASK-82: owner asked for hooks to be silent without the tools; the 'no scripts/check.sh' note is gone, its test now checks silence
+6bf14ea8786896d70760b53ce7d6bd29a532de66070c8e8a730a6a764692a5bf TASK-82: owner asked for hooks to be silent without the tools; the 'no scripts/check.sh' note is gone, its test now checks silence
+97b30c9464640b615a5bf1d778eacf980dff93df97b7d94e103ad13402551299 TASK-82: owner asked for hooks to be silent without the tools; the 'no scripts/check.sh' note is gone, its test now checks silence
+8d09cb01342316e49f9b07a149637e68fde070b0251f75bbdf943f5bbdea6758 TASK-82: owner asked for hooks to be silent without the tools; the 'no scripts/check.sh' note is gone, its test now checks silence
+15d34ac258028eedf131069cfa8aed7784864713b9ca3aa0ab8f27844c4cac2b TASK-82: owner asked for hooks to be silent without the tools; the 'no scripts/check.sh' note is gone, its test now checks silence
+0036d005c0c65bb1a9483719e0e56216be42d21d5729147a1497bc2cb05841d2 TASK-82: owner asked for hooks to be silent without the tools; the 'no scripts/check.sh' note is gone, its test now checks silence
+faf1307ce4cbab321bfd2adeda3e8fb790bce6602389b1703d14342693d51da4 TASK-82: owner asked for hooks to be silent without the tools; the 'no scripts/check.sh' note is gone, its test now checks silence
+1361082eafeb502870927b8b777e4c0a24f29b91757f3191c54aefe5ec132c2c TASK-82: owner asked for hooks to be silent without the tools; the 'no scripts/check.sh' note is gone, its test now checks silence
+6b6d782ec21377c36d761424c8f513e5bff4ad50eecc1af3e189a813d50ff335 TASK-81: typing.cast is banned; the context accepts a PurePath, so the same value is passed without it

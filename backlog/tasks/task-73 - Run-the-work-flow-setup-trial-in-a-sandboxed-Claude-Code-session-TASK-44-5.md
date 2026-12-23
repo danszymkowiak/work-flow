@@ -4,10 +4,12 @@ title: 'Run the /work-flow:setup trial in a sandboxed Claude Code session (TASK-
 status: To Do
 assignee: []
 created_date: '2026-12-13 21:44'
+updated_date: '2026-12-23 10:48'
 labels:
   - owner
 milestone: m-6
-dependencies: []
+dependencies:
+  - TASK-84
 ordinal: 78000
 ---
 

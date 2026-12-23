@@ -10,14 +10,11 @@ from work_flow.domain.stop_check import (
     stop_verdict,
     tail,
 )
+from work_flow.domain.test_guard import Verdict
 
 
-def test_no_script_allows_with_a_note() -> None:
-    verdict = stop_verdict(None, timeout=120)
-
-    assert verdict.allow
-    assert verdict.message is not None
-    assert "check.sh" in verdict.message
+def test_no_script_allows_silently() -> None:
+    assert stop_verdict(None, timeout=120) == Verdict(allow=True)
 
 
 def test_passing_check_allows_silently() -> None:

@@ -33,6 +33,8 @@ def build_context() -> cli.Context:
         history=git.GitHistory(process.find_git()),
         branch_reader=git.GitBranch(process.find_git()),
         check_runner=process.ProcessRunner(process.find_bash()),
+        change_reader=git.GitChanges(process.find_git()),
+        python_tools=process.ProjectTools(),
     )
 
 

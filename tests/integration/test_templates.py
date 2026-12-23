@@ -70,18 +70,33 @@ def test_pyproject_template_has_the_import_contracts_and_test_rules() -> None:
 
     contracts = document["tool"]["importlinter"]["contracts"]
     assert {c["type"] for c in contracts} == {"layers", "forbidden", "independence"}
-    assert document["tool"]["pytest"]["ini_options"]["addopts"][-2:] == ["-n", "auto"]
 
 
 @pytest.mark.parametrize("path", [ROOT / "pyproject.toml", TEMPLATES / "pyproject.toml.tmpl"], ids=["here", "template"])
-def test_pytest_is_strict_about_markers_and_uses_every_cpu(path: Path) -> None:
+def test_pytest_is_strict_about_markers_and_starts_no_workers_by_default(path: Path) -> None:
     addopts = tomllib.loads(path.read_text())["tool"]["pytest"]["ini_options"]["addopts"]
 
     assert "--strict-markers" in addopts
-    assert addopts[-2:] == ["-n", "auto"]
+    assert "-n" not in addopts
 
 
-def test_this_repository_has_testmon_and_random_order() -> None:
+@pytest.mark.parametrize("path", [ROOT / "pyproject.toml", TEMPLATES / "pyproject.toml.tmpl"], ids=["here", "template"])
+def test_the_typing_standards_are_configured(path: Path) -> None:
+    tool = tomllib.loads(path.read_text())["tool"]
+
+    assert tool["mypy"]["strict"] is tool["mypy"]["disallow_any_explicit"] is True
+    assert "ignore-without-code" in tool["mypy"]["enable_error_code"]
+    assert {"ANN401", "PGH003", "TID251"} <= set(tool["ruff"]["lint"]["select"])
+    assert "typing.cast" in tool["ruff"]["lint"]["flake8-tidy-imports"]["banned-api"]
+
+
+def test_the_template_does_not_enforce_line_length() -> None:
+    lint = tomllib.loads((TEMPLATES / "pyproject.toml.tmpl").read_text())["tool"]["ruff"]["lint"]
+
+    assert "E501" in lint["ignore"]
+
+
+def test_this_repository_has_testmon_random_order_and_workers_for_the_integration_tests() -> None:
     dev = tomllib.loads((ROOT / "pyproject.toml").read_text())["dependency-groups"]["dev"]
 
     assert {"pytest-testmon", "pytest-randomly", "pytest-xdist"} <= {re.split(r"[<>=]", d)[0] for d in dev}
@@ -111,7 +126,7 @@ def test_commit_runs_the_affected_tests_and_push_the_full_unit_suite(root: Path)
     makefile = (root / "Makefile").read_text()
     recipe = makefile.split("\ntest-affected:\n", 1)[1].split("\n\n", 1)[0]
     # Without --testmon-forceselect, -m switches testmon's selection off and every test runs.
-    for option in ('-m "not integration"', "-n 0 ", "--testmon ", "--testmon-forceselect"):
+    for option in ('-m "not integration"', "--testmon ", "--testmon-forceselect"):
         assert option in recipe, option
 
 
@@ -122,13 +137,15 @@ def test_testmon_data_is_ignored(path: Path) -> None:
 
 def test_pyproject_template_keeps_io_clock_and_randomness_out_of_the_core() -> None:
     document = tomllib.loads((TEMPLATES / "pyproject.toml.tmpl").read_text())
-    [core] = [c for c in document["tool"]["importlinter"]["contracts"] if c["type"] == "forbidden"]
+    [core, light] = [c for c in document["tool"]["importlinter"]["contracts"] if c["type"] == "forbidden"]
 
     assert core["source_modules"] == ["__PACKAGE__.domain", "__PACKAGE__.workflows"]
     assert core["forbidden_modules"] == [
         "asyncio", "ftplib", "http", "io", "os", "pathlib", "random", "secrets", "shutil",
         "smtplib", "socket", "sqlite3", "ssl", "subprocess", "tempfile", "time", "urllib", "uuid",
     ]  # fmt: skip
+    assert light["source_modules"] == ["__PACKAGE__.domain"]
+    assert {"pydantic", "pandera", "polars", "pandas"} <= set(light["forbidden_modules"])
 
 
 def test_one_template_source() -> None:
@@ -374,6 +391,29 @@ def test_decision_check_template_flags_a_new_dependency(tmp_path: Path) -> None:
 
     assert result.returncode == 1
     assert "pyproject.toml (dependencies or import contracts) changed" in result.stderr
+
+
+def test_type_guard_template_flags_a_new_ignore_and_needs_a_remote_only_in_ci(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    (repo / "scripts").mkdir(parents=True)
+    shutil.copy(TEMPLATES / "scripts" / "type_guard.py", repo / "scripts")
+    git(repo, "init", "-q", "-b", "main")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "base")
+    git(repo, "switch", "-q", "-c", "work")
+    (repo / "a.py").write_text("x = 1  # type: ignore\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "ignore")
+    env = {k: v for k, v in os.environ.items() if k != "CI"} | {"WORK_FLOW_LIB": str(LIB)}
+
+    def run(env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+        command = [sys.executable, "-I", "-S", str(repo / "scripts" / "type_guard.py"), "--base", "main"]
+        return subprocess.run(command, capture_output=True, text=True, env=env, check=False)  # noqa: S603
+
+    assert run(env).returncode == 0
+    in_ci = run(env | {"CI": "true"})
+    assert in_ci.returncode == 1
+    assert "a.py: ignore added" in in_ci.stderr
 
 
 def test_bitbucket_checks_step_runs_every_make_check_target() -> None:

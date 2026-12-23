@@ -40,7 +40,7 @@ repos:
         types_or: [python, pyi]
       - id: semgrep
         name: semgrep (work-flow rules)
-        entry: scripts/semgrep.sh --quiet --error --metrics=off --disable-version-check --config semgrep/work-flow.yml
+        entry: scripts/semgrep.sh --quiet --error --metrics=off --disable-version-check --config semgrep/work-flow.yml --config semgrep/python-standards.yml
         language: system
         types_or: [python, pyi]
         # The rules' own fixtures break them on purpose; .claude/work-flow/ is the plugin's

@@ -12,7 +12,7 @@ repo they modify (Apache-2.0 for code, CC-BY-4.0 for docs).
 
 ## Code
 The rules are in ADRs [0016](docs/decisions/0016-layer-names-workflows-io-wiring.md) (architecture),
-[0025](docs/decisions/0025-python-tooling-affected-tests-on-every-commit.md) (tooling and tests),
+[0026](docs/decisions/0026-python-tooling-checked-typing-standards.md) (tooling and tests),
 [0011](docs/decisions/0011-continuous-integration-runtime-job.md) (CI) and [0012](docs/decisions/0012-runtime-packaging-and-hook-launcher.md) (runtime packaging). In short:
 
 - **Setup.** Install [uv](https://docs.astral.sh/uv/), make and the Claude Code CLI, then run `make setup` once
@@ -24,8 +24,8 @@ The rules are in ADRs [0016](docs/decisions/0016-layer-names-workflows-io-wiring
 - **Test first.** For `domain` and `workflows`, write a failing test before the code, and use
   Hypothesis for properties of the core. Coverage of both must stay at 100% (branches).
   Adapters get integration tests, marked `@pytest.mark.integration`.
-- **Fast tests.** pytest runs on one pytest-xdist worker per CPU (`-n auto` in `addopts`), in
-  random order (pytest-randomly; repeat an order with `--randomly-seed=N`). A unit test that
+- **Fast tests.** pytest runs in random order (pytest-randomly; repeat an order with
+  `--randomly-seed=N`), without xdist except for `make test-integration`, where it measured faster. A unit test that
   takes over 3 seconds fails locally (`tests/timing.py`; not in CI): make it faster rather than
   raising the limit. The `ci` Hypothesis profile (`HYPOTHESIS_PROFILE=ci`) is for CI only; run
   locally, its larger budgets can trip the limit.

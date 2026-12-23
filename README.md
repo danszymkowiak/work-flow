@@ -50,6 +50,26 @@ on your machine (see [Probe](#probe)).
    `<repo>/.claude/settings.json`. Add `--dry-run` to see the changes first. Skills run as
    `/<skill>`. Running it is safe twice; it never changes files it did not create.
 
+## Python typing, validation and tests
+
+The `python-standards` skill holds the standards; it loads when Claude works on Python data models,
+validation, types or tests. Most of them are checks, not advice:
+
+| When | What runs | On a finding |
+|---|---|---|
+| After each edit of a Python file | `ruff check` on that file, unused imports left out, nothing rewritten | Claude sees it |
+| Before Claude finishes | `scripts/check.sh --fast`, or the project's mypy where there is no script | Errors in changed files block, at most 3 times in a row; others are shown to you once |
+| Before Claude finishes, and at push | the type guard: new `type: ignore`, `cast`, or loosened mypy and ruff settings | Blocks once at stop; asks you at push |
+| In CI | `make type-guard`, with the lint, types and semgrep targets | Fails |
+
+The hooks use the project's own ruff and mypy, and do nothing where there is no Python, no such tool or
+no configuration for it. An exception to the type guard needs a line with your reason in
+`.work-flow/type-reasons`.
+
+- New repository: `/work-flow:setup` includes the checks.
+- Existing repository: `/work-flow:setup-typing` shows the diff, merges the settings after your yes,
+  and reports existing violations without fixing them.
+
 ## Probe
 
 A five-minute check to run on the work machine before installing anything else. It uses the

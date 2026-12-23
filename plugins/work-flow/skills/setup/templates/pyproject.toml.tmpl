@@ -30,11 +30,27 @@ force-exclude = true  # pre-commit passes file names; honour the exclusions for 
 select = [
     "E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PT", "N", "S", "PL", "D",
     "BLE", "TRY", "C90", "ERA", "RET",
+    # Types: no Any, no bare ignore, no cast; imports only types need go under TYPE_CHECKING.
+    "ANN401", "PGH003", "TID251", "TC002", "TC004", "TC005",
 ]
 ignore = [
     "D1",    # docstrings are required only on public domain types, checked in review
     "D203",  # conflicts with D211
     "D213",  # conflicts with D212
+    "E501",  # line length is the formatter's job; a long string or comment is no finding
+]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"typing.cast".msg = "Fix the type, or narrow it with isinstance."
+"typing_extensions.cast".msg = "Fix the type, or narrow it with isinstance."
+
+# These read their annotations at run time, so what they name must be a real import.
+[tool.ruff.lint.flake8-type-checking]
+runtime-evaluated-base-classes = [
+    "pydantic.BaseModel",
+    "pydantic_settings.BaseSettings",
+    "pandera.polars.DataFrameModel",
+    "pandera.pandas.DataFrameModel",
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -44,12 +60,16 @@ ignore = [
 strict = true
 python_version = "__PYTHON__"
 files = ["src", "tests"]
+disallow_any_explicit = true
+enable_error_code = ["ignore-without-code"]
+# With pydantic installed, add: plugins = ["pydantic.mypy"] (models fail disallow_any_explicit without it).
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# One xdist worker per CPU; pytest-randomly shuffles the order (repeat one with --randomly-seed=N).
+# pytest-randomly shuffles the order (repeat one with --randomly-seed=N). No xdist: add it only if a
+# benchmark of this suite shows it is faster.
 # tests/timing.py fails a unit test over 3 seconds.
-addopts = ["--strict-markers", "--strict-config", "-ra", "-n", "auto"]
+addopts = ["--strict-markers", "--strict-config", "-ra"]
 markers = [
     "integration: touches the filesystem, network or a database",
 ]
@@ -109,6 +129,24 @@ forbidden_modules = [
     "time",
     "urllib",
     "uuid",
+]
+
+[[tool.importlinter.contracts]]
+name = "Domain is light: no validation or DataFrame libraries, not even through another module"
+type = "forbidden"
+source_modules = ["__PACKAGE__.domain"]
+forbidden_modules = [
+    "duckdb",
+    "matplotlib",
+    "numpy",
+    "pandas",
+    "pandera",
+    "polars",
+    "pyarrow",
+    "pydantic",
+    "scipy",
+    "sklearn",
+    "torch",
 ]
 
 [[tool.importlinter.contracts]]
