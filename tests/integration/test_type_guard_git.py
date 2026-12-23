@@ -185,7 +185,8 @@ def test_stop_blocks_on_a_type_error_until_it_is_fixed(
 
     assert hook("stop-check", with_tools, "{}") == 2
     assert "src/a.py:3: error: Incompatible types" in capsys.readouterr().err.replace("\\", "/")
-    source.write_text(CODE + "y: int = f(1)\n")
+    # Another length: mypy takes a same-size edit within the same second for no change.
+    source.write_text(CODE + "y: int = f(100)\n")
     assert hook("stop-check", with_tools, "{}") == 0
     assert capsys.readouterr().out == ""
 
