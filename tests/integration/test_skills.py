@@ -1655,6 +1655,7 @@ def test_endlesstask_judges_a_test_weakened_during_a_handoff_before_its_commit_h
 
     assert judged.returncode == 2, judged.stderr
     assert "assert f() == 1" in judged.stderr
+    (sha256_repo / ".git" / "work-flow" / "reported").unlink()  # or the next run would pass for that alone
     git(sha256_repo, "commit", "-q", "-am", "weaken")
     assert bash(sha256_repo, hook).returncode == 0  # why it cannot wait for the next stop
 
@@ -1699,6 +1700,8 @@ def test_endlesstask_runs_the_stop_check_by_hand_before_every_commit_of_handed_o
     assert "the hook by hand included" in verify.split("After the fixes, rerun the checks", 1)[1]
     assert "remove the hand-off marker" in back.split("On a blocked report", 1)[1]
     assert re.search(r"Green and complete in itself: run the hook by hand as in loop step 5[^.]*commit it", save)
+    assert "exit 0 on a rerun does not show that a reported finding is gone" in verify
+    assert "test guard or type guard finding that is neither fixed nor given a reason is not green" in save
 
 
 def test_endlesstask_removes_a_marker_an_earlier_run_left_before_the_first_task() -> None:

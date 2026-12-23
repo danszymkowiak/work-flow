@@ -125,7 +125,9 @@ The marker's 2-hour limit covers one left in any other way.
    The stops during the hand-off skipped the test guard and the type guard, and in a repository
    without an upstream or a base branch the next stop no longer sees what they look for once it is
    committed. Exit 2 names what to fix (see the test guard row in **Rules for the whole run**);
-   run it again after the fix, until it exits 0. For a type guard finding fix the type: a reason in
+   run it again after the fix, until it exits 0. The guards block on each finding only once, so
+   exit 0 on a rerun does not show that a reported finding is gone: check each in the diff.
+   For a type guard finding fix the type: a reason in
    `.work-flow/type-reasons` needs the owner, so without one the task is blocked. A notice it prints
    goes into the **Report**, because the user will not see it again before the push. The
    `stop-check` hook does not gate a subagent and its report can be stale, so this rerun is the
@@ -184,8 +186,8 @@ Then, in this order:
    The question must list every committed test the proposed change breaks or changes, so one
    answer covers them all.
 3. Save the unfinished work. Green and complete in itself: run the hook by hand
-   as in loop step 5, and when it passes, commit it. Work with a test guard finding that is
-   neither restored nor given a reason is not green, even when a second run of the hook passes:
+   as in loop step 5, and when it passes, commit it. Work with a test guard or type guard
+   finding that is neither fixed nor given a reason is not green, even when a second run of the hook passes:
    the hook blocks on each finding only once. Otherwise stash it, so
    it does not leak into the next task. Name only the task's own paths: never every untracked
    file, never the sandbox placeholder files. Other changes in the tree stay where they are.
@@ -239,7 +241,7 @@ When nothing is ready:
    - the new tasks created;
    - the review findings left standing, each with its new task;
    - stashes left behind;
-   - the test guard's notices from step 5;
+   - the notices the `stop-check` run by hand printed in step 5;
    - the runtime warning from session start, with its refresh command;
    - the debrief's report: the memory files it touched and the deletions it proposes;
    - if Python modules changed, a proposal to run `/work-flow:mutants`;

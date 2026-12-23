@@ -27,9 +27,9 @@ From personal-finances TASK-21: during an endlesstask hand-off the stop check ju
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 make check passes
-- [ ] #2 claude plugin validate . passes (once the plugin manifests exist)
-- [ ] #3 No firm-specific content (boundary rules in docs/vision.md)
+- [x] #1 make check passes
+- [x] #2 claude plugin validate . passes (once the plugin manifests exist)
+- [x] #3 No firm-specific content (boundary rules in docs/vision.md)
 <!-- DOD:END -->
 
 ## Final Summary
