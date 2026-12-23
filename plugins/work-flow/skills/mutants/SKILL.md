@@ -68,17 +68,28 @@ Edit it only through `survivors.py`, so the keys stay right.
    - The worktree holds only committed files. If `pyproject.toml` or `uv.lock` have
      uncommitted changes (cosmic-ray just added), copy them in:
      `cp pyproject.toml uv.lock <tmp>/wt/`. Then `cd <tmp>/wt && uv sync`.
-   - The run uses the whole test suite, integration tests included: the `io`,
-     `entrypoints` and wiring modules are tested by the integration tests, so a unit-only run
-     leaves nearly all their mutants alive. Decide now whether to take this option instead.
-     **Unit tests only:** if the integration tests are too slow to run once per mutant, use
-     `test-command = "uv run pytest -x -q -m 'not integration'"` below and limit
+   - Each mutant runs only the tests pytest-testmon finds affected by it, integration tests
+     included: the `io`, `entrypoints` and wiring modules are tested by the integration tests,
+     so a unit-only run leaves nearly all their mutants alive. testmon can miss a test that
+     depends on code run at import time, so a few reported survivors are false; step 5 catches
+     them. Decide now whether one of these applies.
+     **Without testmon:** if `cd <tmp>/wt && uv run python -c "import testmon"` fails, use
+     `test-command = "uv run pytest -x -q"` below, and leave `-n 0 --testmon` out of the
+     baseline command. Every mutant then runs the whole suite, several times slower.
+     **Unit tests only:** if the integration tests are too slow to run for the mutants they
+     cover, add `-m 'not integration' --testmon-forceselect` to the baseline command and to
+     `test-command` (without `--testmon-forceselect`, `-m` turns testmon's selection off;
+     without testmon, add only the `-m` part) and limit
      `module-path` to the step 2 modules under `domain` and `workflows`, the layers the unit
      tests cover. The other step 2 modules are then not checked, yet step 6 moves the marker
      past them, so list each of them in the step 7 summary as not checked (unit-only).
-   - The tests must pass in the worktree: `cd <tmp>/wt && uv run pytest`, or with the
-     unit-only option `cd <tmp>/wt && uv run pytest -m "not integration"`. If they fail,
+   - Build the baseline: `cd <tmp>/wt && uv run pytest -n 0 --testmon` runs every test once and
+     records which code each one uses. If any test fails,
      stop: cosmic-ray runs no baseline, so failing tests would count every mutant as killed.
+     One exception: testmon's tracing slows the tests, so if one fails only on the project's
+     `unit_test_limit`, delete `<tmp>/wt/.testmondata` and run the baseline again with
+     `-o unit_test_limit=60` added. Leave out `-n 0`, here and in `test-command`, if the
+     project has no pytest-xdist.
      Note the time pytest reports on its last line: cosmic-ray also counts a mutant whose
      tests time out as killed, so a timeout too short for the suite kills every mutant. Set `timeout` below to three times that time, never below 30 seconds. If that
      makes the run too long for the number of mutants, take the unit-only option.
@@ -89,11 +100,14 @@ Edit it only through `survivors.py`, so the keys stay right.
      module-path = ["src/pkg/a.py", "src/pkg/b.py"]  # the modules from step 2
      timeout = 30.0  # three times the tests' run time, at least 30
      excluded-modules = []
-     test-command = "uv run pytest -x -q"
+     test-command = "uv run pytest -x -q -n 0 --testmon-nocollect"
 
      [cosmic-ray.distributor]
      name = "local"
      ```
+
+     `--testmon-nocollect` selects tests without changing the baseline; never `--testmon`
+     alone, which would record each mutant as the new baseline.
    - Run, each as one command:
      `cd <tmp>/wt && uv run cosmic-ray init <tmp>/cosmic-ray.toml <tmp>/session.sqlite`,
      `cd <tmp>/wt && uv run cosmic-ray exec <tmp>/cosmic-ray.toml <tmp>/session.sqlite`,
@@ -107,7 +121,7 @@ Edit it only through `survivors.py`, so the keys stay right.
    mutant): `git worktree remove --force <tmp>/wt`, or `git worktree prune` if its folder is
    already gone, either with the sandbox off. Then make a fresh worktree at the stored commit,
    `git worktree add --detach <tmp>/wt $(cat <tmp>/commit)` with the sandbox off, copy, sync
-   and run the tests as above, and re-run
+   and build the baseline as above, and re-run
    `cd <tmp>/wt && uv run cosmic-ray exec <tmp>/cosmic-ray.toml <tmp>/session.sqlite` on the
    same `<tmp>/session.sqlite`: it runs only the mutants without a result yet. Resuming at
    any other commit is invalid; if `<tmp>/commit` or `<tmp>/session.sqlite` is gone, start
@@ -116,6 +130,10 @@ Edit it only through `survivors.py`, so the keys stay right.
    not yet accepted, with its key, place, operator and change. With many survivors, hand
    groups of them (by module) to subagents, each with these triage rules.
 5. **Triage every survivor.** Decide which of these it is:
+   - **A false survivor:** before you write a test or a task for a survivor, apply its change to
+     the code by hand and run the whole suite, `uv run pytest -x -q`. If a test fails, the
+     mutant is already killed by a test testmon did not select: revert the change and only
+     count it in the summary. Do not accept it.
    - **A real gap:** some input would behave differently and no test notices. Write the test
      that kills it, test first as in the `work-flow:test-driven-development` skill: apply the
      survivor's change to the code by hand, write the test, watch it fail, revert the
@@ -132,9 +150,9 @@ Edit it only through `survivors.py`, so the keys stay right.
    step 3 stores it in `<tmp>/commit`). Commit `.mutants.json` together with the new tests,
    in the same change.
 7. **Summary.** End with: the modules checked, with the unit-only option each step 2
-   module left out as not checked (unit-only), the number of mutants and survivors, then each
-   survivor by key and what became of it (the new test, the backlog task, or accepted with
-   its reason).
+   module left out as not checked (unit-only), the number of mutants, survivors and false
+   survivors, then each other survivor by key and what became of it (the new test, the
+   backlog task, or accepted with its reason).
 
 ## On a schedule
 
