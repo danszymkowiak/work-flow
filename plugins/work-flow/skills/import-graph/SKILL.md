@@ -42,11 +42,21 @@ Start with `graph.py`. Call grimp directly only for a question it does not answe
 | Which imports to cut to break cycles between a package's children? | `graph.nominate_cycle_breakers(package)` |
 
 To check the code as it is against the contracts, run the project's `lint-imports` instead.
-`as_packages=True` includes submodules; leave it out to ask about exactly that module. The
-two must not contain each other. `build` finds the package the way `graph.py` does:
+`as_packages=True` includes submodules, `False` asks about exactly that module; always pass it,
+because the defaults differ between calls. With `True`, neither module may contain the other.
+
+For a planned import, an empty result proves nothing until the names are right: grimp adds a
+misspelled module and skips an unknown layer without a word. First check that A, B (or, for a
+new module, its parent) and every layer are in `graph.modules`. Contract siblings such as
+`"a | b"` become `grimp.Layer("a", "b", independent=True)`, `"a : b"` the same with `False`, and
+a contract with `containers` needs them passed as `containers={...}`; its layer names are
+relative to each container, so check `<container>.<layer>`.
+
+`build` finds the package the way `graph.py` does, and `-P` keeps a
+`graph.py` of the project's own from being run instead:
 
 ```bash
-PYTHONPATH=<skill dir> uv run --no-project --with grimp python -B -c '
+PYTHONPATH=<skill dir> uv run --no-project --with grimp python -P -B -c '
 from graph import build
 graph = build("<package>")
 print(graph.find_shortest_chains(importer="<A>", imported="<B>", as_packages=True))

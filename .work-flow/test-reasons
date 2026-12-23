@@ -50,3 +50,6 @@ ca7f624f9c2b2e754b81de3bc94f6586a55aa45221236159d04a4daef41b4a8f TASK-77: the li
 4f8aa5f0b794f0f0b02b4559e3dd1682cfe0d8fd8a8cca79992e07e57136b5b5 TASK-78: the list gains import-graph; the four existing skills stay in it and every assertion is unchanged
 1c48540ec51d202cb4c50342226ccf4f87508f80754537757392a4427b67c862 TASK-78: review fix in this branch's own new test: the header now also says "(inside shop_fixture only)"; still an exact match
 005cbc35a4246a35c62e296f9f1f9dd5bfe58e8af97f14c8fe3828bfb4c012ab TASK-78: review fix in this branch's own new test: the header now also says "(inside shop_fixture only)"; still an exact match
+55ad03015bf7c3e606971a3fb93db43c7bcc07406c6c4793edd85ad82afbd4da TASK-78: stricter, in this branch's own new test: the snippet now runs with -P beside a project graph.py that raises; the assertions are unchanged
+4d5e832e4b0a941a947e7e2df20ee7b7e10aa42f46b18feeccc81b1b5f6cb775 TASK-78: stricter, in this branch's own new test: the snippet now runs with -P beside a project graph.py that raises; the assertions are unchanged
+b0118f7458d47589c3942d7684777f839c530069580aa43852830b27ede78087 TASK-78: stricter, in this branch's own new test: the snippet now runs with -P beside a project graph.py that raises; the assertions are unchanged

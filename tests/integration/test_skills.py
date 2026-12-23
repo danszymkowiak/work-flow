@@ -1509,9 +1509,10 @@ def test_import_graph_names_only_grimp_calls_that_exist() -> None:
     assert [c for c in sorted(calls) if not hasattr(grimp.ImportGraph, c)] == []
 
 
-def test_import_graph_snippet_for_calling_grimp_directly_runs(shop: Path) -> None:
+def test_import_graph_snippet_runs_beside_a_graph_module_of_the_project(shop: Path) -> None:
+    (shop / "graph.py").write_text("raise RuntimeError('imported')\n", encoding="utf-8")
     text = (SKILLS / "import-graph" / "SKILL.md").read_text(encoding="utf-8")
-    code = text.split("python -B -c '\n", 1)[1].split("\n'\n", 1)[0]
+    code = text.split("python -P -B -c '\n", 1)[1].split("\n'\n", 1)[0]
     for placeholder, name in {
         "<package>": "shop_fixture",
         "<A>": "shop_fixture.cli",
@@ -1520,7 +1521,7 @@ def test_import_graph_snippet_for_calling_grimp_directly_runs(shop: Path) -> Non
         code = code.replace(placeholder, name)
 
     result = subprocess.run(  # noqa: S603
-        [sys.executable, "-B", "-c", code],
+        [sys.executable, "-P", "-B", "-c", code],
         cwd=shop,
         env={**os.environ, "PYTHONPATH": str(GRAPH.parent)},
         capture_output=True,
