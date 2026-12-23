@@ -1575,3 +1575,27 @@ def test_import_graph_snippet_runs_beside_a_graph_module_of_the_project(shop: Pa
 
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == "{('shop_fixture.cli', 'shop_fixture.service', 'shop_fixture.domain.price')}"
+
+
+def test_setup_reviews_the_files_that_differ_from_their_templates_after_a_plugin_update() -> None:
+    text = (SKILLS / "setup" / "SKILL.md").read_text(encoding="utf-8")
+    current = " ".join(setup_section(text, "Keeping the runtime current").split())
+    review = current.split("### Templates after a plugin update", 1)[1]
+
+    assert "step 3 of the new repository" in review
+    assert "`differs from its template`" in review
+    assert re.search(r"\bReview each file\b", review)
+    assert "`not compared`" in review
+    assert "never overwritten" in review
+
+
+def test_setup_removes_only_what_the_rerun_created_and_the_project_had_left_out() -> None:
+    text = (SKILLS / "setup" / "SKILL.md").read_text(encoding="utf-8")
+    review = " ".join(setup_section(text, "Keeping the runtime current").split())
+    review = review.split("### Templates after a plugin update", 1)[1]
+
+    assert review.index("`git status --short`") < review.index("rerun the scaffold command")
+    assert re.search(r"again after it", review)
+    assert "`wrote: `" in review
+    assert re.search(r"Remove only files this rerun created that the project had left out on purpose", review)
+    assert "starter ADR" in review

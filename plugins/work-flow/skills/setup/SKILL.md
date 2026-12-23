@@ -135,6 +135,26 @@ fails it says where the old copy is, and running it again restores it. Commit bo
 set up before the stamp existed has none and gets no warning until its first refresh. In a plain copy
 (`work-flow sync`) the plugin runs from that same folder, so there is nothing to compare.
 
+### Templates after a plugin update
+The refresh leaves the templates alone. To take over what changed in them, run
+`git status --short`, commit or set aside what it shows, and rerun the scaffold
+command from step 3 of the new repository, with the options used then
+(above all `--project`, `--package`, `--ci` and `--no-license`: they decide which files it writes).
+It writes every template the project does not have, each on a `wrote: ` line, and that includes
+files the project left out on purpose: a starter ADR that does not apply, a layer folder.
+Run `git status --short` again after it. Remove only files this rerun created that the project had
+left out on purpose, and ask the user where you cannot tell. Existing files are never overwritten: they
+are listed as skipped, and those whose text is not the current template's end in
+`differs from its template` with the template's path. Review each file on that list: diff it
+against the template and merge by hand what the project lacks, such as a Makefile target
+that should call a newly added script. A new script that nothing calls has no effect.
+- The names, versions and dates filled in at setup are not compared, so they are never why a
+  file is listed; in the diff they show as `__PROJECT__` and the like.
+- Some files differ in every project, because setup or the user fills them in: `pyproject.toml`
+  (dev dependencies), `.pre-commit-config.yaml` (hook versions), `README.md`, `docs/`. Look only for
+  template text that is new. Never edit an accepted ADR to match.
+- `not compared` means the file could not be read: check it by hand.
+
 ## Rules the setup encodes
 - **Supersede ADRs, never rewrite them** once accepted. Project ADRs start at 0008.
 - **Every new I/O library** goes into the import-linter `forbidden_modules` list in the same

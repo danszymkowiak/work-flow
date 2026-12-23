@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -624,6 +625,76 @@ class ScaffoldTest(unittest.TestCase):
 
         assert self.text("Makefile") == "mine\n"
         assert "skipped (exists): Makefile" in out
+
+    def skipped(self, out: str) -> tuple[list[str], list[str]]:
+        """The skipped paths of a run: those reported without a remark, and those reported as differing."""
+        lines = [line.removeprefix("  skipped (exists): ") for line in out.splitlines() if "skipped (exists)" in line]
+        differs = " (differs from its template "
+        return [p for p in lines if " (" not in p], [p.split(differs)[0] for p in lines if differs in p]
+
+    def test_an_existing_file_that_differs_from_its_template_is_reported_apart_from_one_that_matches(self) -> None:
+        self.run_files()
+        old = self.text("Makefile").replace("scripts/semgrep.sh", "uv run semgrep")
+        assert old != self.text("Makefile")
+        (self.dest / "Makefile").write_text(old, encoding="utf-8")
+
+        out = self.run_files()
+
+        same, differing = self.skipped(out)
+        assert differing == ["Makefile"]
+        assert ".pre-commit-config.yaml" in same
+        assert f"(differs from its template {scaffold.TEMPLATES / 'Makefile'})" in out
+        assert self.text("Makefile") == old
+
+    def test_every_written_file_is_listed_so_a_rerun_shows_what_it_brought_back(self) -> None:
+        self.run_files()
+        adr = "docs/decisions/0002-licensing-and-dco.md"
+        (self.dest / adr).unlink()
+
+        out = self.run_files()
+
+        assert [line for line in out.splitlines() if "wrote: " in line] == [f"  wrote: {adr}"]
+
+    def test_a_renamed_template_and_a_ci_file_that_differ_are_reported_with_their_source(self) -> None:
+        self.run_files()
+        for path in (".gitignore", ".github/workflows/ci.yml"):
+            (self.dest / path).write_text("mine\n", encoding="utf-8")
+
+        out = self.run_files()
+
+        assert self.skipped(out)[1] == [".gitignore", ".github/workflows/ci.yml"]
+        assert str(scaffold.TEMPLATES / "gitignore") in out
+        assert str(scaffold.CI / "github" / ".github" / "workflows" / "ci.yml") in out
+
+    def test_values_filled_in_by_an_earlier_run_are_no_difference(self) -> None:
+        # The date and uv's version change by themselves; the rest is whatever the rerun was given.
+        with mock.patch.object(scaffold, "uv_build_requirement", return_value="uv_build>=0.1.0,<0.2.0"):
+            self.run_files("--python", "3.13", "--marketplace", "https://git.example/me/work-flow.git")
+        for adr in (self.dest / "docs" / "decisions").glob("0*.md"):
+            text = adr.read_text(encoding="utf-8")
+            dated = re.sub(r"(\*\*Date:\*\*) \S+", r"\1 2020-01-31", text)
+            assert dated != text, adr
+            adr.write_text(dated, encoding="utf-8")
+
+        out = self.run_files("--description", "Does y.", "--author", "B", "--email", "b@example.invalid")
+
+        assert self.skipped(out)[1] == []
+        assert "pyproject.toml" in self.skipped(out)[0]
+
+    def test_line_endings_are_no_difference(self) -> None:
+        self.run_files()
+        crlf = (self.dest / "Makefile").read_bytes().replace(b"\n", b"\r\n")
+        (self.dest / "Makefile").write_bytes(crlf)
+
+        assert self.skipped(self.run_files())[1] == []
+
+    def test_a_target_that_cannot_be_read_is_reported_as_not_compared(self) -> None:
+        (self.dest / "Makefile").mkdir(parents=True)
+
+        out = self.run_files()
+
+        assert "skipped (exists): Makefile (not compared with its template: " in out
+        assert self.skipped(out)[1] == []
 
     @unittest.skipUnless(os.name == "posix", "the sandbox binds /dev/null, a POSIX device")
     def test_a_sandbox_placeholder_is_listed_as_blocked_not_skipped(self) -> None:
