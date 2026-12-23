@@ -67,9 +67,10 @@ semgrep:
 templates:
 	plugins/work-flow/skills/setup/templates/scripts/semgrep.sh test plugins/work-flow/skills/setup/templates/semgrep
 
-# Plugin and marketplace manifests (ADR 0026). Needs the Claude Code CLI on PATH.
+# Plugin and marketplace manifests (ADR 0026). Needs the Claude Code CLI on PATH. The variable stops
+# the CLI's usage stats and other optional requests: the check reads only local files.
 plugin:
-	claude plugin validate .
+	CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 claude plugin validate .
 
 # The unit tests affected by what changed since testmon last ran them (the pre-commit hook). Without
 # --testmon-forceselect, -m turns testmon's selection off. testmon's tracing slows the tests, so the
