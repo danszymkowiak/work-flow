@@ -1,0 +1,33 @@
+---
+id: TASK-79
+title: Windows runtime CI job passes again
+status: In Progress
+assignee: []
+created_date: '2026-12-23 08:24'
+updated_date: '2026-12-23 08:25'
+labels:
+  - bug
+milestone: m-3
+dependencies: []
+ordinal: 84000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+The runtime (windows-latest) job fails 16 integration tests, on main too. One cause is a bug: the refresh command in the session-start warning mixes backslashes with forward slashes on Windows. The others are tests: a bare bash is the WSL stub, and the fake uv scripts assume POSIX paths. Touches entrypoints.cli (imported by wiring only).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The runtime (windows-latest) job is green on PR 5
+- [ ] #2 A test in tests/unit/test_cli.py passes: the refresh command names the plugin and the project with forward slashes for Windows paths
+- [ ] #3 make check passes and the runtime (ubuntu-latest) job stays green
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 make check passes
+- [ ] #2 claude plugin validate . passes (once the plugin manifests exist)
+- [ ] #3 No firm-specific content (boundary rules in docs/vision.md)
+<!-- DOD:END -->

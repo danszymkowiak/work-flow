@@ -12,6 +12,7 @@ import yaml
 
 from work_flow.domain.runtime_stamp import STAMP_PATH, runtime_stamp
 from work_flow.io.filesystem import LocalFilesystem
+from work_flow.io.process import find_bash
 
 pytestmark = pytest.mark.integration
 
@@ -222,7 +223,7 @@ def fake_uv(bin_dir: Path, *command: str) -> dict[str, str]:
     """
     bin_dir.mkdir()
     uv = bin_dir / "uv"
-    quoted = " ".join(f'"{part}"' for part in command)
+    quoted = " ".join(f'"{part.replace(os.sep, "/")}"' for part in command)
     uv.write_text(f'#!/bin/sh\nshift 2\nexec {quoted} "$@"\n')
     uv.chmod(0o755)
     env = {k: v for k, v in os.environ.items() if k != "WORK_FLOW_LIB"}
@@ -240,6 +241,10 @@ def test_scaffold_stamps_the_runtime_with_the_hash_of_the_plugins_lib(scaffolded
     assert (scaffolded / STAMP_PATH).read_text(encoding="utf-8") == runtime_stamp(plugin_runtime) + "\n"
 
 
+@pytest.mark.skipif(
+    not (shutil.which("git") and shutil.which("make") and os.name == "posix"),
+    reason="needs git, make and a POSIX shell (make on Windows finds the real uv.exe, not the fake)",
+)
 def test_a_fresh_clone_of_a_scaffolded_project_passes_backlog_lint(scaffolded: Path, tmp_path: Path) -> None:
     clone = tmp_path / "clone"
     git(scaffolded, "add", "-A")
@@ -429,16 +434,18 @@ def test_semgrep_wrapper_keeps_semgrep_state_in_a_temp_folder(tmp_path: Path) ->
     seen = tmp_path / "seen"
     names = "XDG_CONFIG_HOME SEMGREP_SETTINGS_FILE SEMGREP_LOG_FILE SEMGREP_VERSION_CACHE_PATH"
     fake_uv = fake_bin / "uv"
+    # Git Bash's own paths (/tmp/...) mean nothing to Python on Windows: cygpath translates them.
     fake_uv.write_text(
         "#!/usr/bin/env bash\n"
-        f'{{ echo "$*"; for n in {names}; do echo "${{!n}}"; done; '
-        f'[ -d "$XDG_CONFIG_HOME" ] && echo exists; }} > {seen}\n'
+        'native() { if command -v cygpath > /dev/null; then cygpath -m "$1"; else echo "$1"; fi; }\n'
+        f'{{ echo "$*"; for n in {names}; do native "${{!n}}"; done; '
+        f'[ -d "$XDG_CONFIG_HOME" ] && echo exists; }} > "{seen.as_posix()}"\n'
         "exit 3\n"
     )
     fake_uv.chmod(0o755)
 
     result = subprocess.run(  # noqa: S603 - fixed command in a test
-        [str(SEMGREP_WRAPPER), "test", "--quiet", "semgrep"],
+        [find_bash(), str(SEMGREP_WRAPPER), "test", "--quiet", "semgrep"],
         capture_output=True,
         text=True,
         env={**os.environ, "PATH": f"{fake_bin}{os.pathsep}{os.environ['PATH']}"},
@@ -450,7 +457,8 @@ def test_semgrep_wrapper_keeps_semgrep_state_in_a_temp_folder(tmp_path: Path) ->
     assert args == "run semgrep test --quiet semgrep"
     assert exists == "exists"
     assert Path(config).is_absolute()
-    assert not Path(config).is_relative_to(Path.home())
+    if os.name == "posix":  # Windows keeps its temp folder under the home folder
+        assert not Path(config).is_relative_to(Path.home())
     assert {Path(p).parent for p in (settings, log, version)} == {Path(config)}
     assert not Path(config).exists(), "the wrapper removes its temp folder"
 
@@ -530,7 +538,7 @@ def test_semgrep_on_a_scaffolded_project_flags_a_violation_in_tests(scaffolded: 
     scan = makefile[makefile.index("semgrep:") + 1].split()
 
     result = subprocess.run(  # noqa: S603 - the scaffolded Makefile's own scan
-        ["bash", *scan, "--json"],  # noqa: S607
+        [find_bash(), *scan, "--json"],
         capture_output=True,
         text=True,
         cwd=scaffolded,
@@ -540,6 +548,6 @@ def test_semgrep_on_a_scaffolded_project_flags_a_violation_in_tests(scaffolded: 
 
     assert result.returncode == 1, result.stderr
     findings = json.loads(result.stdout)["results"]
-    assert [(f["path"], f["check_id"].rsplit(".", 1)[-1]) for f in findings] == [
+    assert [(Path(f["path"]).as_posix(), f["check_id"].rsplit(".", 1)[-1]) for f in findings] == [
         ("tests/test_x.py", "work-flow-mock-unit-under-test")
     ]

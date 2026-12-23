@@ -190,8 +190,9 @@ def _session_start(context: Context) -> int:
         return 0
     try:
         warning = check_runtime(
-            str(Path(project_dir).resolve()),
-            str(context.plugin_root),
+            # Forward slashes on Windows too: the warning's command runs in bash.
+            Path(project_dir).resolve().as_posix(),
+            context.plugin_root.as_posix(),
             context.filesystem.read_tree,
             lambda path: context.read_optional(Path(path)),
         )

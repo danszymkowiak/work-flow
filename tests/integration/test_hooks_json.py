@@ -175,7 +175,8 @@ def test_session_start_warns_when_the_project_vendored_a_different_runtime(tmp_p
     assert result.returncode == 0
     output = json.loads(result.stdout)
     assert older.as_posix() not in output["systemMessage"]  # the refresh runs the installed plugin
-    assert f"{PLUGIN.as_posix()}/skills/setup/scaffold.py runtime" in output["systemMessage"]
+    refresh = f"{PLUGIN.as_posix()}/skills/setup/scaffold.py runtime {project.resolve().as_posix()}`"
+    assert refresh in output["systemMessage"].replace("'", "")  # a Windows short name (RUNNER~1) is quoted
     context = output["hookSpecificOutput"]
     assert context["hookEventName"] == "SessionStart"
     assert context["additionalContext"] == output["systemMessage"]

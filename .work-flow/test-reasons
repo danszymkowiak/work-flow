@@ -53,3 +53,12 @@ ca7f624f9c2b2e754b81de3bc94f6586a55aa45221236159d04a4daef41b4a8f TASK-77: the li
 55ad03015bf7c3e606971a3fb93db43c7bcc07406c6c4793edd85ad82afbd4da TASK-78: stricter, in this branch's own new test: the snippet now runs with -P beside a project graph.py that raises; the assertions are unchanged
 4d5e832e4b0a941a947e7e2df20ee7b7e10aa42f46b18feeccc81b1b5f6cb775 TASK-78: stricter, in this branch's own new test: the snippet now runs with -P beside a project graph.py that raises; the assertions are unchanged
 b0118f7458d47589c3942d7684777f839c530069580aa43852830b27ede78087 TASK-78: stricter, in this branch's own new test: the snippet now runs with -P beside a project graph.py that raises; the assertions are unchanged
+820ea32bd53d0d0569705115c38d4f59872e2260aef542d2533d48865cb1aa74 TASK-79: stricter: the refresh command must also name the project, with forward slashes; quotes are ignored because a Windows short name is quoted
+b7def4b85ca68298a82a43ec6a8069040498326484ad7029d0a34053502b703c TASK-79: runs Git for Windows' bash (find_bash) instead of the WSL stub; on Linux still plain bash; assertions unchanged
+ade997ab0180f37b4270a735cb5ad6687756cbdbf6164056652705bec04ec9b2 TASK-79: runs Git for Windows' bash (find_bash) instead of the WSL stub; on Linux still plain bash; assertions unchanged
+03c21f84afe91e5a140237c0cf0f5e5799ec1c303d80ac67bb879c685ed3ba8c TASK-79: the fake uv also works under Git Bash on Windows (forward slashes, cygpath); same output on Linux
+ccd26819813a1da65c56fc989225fdf91190de22913b13a0b8cecdf588b87fb8 TASK-79: the fake uv also works under Git Bash on Windows (forward slashes, cygpath); same output on Linux
+bd7f712cf61f67add33919be2ebcaea1f00cd4b4ec39ddd9fa4ed4c9665ceca2 TASK-79: the fake uv also works under Git Bash on Windows (forward slashes, cygpath); same output on Linux
+afab90cb1d3099d729ce32c7f6630e446f7d124342c890242f00baaacf8567ea TASK-79: runs Git for Windows' bash (find_bash) instead of the WSL stub; on Linux still plain bash; assertions unchanged
+b788c4166409883e006a8e7ccc15c88be3ca736f2f1c4241ca066c0ae4ea0425 TASK-79: runs Git for Windows' bash (find_bash) instead of the WSL stub; on Linux still plain bash; assertions unchanged
+af2f5fc7603d06240608a53ac3e2e7deddd30410701823317396a99353ab5ffa TASK-79: semgrep reports backslashes on Windows; the path is compared with forward slashes, the expected finding is unchanged

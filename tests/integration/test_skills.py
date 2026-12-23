@@ -11,6 +11,7 @@ import pytest
 from tests.integration.frontmatter import frontmatter
 from work_flow.domain.runtime_stamp import stamp_warning
 from work_flow.domain.test_guard import REASONS_PATH
+from work_flow.io.process import find_bash
 
 pytestmark = pytest.mark.integration
 
@@ -705,7 +706,7 @@ def run_stash_chain(
         "GIT_COMMITTER_EMAIL": "t@t",
     }
     return subprocess.run(  # noqa: S603
-        ["bash", "-c", chain],  # noqa: S607
+        [find_bash(), "-c", chain],
         cwd=repo,
         env=env,
         capture_output=True,
@@ -871,7 +872,7 @@ def resume_command(fragment: str) -> str:
 
 def bash(repo: Path, command: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # noqa: S603
-        ["bash", "-c", command],  # noqa: S607
+        [find_bash(), "-c", command],
         cwd=repo,
         capture_output=True,
         text=True,
