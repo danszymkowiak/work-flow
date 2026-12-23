@@ -413,7 +413,7 @@ def test_mutants_runs_integration_tests_by_default_and_unit_only_as_an_option() 
     assert choice < gate
     option = before[choice:gate]
     assert "slow" in option
-    assert "`-m 'not integration' --testmon-forceselect`" in option
+    assert "add `-m 'not integration' --testmon-forceselect` to the baseline command and to `test-command`" in option
     assert re.search(r"limit `module-path` to [^.]*`domain` and `workflows`", option)
     assert "not checked (unit-only)" in option
     assert "not checked (unit-only)" in summary
@@ -435,20 +435,40 @@ def test_mutants_ties_the_timeout_to_the_measured_test_run() -> None:
 
 
 def test_mutants_runs_only_affected_tests_with_a_full_suite_fallback() -> None:
-    run = skill_step("mutants", "Steps", 3)
-    triage = skill_step("mutants", "Steps", 5)
-    summary = skill_step("mutants", "Steps", 7)
-    before = run.split("**Resuming:**", 1)[0]
+    before = skill_step("mutants", "Steps", 3).split("**Resuming:**", 1)[0]
     baseline = before.index("`cd <tmp>/wt && uv run pytest -n 0 --testmon`")
-    fallback = before.index("**Without testmon:**")
+    fallback = before[before.index("**Without testmon:**") : before.index("**Unit tests only:**")]
 
     assert baseline < before.index("cosmic-ray init")
-    assert '`test-command = "uv run pytest -x -q"`' in before[fallback:baseline]
+    assert '`cd <tmp>/wt && uv run python -c "import testmon"` fails' in fallback
+    assert '`test-command = "uv run pytest -x -q"`' in fallback
+    assert "leave `-n 0 --testmon` out of the baseline command" in fallback
     assert "never `--testmon` alone" in before
-    full = triage.index("`uv run pytest -x -q`")
-    assert full < triage.index("write the test, watch it fail")
-    assert "false survivor" in triage
-    assert "false survivors" in summary
+    assert "child process" in before
+
+
+def test_mutants_keeps_the_baseline_and_the_mutant_runs_on_the_same_options() -> None:
+    before = skill_step("mutants", "Steps", 3).split("**Resuming:**", 1)[0]
+    limit = before.split("`-o unit_test_limit=60` added", 1)[1].split(". ", 1)[0]
+    switch = before.split("take the unit-only option:", 1)[1].split(". ", 1)[0]
+
+    assert "add the same option to `test-command`" in limit
+    assert "delete `<tmp>/wt/.testmondata`" in switch
+    assert "build the baseline again" in switch
+    assert "take the time from that run" in switch
+
+
+def test_mutants_checks_for_false_survivors_with_the_full_suite() -> None:
+    triage = skill_step("mutants", "Steps", 5)
+    false = triage[triage.index("**A false survivor**") : triage.index("**A real gap:**")]
+
+    assert "its own git worktree" in skill_step("mutants", "Steps", 4)
+    assert "only if the run used testmon or the unit-only option" in false
+    assert "before you write a test or a task" in false
+    assert states(false, "`uv run pytest -x -q`, passes on the unchanged code")
+    assert states(false, "run the suite again and revert the change")
+    assert "Do not accept it" in false
+    assert "false survivors" in skill_step("mutants", "Steps", 7)
 
 
 def test_mutants_says_how_to_resume_and_that_worktrees_need_the_sandbox_off() -> None:

@@ -4,7 +4,7 @@ title: 'mutants skill: run only the tests testmon finds affected by each mutant'
 status: Done
 assignee: []
 created_date: '2026-12-23 09:14'
-updated_date: '2026-12-23 09:17'
+updated_date: '2026-12-23 09:19'
 labels:
   - feature
 milestone: m-6
@@ -33,6 +33,12 @@ plugins/work-flow/skills/mutants/SKILL.md step 3 runs the whole suite for every 
 - [x] #2 claude plugin validate . passes (once the plugin manifests exist)
 - [x] #3 No firm-specific content (boundary rules in docs/vision.md)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Independent review fixes: -o unit_test_limit goes on test-command too; switching to unit-only rebuilds the baseline; triage subagents get their own worktrees; the false-survivor check needs a green unchanged suite; testmon does not track child processes (confirmed on a toy project), so the skill says when to use the full suite.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

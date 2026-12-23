@@ -71,8 +71,10 @@ Edit it only through `survivors.py`, so the keys stay right.
    - Each mutant runs only the tests pytest-testmon finds affected by it, integration tests
      included: the `io`, `entrypoints` and wiring modules are tested by the integration tests,
      so a unit-only run leaves nearly all their mutants alive. testmon can miss a test that
-     depends on code run at import time, so a few reported survivors are false; step 5 catches
-     them. Decide now whether one of these applies.
+     depends on code run at import time or only in a child process (a CLI tested through
+     `subprocess`), so some reported survivors are false; step 5 catches them. If the tests
+     reach most of the step 2 modules only through child processes, use the full-suite
+     `test-command` below instead. Decide now whether one of these applies.
      **Without testmon:** if `cd <tmp>/wt && uv run python -c "import testmon"` fails, use
      `test-command = "uv run pytest -x -q"` below, and leave `-n 0 --testmon` out of the
      baseline command. Every mutant then runs the whole suite, several times slower.
@@ -88,11 +90,14 @@ Edit it only through `survivors.py`, so the keys stay right.
      stop: cosmic-ray runs no baseline, so failing tests would count every mutant as killed.
      One exception: testmon's tracing slows the tests, so if one fails only on the project's
      `unit_test_limit`, delete `<tmp>/wt/.testmondata` and run the baseline again with
-     `-o unit_test_limit=60` added. Leave out `-n 0`, here and in `test-command`, if the
+     `-o unit_test_limit=60` added, and add the same option to `test-command`: otherwise that
+     test can fail on time alone and count mutants as killed. Leave out `-n 0`, here and in `test-command`, if the
      project has no pytest-xdist.
      Note the time pytest reports on its last line: cosmic-ray also counts a mutant whose
      tests time out as killed, so a timeout too short for the suite kills every mutant. Set `timeout` below to three times that time, never below 30 seconds. If that
-     makes the run too long for the number of mutants, take the unit-only option.
+     makes the run too long for the number of mutants, take the unit-only option: delete
+     `<tmp>/wt/.testmondata`, build the baseline again with its options and take the
+     time from that run.
    - Write `<tmp>/cosmic-ray.toml` (next to the worktree, not in it):
 
      ```toml
@@ -128,12 +133,16 @@ Edit it only through `survivors.py`, so the keys stay right.
    this step over. Then dump and remove the worktree as above.
 4. **Report.** `python <skill dir>/survivors.py report <tmp>/dump.jsonl` lists each survivor
    not yet accepted, with its key, place, operator and change. With many survivors, hand
-   groups of them (by module) to subagents, each with these triage rules.
+   groups of them (by module) to subagents, each with these triage rules and its own git
+   worktree: they apply mutants to the code, and one agent's mutant would fail another's tests.
 5. **Triage every survivor.** Decide which of these it is:
-   - **A false survivor:** before you write a test or a task for a survivor, apply its change to
-     the code by hand and run the whole suite, `uv run pytest -x -q`. If a test fails, the
-     mutant is already killed by a test testmon did not select: revert the change and only
-     count it in the summary. Do not accept it.
+   - **A false survivor** (only if the run used testmon or the unit-only option; otherwise the
+     whole suite has already passed on it): before you write a test or a task for a survivor,
+     check that the whole suite, `uv run pytest -x -q`, passes on the unchanged code, once for
+     all survivors. Then apply the survivor's change by hand, run the suite again and revert
+     the change. If a test now fails because of the change, not by chance or on time, the
+     mutant is already killed by a test the run did not select: only count it in the summary.
+     Do not accept it.
    - **A real gap:** some input would behave differently and no test notices. Write the test
      that kills it, test first as in the `work-flow:test-driven-development` skill: apply the
      survivor's change to the code by hand, write the test, watch it fail, revert the
