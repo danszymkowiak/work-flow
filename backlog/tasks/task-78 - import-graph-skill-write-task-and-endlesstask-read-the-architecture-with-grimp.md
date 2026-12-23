@@ -6,7 +6,7 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-12-23 08:11'
-updated_date: '2026-12-23 08:13'
+updated_date: '2026-12-23 08:17'
 labels:
   - feature
 milestone: m-3
@@ -23,9 +23,9 @@ Tasks are written and worked with the project's real module dependencies in view
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 tests/integration/test_skills.py passes with import-graph in MODEL_INVOCABLE
-- [x] #2 A test in tests/integration/test_skills.py runs the skill's own command on a small package that does not depend on grimp and gets its importers, imports and downstream modules
-- [x] #3 A test in tests/integration/test_skills.py checks that write-task and the endlesstask brief both use import-graph
-- [x] #4 claude plugin validate passes for the plugin (make plugin)
+- [x] #2 A test in tests/integration/test_skills.py checks that write-task and the endlesstask brief both use import-graph
+- [x] #3 claude plugin validate passes for the plugin (make plugin)
+- [x] #4 Tests in tests/integration/test_skills.py run the skill's graph.py (with the test environment's Python, to stay off the network) on a small uninstalled package and get its importers, imports and downstream modules, and check that SKILL.md gives the uv command
 <!-- AC:END -->
 
 ## Definition of Done

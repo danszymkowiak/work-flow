@@ -14,8 +14,8 @@ From the request and the code, work out:
 - **Acceptance criteria:** each one names the check that proves it: a test (by name or file),
   a command with its expected result, or a check such as `make check` or a lint rule.
 - **Architecture:** when the work changes a Python package, follow `work-flow:import-graph`:
-  which modules it touches, what depends on them and which import contracts limit it. Put
-  that in one or two lines of the description.
+  which modules it touches, what depends on them and which import contracts limit it. Add
+  that to the description in one or two lines, after the outcome.
 - **Dependencies:** open tasks this one needs first. List them with
   `backlog task list --plain --exclude-status Done` and read the likely ones with
   `backlog task view <id> --plain`.
@@ -57,7 +57,7 @@ one.
 ## 5. Create
 ```bash
 backlog task create "<short imperative title>" \
-  -d "<outcome>" \
+  -d "<outcome> <architecture lines, if any>" \
   --ac "<criterion 1 with its check>" \
   --ac "<criterion 2 with its check>" \
   --dep task-<n>          # one --dep per dependency, if any

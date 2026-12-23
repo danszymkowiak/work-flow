@@ -3,7 +3,8 @@
   uv run --no-project --with grimp python graph.py <package>
   uv run --no-project --with grimp python graph.py <package> <module>...
 
-Run it from the repository root. It reads the source (src/ or flat layout) and never imports it.
+Run it from the directory that holds the package or its src/. It reads
+the source and never imports it.
 """
 
 import argparse
@@ -30,6 +31,10 @@ def overview(graph: grimp.ImportGraph, package: str) -> list[str]:
     """One line per top-level module: the top-level modules it imports."""
     depth = package.count(".") + 2
     lines: list[str] = []
+    root = graph.find_modules_directly_imported_by(package)
+    if root:
+        tops = {".".join(m.split(".")[:depth]) for m in root}
+        lines.append(f"{package} (its __init__) -> {names(tops)}")
     for child in sorted(graph.find_children(package)):
         imports, _ = neighbours(graph, child)
         tops = {".".join(m.split(".")[:depth]) for m in imports}
@@ -37,16 +42,30 @@ def overview(graph: grimp.ImportGraph, package: str) -> list[str]:
     return lines
 
 
-def detail(graph: grimp.ImportGraph, module: str) -> list[str]:
+def detail(graph: grimp.ImportGraph, package: str, module: str) -> list[str]:
     """Describe one module: its imports, its importers and everything downstream of it."""
     imports, importers = neighbours(graph, module)
     affected = graph.find_downstream_modules(module, as_package=True)
     return [
-        module,
+        f"{module} (inside {package} only)",
         f"  imports: {names(imports)}",
         f"  imported by: {names(importers)}",
         f"  affected by a change: {names(affected)}",
     ]
+
+
+def build(package: str) -> grimp.ImportGraph:
+    """Build the graph from ./src or the current directory, without running project code."""
+    roots = [Path.cwd() / "src", Path.cwd()]
+    parts = package.split(".")
+    for depth in range(1, len(parts)):  # grimp would import a regular parent package to find the child
+        if any(root.joinpath(*parts[:depth], "__init__.py").exists() for root in roots):
+            parent = ".".join(parts[:depth])
+            sys.exit(f"{package} is a subpackage: pass {parent} as the package and {package} as a module")
+    if not any(root.joinpath(*parts).is_dir() for root in roots):
+        sys.exit(f"no package {package} in {roots[0]} or {roots[1]}")
+    sys.path[:0] = [str(root) for root in roots]
+    return grimp.build_graph(package, cache_dir=None)  # no .grimp_cache in the repository
 
 
 def main() -> None:
@@ -56,12 +75,11 @@ def main() -> None:
     parser.add_argument("modules", nargs="*", help="dotted modules or subpackages to look at")
     args = parser.parse_args()
 
-    sys.path[:0] = [str(Path.cwd() / "src"), str(Path.cwd())]
-    graph = grimp.build_graph(args.package, cache_dir=None)  # no .grimp_cache in the repository
+    graph = build(args.package)
     missing = [m for m in args.modules if m not in graph.modules]
     if missing:
         sys.exit(f"no module {', '.join(missing)} in {args.package}")
-    lines = [line for m in args.modules for line in detail(graph, m)] or overview(graph, args.package)
+    lines = [line for m in args.modules for line in detail(graph, args.package, m)] or overview(graph, args.package)
     print("\n".join(lines))
 
 
