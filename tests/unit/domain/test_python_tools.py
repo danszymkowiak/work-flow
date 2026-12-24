@@ -42,7 +42,7 @@ def test_a_windows_path_matches_the_changed_file() -> None:
     assert not mypy_verdict(failed("src\\a.py:1: error: x\n"), {"src/a.py"}, timeout=9).allow
 
 
-@pytest.mark.parametrize(("files", "more"), [(5, False), (6, True)])
+@pytest.mark.parametrize(("files", "more"), [(1, False), (5, False), (6, True)])
 def test_errors_elsewhere_are_only_shown(files: int, more: bool) -> None:
     output = "".join(f"f{n}.py:1: error: x\n" for n in range(files))
 
@@ -52,6 +52,7 @@ def test_errors_elsewhere_are_only_shown(files: int, more: bool) -> None:
     assert verdict.notice is not None
     assert f"{files} errors" in verdict.notice
     assert ("and more" in verdict.notice) is more
+    assert [n for n in range(files) if f"f{n}.py" in verdict.notice] == list(range(min(files, 5)))
 
 
 @pytest.mark.parametrize(
@@ -82,7 +83,11 @@ def test_ruff_findings_go_to_claude_and_failures_to_the_user() -> None:
     assert "B006" in problems
     assert notice is None
 
-    for run, said in ((failed("bad config", 2), "bad config"), (CheckRun(Outcome.TIMED_OUT, ""), "timed out")):
+    for run, said in (
+        (failed("bad config", 2), "bad config"),
+        (failed("killed by a signal", -9), "killed by a signal"),
+        (CheckRun(Outcome.TIMED_OUT, ""), "timed out"),
+    ):
         problems, notice = ruff_feedback(run)
         assert problems is None
         assert notice is not None
@@ -97,4 +102,5 @@ def test_a_stop_is_let_through_after_the_last_allowed_block() -> None:
     assert bounded.allow
     assert bounded.notice is not None
     assert "why" in bounded.notice
+    assert limit_blocks(blocked, MAX_STOP_BLOCKS + 1) == bounded
     assert limit_blocks(Verdict(allow=True), MAX_STOP_BLOCKS) == Verdict(allow=True)

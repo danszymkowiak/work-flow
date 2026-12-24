@@ -1524,7 +1524,28 @@ def test_import_graph_says_where_it_looked_for_a_missing_package(tmp_path: Path)
 
     assert result.returncode != 0
     assert "Traceback" not in result.stderr
-    assert f"no package absent_fixture in {tmp_path / 'src'} or {tmp_path}" in result.stderr
+    assert result.stderr.strip() == f"no package absent_fixture in {tmp_path / 'src'} or {tmp_path}"
+
+
+def test_import_graph_ignores_an_init_beside_the_package(shop: Path) -> None:
+    next(shop.rglob("shop_fixture")).with_name("__init__.py").write_text("", encoding="utf-8")
+
+    assert run_graph(shop, "shop_fixture").returncode == 0
+
+
+def test_import_graph_overview_of_a_package_inside_namespace_packages(tmp_path: Path) -> None:
+    package = tmp_path / "ns_fixture" / "team" / "shop"
+    package.mkdir(parents=True)
+    (package / "__init__.py").write_text("", encoding="utf-8")
+    (package / "price.py").write_text("", encoding="utf-8")
+    (package / "cli.py").write_text("from ns_fixture.team.shop import price\n", encoding="utf-8")
+
+    result = run_graph(tmp_path, "ns_fixture.team.shop")
+
+    assert result.stdout.splitlines() == [
+        "ns_fixture.team.shop.cli -> ns_fixture.team.shop.price",
+        "ns_fixture.team.shop.price -> none",
+    ]
 
 
 def test_import_graph_skill_gives_the_command_and_the_limits_of_the_graph() -> None:

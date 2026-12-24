@@ -75,6 +75,10 @@ def test_a_new_cast_is_found_under_any_name(source: str) -> None:
     assert found("", source) == [(Kind.CAST, source.splitlines()[1])]
 
 
+def test_a_cast_is_reported_with_its_own_line() -> None:
+    assert found("", "from typing import cast\na = 1\nb = 2\ny = cast(int, x)\n") == [(Kind.CAST, "y = cast(int, x)")]
+
+
 @pytest.mark.parametrize(
     "source",
     ["def cast(x): ...\ncast(1)\n", "import numpy as np\nnp.cast(1)\n", "import typing\ntyping.get_args(1)\n"],
@@ -101,12 +105,42 @@ def test_the_new_line_is_reported_not_the_old_one() -> None:
     assert found(IGNORE, new + IGNORE) == [(Kind.IGNORE, new.strip())]
 
 
+def test_the_new_line_is_reported_below_the_old_ones_too() -> None:
+    new = "y = g()  # type: ignore[arg-type]\n"
+
+    assert found(IGNORE, IGNORE + new) == [(Kind.IGNORE, new.strip())]
+    assert found(IGNORE * 2, IGNORE * 2 + new) == [(Kind.IGNORE, new.strip())]
+
+
+def test_every_new_line_is_reported() -> None:
+    new = "y = g()  # type: ignore[arg-type]\n"
+
+    assert found("", IGNORE + new) == [(Kind.IGNORE, IGNORE.strip()), (Kind.IGNORE, new.strip())]
+
+
+def test_respacing_a_file_setting_is_not_new_but_another_setting_is() -> None:
+    assert found("#mypy: ignore-errors\n", "# mypy:  ignore-errors\n") == []
+    other = "# mypy: disable-error-code=arg-type"
+    assert found("# mypy: ignore-errors\n", f"{other}\n") == [(Kind.IGNORE, other)]
+
+
 def test_a_repeated_identical_line_is_found() -> None:
     assert found(IGNORE, IGNORE * 2) == [(Kind.IGNORE, IGNORE.strip())]
 
 
 def test_code_moved_to_another_file_keeps_its_ignore() -> None:
     assert find(Snapshot({"a.py": IGNORE}, {"b.py": IGNORE})) == ()
+
+
+def test_an_ignore_moved_below_the_same_line_is_not_new() -> None:
+    assert find(Snapshot({"a.py": IGNORE, "b.py": IGNORE}, {"a.py": IGNORE * 2, "b.py": ""})) == ()
+
+
+@pytest.mark.parametrize(("left", "new"), [(1, ["c.py"]), (2, [])])
+def test_each_ignore_that_left_a_file_covers_one_that_arrived(left: int, new: list[str]) -> None:
+    findings = find(Snapshot({"a.py": IGNORE * left}, {"a.py": "", "b.py": IGNORE, "c.py": IGNORE}))
+
+    assert [finding.path for finding in findings] == new
 
 
 def test_a_copy_in_another_file_is_new() -> None:
@@ -128,6 +162,14 @@ def test_a_file_that_does_not_parse_is_read_line_by_line() -> None:
 def test_a_cast_in_a_file_that_does_not_parse_is_found_as_text() -> None:
     assert found("", "from typing import cast\nx = cast(int, 1)\ndef (\n") == [(Kind.CAST, "x = cast(int, 1)")]
     assert found("", "x = cast(int, 1)\ndef (\n") == []
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["from typing import cast\nx = cast(int, 1)\n", "from typing import no_type_check\n@no_type_check\ndef f(): ...\n"],
+)
+def test_an_escape_is_not_new_when_its_file_stops_parsing(source: str) -> None:
+    assert found(source, f"{source}def (\n") == []
 
 
 def test_other_files_are_not_read_as_python() -> None:

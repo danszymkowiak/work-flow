@@ -891,6 +891,12 @@ def test_closing_quotes_followed_by_code_are_findings() -> None:
     assert [f.text for f in review("", changed).findings] == ['""").strip()', "assert out == x"]
 
 
+def test_docstring_closed_and_another_string_opened_on_its_line_is_judged() -> None:
+    changed = diff("tests/test_a.py", " def f():", '-    """Summary.', '-    more""" """', "-    assert x")
+
+    assert [f.text for f in review("", changed).findings] == ['"""Summary.', 'more""" """', "assert x"]
+
+
 def test_docstring_closed_with_code_after_it_is_judged() -> None:
     changed = diff("tests/test_a.py", " def f():", '-    """Summary.', '-    detail""" + suffix')
 
